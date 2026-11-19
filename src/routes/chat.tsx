@@ -239,7 +239,8 @@ function ChatPage() {
       return true;
     } else if (e.type === "photo_failed") {
       if (e.reason) console.warn(`Photo failed: ${e.reason}`);
-      push(await addMessage({ role: "assistant", content: e.text }));
+      if (e.notice) setError(e.notice);
+      if (e.text) push(await addMessage({ role: "assistant", content: e.text }));
       await clearPendingPhoto();
       setPhotoPending(false);
       setProgress(null);
