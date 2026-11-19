@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Brain, Camera, Download, Lock, Trash2, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -8,10 +8,13 @@ import { newProgress, nextAttempt, type ProgressState } from "@/lib/progress";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { character } from "@/lib/character";
 import { drainSSE, type ChatEvent, type ChatRequest } from "@/lib/companion";
+import { DEFAULT_PERSONA } from "@/lib/persona";
 import {
   addMemories,
   addMessage,
   addPhoto,
+  loadCustomization,
+  type Customization,
   clearPendingPhoto,
   loadPendingPhoto,
   savePendingPhoto,
@@ -74,6 +77,10 @@ function ChatPage() {
   const [unreadable, setUnreadable] = useState(false);
   const [retryText, setRetryText] = useState<string | null>(null);
   const [retryPhoto, setRetryPhoto] = useState(false);
+  // Her customized look for this chat (name, appearance, personality and reference portraits).
+  const [custom, setCustom] = useState<Customization | null>(null);
+  const customRef = useRef<Customization | null>(null);
+  const name = custom?.persona.name ?? character.name;
   const [memOpen, setMemOpen] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const closeViewer = useCallback(() => setViewing(null), []);
@@ -111,6 +118,9 @@ function ChatPage() {
 
   const loadAll = useCallback(async () => {
     setUserName(await loadName());
+    const c = await loadCustomization();
+    customRef.current = c;
+    setCustom(c);
     let msgs = await loadMessages();
     if (msgs.length === 0) msgs = [await ensureOpener(character.opener)];
     const photos = await loadPhotos();
@@ -197,7 +207,12 @@ function ChatPage() {
           const res = await fetch("/api/photo", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ request: pending.request, history: pending.history }),
+            body: JSON.stringify({
+              request: pending.request,
+              history: pending.history,
+              persona: customRef.current?.persona ?? DEFAULT_PERSONA,
+              references: customRef.current?.portraits ?? [],
+            }),
           });
           if (!res.ok || !res.body) throw new TypeError(`Photo request failed (${res.status})`);
           const reader = res.body.getReader();
@@ -276,6 +291,7 @@ function ChatPage() {
         userName,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         toSummarize: toSummarize.map(({ role, content }) => ({ role, content })),
+        persona: custom?.persona ?? DEFAULT_PERSONA,
       };
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -410,22 +426,32 @@ function ChatPage() {
       <PhotoBackdrop src={backdrop} blurred />
 
       <header className="relative z-10 flex items-center gap-2 px-3 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-white/[0.08] bg-black/45 pl-1.5 pr-4 backdrop-blur-2xl">
+        <Link
+          to="/settings"
+          aria-label={`Customize ${name}`}
+          className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-white/[0.08] bg-black/45 pl-1.5 pr-4 text-white no-underline backdrop-blur-2xl transition hover:bg-black/60"
+        >
           <span aria-hidden className="relative size-9 shrink-0">
             <span className="grid size-9 place-items-center overflow-hidden rounded-full bg-[#5a4034] text-sm font-bold">
-              {backdrop ? (
+              {custom?.portraits[0] ? (
+                <img
+                  src={`data:image/jpeg;base64,${custom.portraits[0]}`}
+                  alt=""
+                  className="size-full object-cover"
+                />
+              ) : backdrop ? (
                 <img src={backdrop} alt="" className="size-full object-cover" />
               ) : (
-                character.name[0]
+                name[0]
               )}
             </span>
             <span className="absolute -bottom-px -right-px size-2.5 rounded-full border-2 border-black bg-green-400" />
           </span>
           <span className="flex min-w-0 flex-col leading-tight">
-            <span className="text-[15px] font-semibold">{character.name}</span>
+            <span className="text-[15px] font-semibold">{name}</span>
             <span className="text-xs text-white/60">{sending ? "typing…" : "online"}</span>
           </span>
-        </div>
+        </Link>
         <button
           type="button"
           aria-label="What she remembers"
@@ -517,7 +543,7 @@ function ChatPage() {
           {photoPending && <PhotoProgress state={progress ?? newProgress()} />}
           {typing && (
             <div
-              aria-label={`${character.name} is typing`}
+              aria-label={`${name} is typing`}
               className="flex w-fit gap-1 rounded-[20px] rounded-bl-md border border-white/[0.08] bg-white/[0.08] px-4 py-3.5 backdrop-blur-2xl"
             >
               {[0, 1, 2].map((i) => (
@@ -579,7 +605,7 @@ function ChatPage() {
               <Camera className="size-5" strokeWidth={1.75} />
             </button>
             <label htmlFor="msg" className="sr-only">
-              Message {character.name}
+              Message {name}
             </label>
             <input
               id="msg"
@@ -587,7 +613,7 @@ function ChatPage() {
               maxLength={4000}
               autoComplete="off"
               onChange={(e) => setInput(e.target.value)}
-              placeholder={`Message ${character.name}`}
+              placeholder={`Message ${name}`}
               className="h-12 min-w-0 flex-1 bg-transparent px-1.5 text-[15px] outline-none placeholder:text-white/45"
             />
             <button
@@ -608,7 +634,7 @@ function ChatPage() {
             {memories.length} {memories.length === 1 ? "THING" : "THINGS"}
           </span>
           <h2 id="mem-title" className="text-2xl font-extrabold tracking-tight">
-            What {character.name} remembers
+            What {name} remembers
           </h2>
           <p className="text-sm leading-relaxed text-white/65">
             She picks these up from your chats. Everything stays only on this device

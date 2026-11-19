@@ -19,7 +19,7 @@ import {
 } from "@/lib/companion";
 
 import { chatJSON, streamChat, type ChatMessage } from "./openai";
-import { deliverPhoto, photoTeaser, varyRepeatedPhoto } from "./photos";
+import { photoTeaser, varyRepeatedPhoto } from "./photos";
 
 const SEND_PHOTO_TOOL = {
   type: "function",
@@ -94,6 +94,7 @@ export async function handleChat(request: Request): Promise<Response> {
     summary: req.summary,
     now: new Date(),
     timeZone: req.timeZone,
+    persona: req.persona,
   });
   const messages: ChatMessage[] = [
     { role: "system", content: system },
@@ -165,7 +166,7 @@ export async function handleChat(request: Request): Promise<Response> {
             reply = await photoTeaser(req.message, req.history);
             send({ type: "text", delta: reply });
           }
-          photoNote = await sendPhoto(toolArgs, send, new URL(request.url).origin, req.history);
+          photoNote = await announcePhoto(toolArgs, send, req.history);
         }
 
         send({ type: "done" });
@@ -200,28 +201,35 @@ export async function handleChat(request: Request): Promise<Response> {
 }
 
 /** Generates a photo and streams it to the browser. Returns a line for memory. */
-/** Parses her photo request, announces it, and makes the photo. Returns a line for memory. */
-async function sendPhoto(
+/**
+ * Parses her photo request and announces it. The browser then fetches the photo from
+ * /api/photo (with her custom reference portraits, if any), which also lets it finish a photo
+ * after a dropped connection. Returns a line for memory.
+ */
+async function announcePhoto(
   rawArgs: string,
   send: (e: ChatEvent) => void,
-  origin: string,
   history: Turn[],
 ): Promise<string> {
   let req: PhotoRequest;
   try {
     req = JSON.parse(rawArgs) as PhotoRequest;
   } catch {
-    send({ type: "photo_pending" });
-    return deliverPhoto(null, send, origin, history);
+    req = {
+      scene: "her living room",
+      outfit: "a fitted low-cut top",
+      pose: "playful smile",
+      framing: "selfie",
+      mood: "flirty",
+    };
   }
   // If she picked an outfit she just wore, swap it for something clearly different first.
   const recent = recentPhotoCaptions(history);
   if (photoRequestAllowed(req) && repeatsRecentPhoto(req.outfit, recent)) {
     req = await varyRepeatedPhoto(req, recent);
   }
-  // The browser keeps this request so it can finish the photo if the connection drops.
   send({ type: "photo_pending", request: req });
-  return deliverPhoto(req, send, origin, history);
+  return `${character.name} is sending a photo: [photo: ${req.framing}, ${req.outfit}, ${req.scene}]`;
 }
 
 async function extractMemories(exchange: string, known: Memory[]): Promise<Memory[]> {

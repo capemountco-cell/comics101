@@ -6,6 +6,7 @@
 //   database whose records (messages, photos, memories, summary, name) are encrypted with
 //   a key made from the pattern. That key lives only in memory.
 import type { Memory, PhotoRequest, Turn } from "./companion";
+import type { Persona } from "./persona";
 import { open, openBytes, seal, sealBytes, type Sealed, type VaultKey } from "./vault";
 
 export type StoredMessage = {
@@ -399,6 +400,16 @@ export async function addMemories(items: Memory[]): Promise<void> {
 export async function forgetMemory(id: string): Promise<void> {
   await done(current().db.transaction("memories", "readwrite").objectStore("memories").delete(id));
 }
+
+// ---------- her customized look ----------
+// Saved per chat. Portraits are base64 JPEGs (her reference photos for that look).
+
+export type Customization = { persona: Persona; portraits: string[] };
+
+export const loadCustomization = async () =>
+  (await getMeta<Customization | null>("customization")) ?? null;
+export const saveCustomization = (c: Customization) => putMeta("customization", c);
+export const clearCustomization = () => putMeta("customization", null);
 
 // ---------- photo in progress ----------
 // Saved when she announces a photo, cleared when it arrives, so a photo interrupted by leaving

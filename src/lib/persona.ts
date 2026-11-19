@@ -1,0 +1,193 @@
+// Her customizable look and personality ("Customize her" screen). Every option is a fixed
+// choice from these lists, validated on the server, so the description sent to the models is
+// always one we wrote. Ages start at 21: nothing framed as young is offered.
+import { character } from "./character";
+
+type Option = { id: string; label: string; prompt: string };
+
+const opt = (id: string, label: string, prompt: string = label.toLowerCase()): Option => ({
+  id,
+  label,
+  prompt,
+});
+
+export const PERSONA_OPTIONS = {
+  age: [
+    opt("21-25", "21–25", "23-year-old"),
+    opt("26-30", "26–30", "27-year-old"),
+    opt("31-35", "31–35", "33-year-old"),
+    opt("36-45", "36–45", "40-year-old"),
+  ],
+  ethnicity: [
+    opt("nordic", "Scandinavian", "Scandinavian-looking"),
+    opt("european", "European", "European"),
+    opt("latina", "Latina", "Latina"),
+    opt("black", "Black", "Black"),
+    opt("east-asian", "East Asian", "East Asian"),
+    opt("south-asian", "South Asian", "South Asian"),
+    opt("middle-eastern", "Middle Eastern", "Middle Eastern"),
+    opt("mixed", "Mixed", "mixed-race"),
+  ],
+  eyes: [
+    opt("blue-grey", "Blue-grey", "striking blue-grey eyes"),
+    opt("blue", "Blue", "bright blue eyes"),
+    opt("green", "Green", "green eyes"),
+    opt("hazel", "Hazel", "warm hazel eyes"),
+    opt("brown", "Brown", "brown eyes"),
+    opt("dark-brown", "Dark brown", "deep dark brown eyes"),
+  ],
+  hairStyle: [
+    opt(
+      "ponytail",
+      "Slicked ponytail",
+      "usually slicked straight back into a low wavy ponytail or a messy bun",
+    ),
+    opt("long-straight", "Long straight", "long, straight and sleek"),
+    opt("long-wavy", "Long wavy", "long, loose and wavy"),
+    opt("curly", "Curly", "big natural curls"),
+    opt("bob", "Bob", "a chic chin-length bob"),
+    opt("braids", "Braids", "long braids"),
+  ],
+  hairColor: [
+    opt("honey-blonde", "Honey blonde", "honey-blonde hair with slightly darker roots"),
+    opt("platinum", "Platinum", "platinum blonde hair"),
+    opt("brunette", "Brunette", "rich brunette hair"),
+    opt("black", "Black", "glossy black hair"),
+    opt("auburn", "Auburn", "auburn red hair"),
+    opt("copper", "Copper", "bright copper hair"),
+  ],
+  body: [
+    opt("hourglass", "Curvy hourglass", "curvy hourglass figure"),
+    opt("voluptuous", "Voluptuous", "voluptuous, full-figured body"),
+    opt("athletic", "Athletic", "toned, athletic body"),
+    opt("slim", "Slim", "slim, slender figure"),
+    opt("thick", "Thick", "thick, curvy body with full hips and thighs"),
+  ],
+  bust: [
+    opt("medium", "Medium", "a natural medium bust"),
+    opt("large", "Large", "a large, full bust"),
+    opt("very-large", "Very large", "a very full, large bust (always clearly busty)"),
+    opt("huge", "Huge", "a huge, very full bust (always very busty)"),
+  ],
+  butt: [
+    opt("small", "Small", "a small, perky butt"),
+    opt("round", "Round", "a round, shapely butt"),
+    opt("athletic", "Athletic", "a firm, athletic butt"),
+    opt("large", "Large", "a large, curvy butt"),
+  ],
+  personality: [
+    opt("flirty", "Flirty & playful", "warm, teasing and quick-witted; flirts with confidence"),
+    opt(
+      "sweet",
+      "Sweet & caring",
+      "sweet, affectionate and caring; flirts softly and makes them feel special",
+    ),
+    opt(
+      "bold",
+      "Confident & bold",
+      "confident, bold and direct; takes the lead and says exactly what she wants",
+    ),
+    opt(
+      "shy",
+      "Shy but curious",
+      "a little shy at first but curious and quietly flirty, opening up as they talk",
+    ),
+    opt(
+      "witty",
+      "Witty & sarcastic",
+      "witty, sarcastic and playful; teases a lot and loves banter",
+    ),
+  ],
+  relationship: [
+    opt("crush", "New crush", "someone you're getting close to and have a crush on"),
+    opt(
+      "girlfriend",
+      "Girlfriend",
+      "their girlfriend, already together and comfortable with each other",
+    ),
+    opt("stranger", "Stranger", "someone you just met online, intrigued and getting to know them"),
+    opt("best-friend", "Best friend", "their best friend, with an obvious spark between you"),
+  ],
+} as const;
+
+export type PersonaKey = keyof typeof PERSONA_OPTIONS;
+export type Persona = { name: string } & { [K in PersonaKey]: string };
+
+/** Elena as she is today. */
+export const DEFAULT_PERSONA: Persona = {
+  name: character.name,
+  age: "26-30",
+  ethnicity: "nordic",
+  eyes: "blue-grey",
+  hairStyle: "ponytail",
+  hairColor: "honey-blonde",
+  body: "hourglass",
+  bust: "very-large",
+  butt: "round",
+  personality: "flirty",
+  relationship: "crush",
+};
+
+export const PERSONA_LABELS: Record<PersonaKey, string> = {
+  age: "Age",
+  ethnicity: "Ethnicity",
+  eyes: "Eye colour",
+  hairStyle: "Hair style",
+  hairColor: "Hair colour",
+  body: "Body type",
+  bust: "Bust",
+  butt: "Butt",
+  personality: "Personality",
+  relationship: "Relationship",
+};
+
+const pick = (key: PersonaKey, id: string): Option =>
+  PERSONA_OPTIONS[key].find((o) => o.id === id) ??
+  PERSONA_OPTIONS[key].find((o) => o.id === DEFAULT_PERSONA[key])!;
+
+/** Validates an untrusted persona: unknown choices fall back to the defaults. */
+export function parsePersona(raw: unknown): Persona {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const name =
+    typeof r["name"] === "string"
+      ? r["name"]
+          .replace(/[^\p{L}\p{M}' -]/gu, "")
+          .trim()
+          .slice(0, 20)
+      : "";
+  const out = { ...DEFAULT_PERSONA, name: name || DEFAULT_PERSONA.name };
+  for (const key of Object.keys(PERSONA_OPTIONS) as PersonaKey[]) {
+    const v = r[key];
+    out[key] = typeof v === "string" ? pick(key, v).id : DEFAULT_PERSONA[key];
+  }
+  return out;
+}
+
+export const isDefaultPersona = (p: Persona) =>
+  (Object.keys(DEFAULT_PERSONA) as (keyof Persona)[]).every((k) => p[k] === DEFAULT_PERSONA[k]);
+
+export function personaAge(p: Persona): number {
+  return Number(pick("age", p.age).prompt.slice(0, 2));
+}
+
+/** Her look in words, used for every photo. Jewellery stays as her signature. */
+export function personaAppearance(p: Persona): string {
+  return [
+    `${pick("age", p.age).prompt} ${pick("ethnicity", p.ethnicity).prompt} woman`,
+    `${pick("hairColor", p.hairColor).prompt}, ${pick("hairStyle", p.hairStyle).prompt}`,
+    pick("eyes", p.eyes).prompt,
+    "natural skin with a few freckles, rosy cheeks, full natural lips, softly defined brows",
+    `${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt} and ${pick("butt", p.butt).prompt}`,
+    "minimal no-makeup look",
+    "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant",
+  ].join(", ");
+}
+
+/** The visible features that identify her when her face is hidden. */
+export function personaIdentifiers(p: Persona): string {
+  return `${pick("hairColor", p.hairColor).prompt} (${pick("hairStyle", p.hairStyle).label.toLowerCase()}), chunky gold teardrop hoop earrings, gold fish necklace, ${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt}`;
+}
+
+export const personaPersonality = (p: Persona) => pick("personality", p.personality).prompt;
+export const personaRelationship = (p: Persona) => pick("relationship", p.relationship).prompt;
+export const personaLabel = (key: PersonaKey, id: string) => pick(key, id).label;

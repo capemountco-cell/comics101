@@ -33,6 +33,17 @@ Her pictures live in `public/elena/` (served publicly, so anyone can open them):
 
 Use only AI-generated images of adults that you have the rights to, never photos of real people.
 
+## Customize her
+
+Tap her name and photo at the top of the chat to open **Customize her**: name, age (21+ only),
+ethnicity, eye colour, hair style and colour, body type, bust, butt, personality and relationship.
+Every option is a fixed choice (`src/lib/persona.ts`), validated on the server.
+
+Changing her look creates two new head-to-chest reference portraits (`POST /api/portrait`), starting
+from her current ones so small changes keep her face. You can **Try again** or **Use this look**.
+The look and portraits are saved per chat on the device, and every photo she sends then uses them as
+references. **Reset to the original** goes back to the default.
+
 ## How it works
 
 - **Main chat**: opens automatically with no pattern. Its key is random and stored on the device

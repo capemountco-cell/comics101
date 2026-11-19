@@ -15,6 +15,7 @@ import {
 
 import { chatJSON, models, requestImage, type ImageRequest } from "./openai";
 import type { ChatEvent } from "@/lib/companion";
+import { DEFAULT_PERSONA, type Persona } from "@/lib/persona";
 
 export type Attempt = {
   step: string;
@@ -152,6 +153,8 @@ export async function makePhoto(
   onAttempt?: (attempt: number, expectMs: number) => void,
   /** Her recent photos, so this one looks clearly different. */
   avoid: string[] = [],
+  /** Her look from the "Customize her" screen. */
+  persona: Persona = DEFAULT_PERSONA,
 ): Promise<{ bytes: Uint8Array | null; attempts: Attempt[]; sentAs: PhotoRequest }> {
   const main = models.image();
   const second = models.imageFallback() ?? main;
@@ -159,9 +162,9 @@ export async function makePhoto(
   const refs = hasRefs ? { references } : {};
   // One camera angle and light per photo, shared by every attempt.
   const look = pickLook();
-  const vary = { avoid, look };
+  const vary = { avoid, look, persona };
   // The second model can't take her reference photos, so its photos keep her face out of frame.
-  const facelessVary = { avoid, look, faceless: pickFaceless() };
+  const facelessVary = { avoid, look, persona, faceless: pickFaceless() };
   const prop = findProp(`${req.outfit} ${req.pose} ${req.scene}`);
   const softAs: PhotoRequest = {
     ...req,
@@ -401,6 +404,9 @@ export async function deliverPhoto(
   send: (e: ChatEvent) => void,
   origin: string,
   history: Turn[],
+  persona: Persona = DEFAULT_PERSONA,
+  /** Her custom reference portraits; when absent, the default ones (only for her default look). */
+  customReferences: Blob[] | null = null,
 ): Promise<string> {
   const fail = async (reason: string) => {
     console.warn(`No photo sent: ${reason}`);
@@ -410,12 +416,16 @@ export async function deliverPhoto(
   if (!req) return fail("The photo request was malformed.");
   if (!photoRequestAllowed(req)) return fail("Blocked: the request hinted at a minor.");
 
+  // Custom portraits when she has them; the default photos only fit her default look.
+  const references =
+    customReferences ?? (isDefaultLook(persona) ? await loadReferences(origin) : []);
   const { bytes, attempts, sentAs } = await makePhoto(
     req,
-    await loadReferences(origin),
+    references,
     "medium",
     (attempt, expectMs) => send({ type: "photo_progress", attempt, expectMs }),
     recentPhotoCaptions(history),
+    persona,
   );
   if (!bytes) return fail(failureReason(attempts));
 
@@ -423,4 +433,29 @@ export async function deliverPhoto(
   const caption = `[photo: ${sentAs.framing}, ${sentAs.outfit}, ${sentAs.scene}]`;
   send({ type: "photo", base64: toBase64(bytes), mime: "image/jpeg", caption });
   return `${character.name} sent a photo: ${caption}`;
+}
+
+/** True when her look (not just name or personality) is the default Elena. */
+export function isDefaultLook(p: Persona): boolean {
+  return (
+    ["age", "ethnicity", "eyes", "hairStyle", "hairColor", "body", "bust", "butt"] as const
+  ).every((k) => p[k] === DEFAULT_PERSONA[k]);
+}
+
+/** Decodes up to 3 base64 JPEG/PNG reference images sent by the browser. */
+export function decodeReferences(raw: unknown): Blob[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const out: Blob[] = [];
+  for (const item of raw.slice(0, 3)) {
+    if (typeof item !== "string" || item.length > 2_000_000) continue;
+    try {
+      const bin = atob(item.replace(/^data:image\/[a-z]+;base64,/, ""));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      out.push(new Blob([bytes], { type: "image/jpeg" }));
+    } catch {
+      // skip bad image
+    }
+  }
+  return out.length ? out : null;
 }

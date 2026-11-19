@@ -128,7 +128,7 @@ describe("photo variety", () => {
   });
   it("uses the references for her face and figure, not her outfit", () => {
     const p = buildImagePrompt(base, { withReference: true });
-    expect(p).toMatch(/large, full bust/);
+    expect(p).toMatch(/very full, large bust/);
     expect(p).toMatch(/not from the references/);
   });
 });
