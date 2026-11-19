@@ -150,8 +150,11 @@
     border-color: var(--color-border);
   }
 
+  /* The whole app is dark: a black page lets Safari's toolbars and the status bar blend in. */
+  html,
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    background-color: #000;
+    color: #fff;
+    color-scheme: dark;
   }
 }
