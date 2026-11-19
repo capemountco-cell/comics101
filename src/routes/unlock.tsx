@@ -81,9 +81,9 @@ function Unlock() {
 
   const copy = {
     draw: {
-      kicker: "PRIVATE VAULTS",
+      kicker: "VAULT LOCKED",
       title: "Draw your pattern",
-      sub: "Optional. Each pattern opens its own private, encrypted chat.",
+      sub: "Each pattern opens its own vault.",
     },
     confirm: {
       kicker: "NEW VAULT",
