@@ -1,27 +1,28 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Brain, Camera, Download, Trash2, Upload } from "lucide-react";
+import { ArrowRight, Brain, Camera, Download, Lock, Trash2, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { GlassSheet } from "@/components/GlassSheet";
 import { character } from "@/lib/character";
-import { drainSSE, isAdult, type ChatEvent, type ChatRequest } from "@/lib/companion";
+import { drainSSE, type ChatEvent, type ChatRequest } from "@/lib/companion";
 import {
   addMemories,
   addMessage,
   addPhoto,
   buildContext,
   ensureOpener,
-  eraseEverything,
+  eraseVault,
   exportBackup,
   forgetMemory,
   importBackup,
   loadMemories,
   loadMessages,
   loadPhotos,
-  loadProfile,
+  isUnlocked,
+  loadName,
+  lockVault,
   loadSummary,
   saveSummary,
-  type Profile,
   type StoredMemory,
   type StoredMessage,
 } from "@/lib/device";
@@ -48,7 +49,7 @@ function base64ToBlob(b64: string, mime: string): Blob {
 
 function ChatPage() {
   const navigate = useNavigate();
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [userName, setUserName] = useState<string | null>(null);
   const [messages, setMessages] = useState<StoredMessage[]>([]);
   const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(new Map());
   const [draft, setDraft] = useState("");
@@ -68,25 +69,34 @@ function ChatPage() {
     setMessages(messagesRef.current);
   }, []);
 
+  const loadAll = useCallback(async () => {
+    setUserName(await loadName());
+    let msgs = await loadMessages();
+    if (msgs.length === 0) msgs = [await ensureOpener(character.opener)];
+    const photos = await loadPhotos();
+    const urls = new Map<string, string>();
+    for (const [id, photo] of photos) urls.set(id, URL.createObjectURL(photo.blob));
+    messagesRef.current = msgs;
+    setMessages(msgs);
+    setPhotoUrls(urls);
+    setReady(true);
+  }, []);
+
   useEffect(() => {
-    const p = loadProfile();
-    if (!p || !isAdult(p.birthdate)) {
-      navigate({ to: "/" });
+    // The vault key only lives in memory, so a reload or direct visit needs the pattern again.
+    if (!isUnlocked()) {
+      navigate({ to: "/unlock" });
       return;
     }
-    setProfile(p);
-    (async () => {
-      let msgs = await loadMessages();
-      if (msgs.length === 0) msgs = [await ensureOpener(character.opener)];
-      const photos = await loadPhotos();
-      const urls = new Map<string, string>();
-      for (const [id, photo] of photos) urls.set(id, URL.createObjectURL(photo.blob));
-      messagesRef.current = msgs;
-      setMessages(msgs);
-      setPhotoUrls(urls);
-      setReady(true);
-    })().catch(() => setError("This browser blocked on-device storage, so nothing can be saved."));
-  }, [navigate]);
+    loadAll().catch(() =>
+      setError("This browser blocked on-device storage, so nothing can be saved."),
+    );
+  }, [navigate, loadAll]);
+
+  function lock() {
+    lockVault();
+    navigate({ to: "/unlock" });
+  }
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -125,7 +135,7 @@ function ChatPage() {
           importance,
         })),
         summary: await loadSummary(),
-        userName: profile?.name ?? null,
+        userName,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         toSummarize: toSummarize.map(({ role, content }) => ({ role, content })),
       };
@@ -211,7 +221,8 @@ function ChatPage() {
   async function restore(file: File) {
     try {
       await importBackup(file);
-      window.location.reload();
+      setMemOpen(false);
+      await loadAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't read that backup.");
     }
@@ -219,11 +230,11 @@ function ChatPage() {
 
   async function eraseAll() {
     if (
-      !window.confirm(`Erase every message, photo and memory on this device? This can't be undone.`)
+      !window.confirm(`Erase every message, photo and memory in this vault? This can't be undone.`)
     )
       return;
-    await eraseEverything();
-    navigate({ to: "/" });
+    await eraseVault();
+    navigate({ to: "/unlock" });
   }
 
   const visible = messages.filter((m) => m.photoId || m.content);
@@ -257,6 +268,14 @@ function ChatPage() {
           className="grid size-12 place-items-center rounded-full border border-white/[0.08] bg-black/45 backdrop-blur-2xl transition hover:bg-black/60"
         >
           <Brain className="size-5" strokeWidth={1.75} />
+        </button>
+        <button
+          type="button"
+          aria-label="Lock vault"
+          onClick={lock}
+          className="grid size-12 place-items-center rounded-full border border-white/[0.08] bg-black/45 backdrop-blur-2xl transition hover:bg-black/60"
+        >
+          <Lock className="size-5" strokeWidth={1.75} />
         </button>
       </header>
 
@@ -348,7 +367,8 @@ function ChatPage() {
             What {character.name} remembers
           </h2>
           <p className="text-sm leading-relaxed text-white/65">
-            She picks these up from your chats. Everything is stored only on this device.
+            She picks these up from your chats. Everything is encrypted in this vault, only on this
+            device.
           </p>
         </div>
 
@@ -413,7 +433,7 @@ function ChatPage() {
           onClick={() => void eraseAll()}
           className="h-11 rounded-full text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
         >
-          Erase everything on this device
+          Erase this vault
         </button>
       </GlassSheet>
     </div>

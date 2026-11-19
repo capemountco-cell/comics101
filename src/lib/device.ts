@@ -1,9 +1,12 @@
-// Everything the app remembers lives on this device: the age check in localStorage,
-// and messages, photos, memories and the running summary in IndexedDB.
-// Nothing is stored on the server.
+// Everything the app remembers lives on this device, split into vaults.
+// - The age check is per device (localStorage).
+// - Each drawn pattern opens its own vault: a separate IndexedDB database whose records
+//   (messages, photos, memories, summary, name) are encrypted with a key from the pattern.
+// - The unlocked key lives only in memory; reloading the page locks the vault again.
 import type { Memory, Turn } from "./companion";
+import { open, openBytes, seal, sealBytes, type Sealed, type VaultKey } from "./vault";
 
-export type Profile = { name: string | null; birthdate: string; confirmedAt: string };
+export type AgeCheck = { birthdate: string; confirmedAt: string };
 
 export type StoredMessage = {
   id: string;
@@ -16,53 +19,95 @@ export type StoredMessage = {
 export type StoredPhoto = { id: string; blob: Blob; caption: string; createdAt: number };
 export type StoredMemory = Memory & { id: string; createdAt: number };
 
-const PROFILE_KEY = "elena.profile";
-const DB_NAME = "elena";
-const DB_VERSION = 1;
+const AGE_KEY = "elena.age";
+const VAULTS_KEY = "elena.vaults";
+const DB_PREFIX = "elena-v-";
 
-// ---------- profile (age check) ----------
+// ---------- age check (per device) ----------
 
-export function loadProfile(): Profile | null {
+export function loadAge(): AgeCheck | null {
   try {
-    const raw = localStorage.getItem(PROFILE_KEY);
-    return raw ? (JSON.parse(raw) as Profile) : null;
+    const raw = localStorage.getItem(AGE_KEY);
+    return raw ? (JSON.parse(raw) as AgeCheck) : null;
   } catch {
     return null;
   }
 }
 
-export function saveProfile(p: Profile): void {
+export function saveAge(birthdate: string): void {
   try {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+    localStorage.setItem(
+      AGE_KEY,
+      JSON.stringify({ birthdate, confirmedAt: new Date().toISOString() }),
+    );
   } catch {
-    // Private mode or storage blocked: the session still works until the tab closes.
+    // Storage blocked: the age check will be asked again next visit.
   }
 }
 
-// ---------- IndexedDB ----------
+// ---------- vault registry and session ----------
 
-let dbPromise: Promise<IDBDatabase> | null = null;
+function knownVaults(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(VAULTS_KEY) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
 
-function db(): Promise<IDBDatabase> {
-  dbPromise ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+function setKnownVaults(ids: string[]): void {
+  try {
+    localStorage.setItem(VAULTS_KEY, JSON.stringify(ids));
+  } catch {
+    // ignore
+  }
+}
+
+export const vaultExists = (id: string) => knownVaults().includes(id);
+
+type Session = { id: string; key: CryptoKey; db: IDBDatabase };
+let session: Session | null = null;
+
+export const isUnlocked = () => session !== null;
+
+function openDb(id: string): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_PREFIX + id, 1);
     req.onupgradeneeded = () => {
       const d = req.result;
-      if (!d.objectStoreNames.contains("messages")) {
-        d.createObjectStore("messages", { keyPath: "id" }).createIndex("createdAt", "createdAt");
-      }
-      if (!d.objectStoreNames.contains("photos")) d.createObjectStore("photos", { keyPath: "id" });
-      if (!d.objectStoreNames.contains("memories"))
-        d.createObjectStore("memories", { keyPath: "id" });
-      if (!d.objectStoreNames.contains("meta")) d.createObjectStore("meta", { keyPath: "key" });
+      for (const s of ["messages", "photos", "memories"]) d.createObjectStore(s, { keyPath: "id" });
+      d.createObjectStore("meta", { keyPath: "key" });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
-  return dbPromise;
 }
 
+/** Opens (and with `create`, registers) the vault for a derived pattern key. */
+export async function unlockVault(vault: VaultKey, opts: { create: boolean }): Promise<void> {
+  lockVault();
+  const db = await openDb(vault.id);
+  session = { id: vault.id, key: vault.key, db };
+  if (opts.create && !vaultExists(vault.id)) {
+    setKnownVaults([...knownVaults(), vault.id]);
+    await putMeta("createdAt", Date.now());
+  }
+}
+
+export function lockVault(): void {
+  session?.db.close();
+  session = null;
+}
+
+function current(): Session {
+  if (!session) throw new Error("Vault is locked");
+  return session;
+}
+
+// ---------- low-level encrypted records ----------
+
 type StoreName = "messages" | "photos" | "memories" | "meta";
+type Row = { id: string; createdAt: number } & Sealed;
 
 function done<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -71,19 +116,55 @@ function done<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-async function all<T>(store: StoreName): Promise<T[]> {
-  const d = await db();
-  return done(d.transaction(store).objectStore(store).getAll() as IDBRequest<T[]>);
-}
-
-async function put(store: StoreName, ...values: unknown[]): Promise<void> {
-  const d = await db();
-  const tx = d.transaction(store, "readwrite");
-  for (const v of values) tx.objectStore(store).put(v);
+async function putRows(store: StoreName, rows: unknown[]): Promise<void> {
+  if (!rows.length) return;
+  const tx = current().db.transaction(store, "readwrite");
+  for (const r of rows) tx.objectStore(store).put(r);
   await new Promise<void>((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
+}
+
+async function getRows<T>(store: StoreName): Promise<T[]> {
+  return done(current().db.transaction(store).objectStore(store).getAll() as IDBRequest<T[]>);
+}
+
+async function sealRecord<T extends { id: string; createdAt: number }>(value: T): Promise<Row> {
+  return { id: value.id, createdAt: value.createdAt, ...(await seal(current().key, value)) };
+}
+
+async function openRecords<T>(store: "messages" | "memories"): Promise<T[]> {
+  const { key } = current();
+  const rows = await getRows<Row>(store);
+  const out: T[] = [];
+  for (const r of rows) {
+    try {
+      out.push(await open<T>(key, r));
+    } catch {
+      // Unreadable row (corrupt or from another key): skip it.
+    }
+  }
+  return out;
+}
+
+async function putMeta(key: string, value: unknown): Promise<void> {
+  await putRows("meta", [{ key, ...(await seal(current().key, value)) }]);
+}
+
+async function getMeta<T>(key: string): Promise<T | undefined> {
+  const s = current();
+  const row = await done(
+    s.db.transaction("meta").objectStore("meta").get(key) as IDBRequest<
+      (Sealed & { key: string }) | undefined
+    >,
+  );
+  if (!row) return undefined;
+  try {
+    return await open<T>(s.key, row);
+  } catch {
+    return undefined;
+  }
 }
 
 export const newId = () =>
@@ -100,71 +181,100 @@ export async function requestPersistence(): Promise<void> {
   }
 }
 
+// ---------- name ----------
+
+export const loadName = async () => (await getMeta<string | null>("name")) ?? null;
+export const saveName = (name: string | null) => putMeta("name", name);
+
 // ---------- messages ----------
 
 export async function loadMessages(): Promise<StoredMessage[]> {
-  const rows = await all<StoredMessage>("messages");
-  return rows.sort((a, b) => a.createdAt - b.createdAt);
+  return (await openRecords<StoredMessage>("messages")).sort((a, b) => a.createdAt - b.createdAt);
 }
 
 export async function addMessage(
   m: Omit<StoredMessage, "id" | "createdAt">,
 ): Promise<StoredMessage> {
   const row: StoredMessage = { ...m, id: newId(), createdAt: Date.now() };
-  await put("messages", row);
+  await putRows("messages", [await sealRecord(row)]);
+  return row;
+}
+
+/** Saves her first message once, even if called twice (e.g. React strict mode). */
+export async function ensureOpener(text: string): Promise<StoredMessage> {
+  const row: StoredMessage = { id: "opener", role: "assistant", content: text, createdAt: 0 };
+  await putRows("messages", [await sealRecord(row)]);
   return row;
 }
 
 // ---------- photos ----------
 
+type PhotoRow = Row & { mime: string; captionSealed: Sealed };
+
 export async function addPhoto(blob: Blob, caption: string): Promise<StoredPhoto> {
-  const row: StoredPhoto = { id: newId(), blob, caption, createdAt: Date.now() };
-  await put("photos", row);
-  return row;
+  const { key } = current();
+  const id = newId();
+  const createdAt = Date.now();
+  const sealedImage = await sealBytes(key, new Uint8Array(await blob.arrayBuffer()));
+  const row: PhotoRow = {
+    id,
+    createdAt,
+    ...sealedImage,
+    mime: blob.type || "image/jpeg",
+    captionSealed: await seal(key, caption),
+  };
+  await putRows("photos", [row]);
+  return { id, blob, caption, createdAt };
 }
 
 export async function loadPhotos(): Promise<Map<string, StoredPhoto>> {
-  return new Map((await all<StoredPhoto>("photos")).map((p) => [p.id, p]));
+  const { key } = current();
+  const out = new Map<string, StoredPhoto>();
+  for (const r of await getRows<PhotoRow>("photos")) {
+    try {
+      const bytes = await openBytes(key, r);
+      out.set(r.id, {
+        id: r.id,
+        createdAt: r.createdAt,
+        blob: new Blob([bytes], { type: r.mime }),
+        caption: await open<string>(key, r.captionSealed),
+      });
+    } catch {
+      // skip unreadable photo
+    }
+  }
+  return out;
 }
 
 // ---------- memories ----------
 
 export async function loadMemories(): Promise<StoredMemory[]> {
-  const rows = await all<StoredMemory>("memories");
-  return rows.sort((a, b) => b.createdAt - a.createdAt);
+  return (await openRecords<StoredMemory>("memories")).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export async function addMemories(items: Memory[]): Promise<void> {
-  if (!items.length) return;
   const now = Date.now();
-  await put("memories", ...items.map((m, i) => ({ ...m, id: newId(), createdAt: now + i })));
+  await putRows(
+    "memories",
+    await Promise.all(items.map((m, i) => sealRecord({ ...m, id: newId(), createdAt: now + i }))),
+  );
 }
 
 export async function forgetMemory(id: string): Promise<void> {
-  const d = await db();
-  await done(d.transaction("memories", "readwrite").objectStore("memories").delete(id));
+  await done(current().db.transaction("memories", "readwrite").objectStore("memories").delete(id));
 }
 
 // ---------- summary ----------
 
-export async function loadSummary(): Promise<string> {
-  const d = await db();
-  const row = await done(
-    d.transaction("meta").objectStore("meta").get("summary") as IDBRequest<
-      { key: string; value: string } | undefined
-    >,
-  );
-  return row?.value ?? "";
-}
+export const loadSummary = async () => (await getMeta<string>("summary")) ?? "";
 
 export async function saveSummary(text: string, summarizedIds: string[]): Promise<void> {
-  await put("meta", { key: "summary", value: text });
-  const msgs = await loadMessages();
+  await putMeta("summary", text);
   const ids = new Set(summarizedIds);
-  await put(
-    "messages",
-    ...msgs.filter((m) => ids.has(m.id)).map((m) => ({ ...m, summarized: true })),
-  );
+  const updated = (await loadMessages())
+    .filter((m) => ids.has(m.id))
+    .map((m) => ({ ...m, summarized: true }));
+  await putRows("messages", await Promise.all(updated.map(sealRecord)));
 }
 
 // ---------- context for the next request ----------
@@ -194,8 +304,8 @@ export function buildContext(messages: StoredMessage[]): {
 
 type Backup = {
   app: "elena";
-  version: 1;
-  profile: Profile | null;
+  version: 2;
+  name: string | null;
   summary: string;
   messages: StoredMessage[];
   memories: StoredMemory[];
@@ -211,12 +321,13 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+/** Exports the open vault as a readable (unencrypted) file. */
 export async function exportBackup(): Promise<Blob> {
-  const photos = await all<StoredPhoto>("photos");
+  const photos = [...(await loadPhotos()).values()];
   const backup: Backup = {
     app: "elena",
-    version: 1,
-    profile: loadProfile(),
+    version: 2,
+    name: await loadName(),
     summary: await loadSummary(),
     messages: await loadMessages(),
     memories: await loadMemories(),
@@ -232,25 +343,34 @@ export async function exportBackup(): Promise<Blob> {
   return new Blob([JSON.stringify(backup)], { type: "application/json" });
 }
 
+/** Replaces the open vault's contents with a backup file. */
 export async function importBackup(file: File): Promise<void> {
   const data = JSON.parse(await file.text()) as Backup;
-  if (data.app !== "elena" || data.version !== 1)
+  if (data.app !== "elena" || data.version !== 2)
     throw new Error("That isn't an Elena backup file.");
-  await eraseConversation();
-  if (data.profile) saveProfile(data.profile);
-  if (data.messages.length) await put("messages", ...data.messages);
-  if (data.memories.length) await put("memories", ...data.memories);
-  await put("meta", { key: "summary", value: data.summary ?? "" });
+  await clearVault();
+  await saveName(data.name ?? null);
+  await putMeta("summary", data.summary ?? "");
+  await putRows("messages", await Promise.all(data.messages.map(sealRecord)));
+  await putRows("memories", await Promise.all(data.memories.map(sealRecord)));
+  const { key } = current();
   for (const p of data.photos) {
     const blob = await (await fetch(p.dataUrl)).blob();
-    await put("photos", { id: p.id, caption: p.caption, createdAt: p.createdAt, blob });
+    const row: PhotoRow = {
+      id: p.id,
+      createdAt: p.createdAt,
+      ...(await sealBytes(key, new Uint8Array(await blob.arrayBuffer()))),
+      mime: blob.type || "image/jpeg",
+      captionSealed: await seal(key, p.caption),
+    };
+    await putRows("photos", [row]);
   }
+  await putMeta("createdAt", Date.now());
 }
 
-async function eraseConversation(): Promise<void> {
-  const d = await db();
+async function clearVault(): Promise<void> {
   const stores: StoreName[] = ["messages", "photos", "memories", "meta"];
-  const tx = d.transaction(stores, "readwrite");
+  const tx = current().db.transaction(stores, "readwrite");
   for (const s of stores) tx.objectStore(s).clear();
   await new Promise<void>((resolve, reject) => {
     tx.oncomplete = () => resolve();
@@ -258,19 +378,13 @@ async function eraseConversation(): Promise<void> {
   });
 }
 
-/** Deletes everything on this device, including the age check. */
-export async function eraseEverything(): Promise<void> {
-  await eraseConversation();
-  try {
-    localStorage.removeItem(PROFILE_KEY);
-  } catch {
-    // ignore
-  }
-}
-
-/** Saves her first message once, even if called twice (e.g. React strict mode). */
-export async function ensureOpener(text: string): Promise<StoredMessage> {
-  const row: StoredMessage = { id: "opener", role: "assistant", content: text, createdAt: 0 };
-  await put("messages", row);
-  return row;
+/** Permanently deletes the open vault and locks. */
+export async function eraseVault(): Promise<void> {
+  const { id } = current();
+  lockVault();
+  setKnownVaults(knownVaults().filter((v) => v !== id));
+  await new Promise<void>((resolve) => {
+    const req = indexedDB.deleteDatabase(DB_PREFIX + id);
+    req.onsuccess = req.onerror = req.onblocked = () => resolve();
+  });
 }

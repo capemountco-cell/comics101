@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { GlassSheet } from "@/components/GlassSheet";
 import { character } from "@/lib/character";
 import { MIN_USER_AGE, isAdult } from "@/lib/companion";
-import { loadProfile, requestPersistence, saveProfile } from "@/lib/device";
+import { loadAge, saveAge } from "@/lib/device";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -20,14 +20,13 @@ export const Route = createFileRoute("/")({
 function Landing() {
   const navigate = useNavigate();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [name, setName] = useState("");
   const [birthdate, setBirthdate] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const p = loadProfile();
-    if (p && isAdult(p.birthdate)) navigate({ to: "/chat" });
+    const age = loadAge();
+    if (age && isAdult(age.birthdate)) navigate({ to: "/unlock" });
   }, [navigate]);
 
   function enter(e: FormEvent) {
@@ -40,9 +39,8 @@ function Landing() {
       setError("Please confirm the statement above.");
       return;
     }
-    saveProfile({ name: name.trim() || null, birthdate, confirmedAt: new Date().toISOString() });
-    void requestPersistence();
-    navigate({ to: "/chat" });
+    saveAge(birthdate);
+    navigate({ to: "/unlock" });
   }
 
   const field =
@@ -88,7 +86,7 @@ function Landing() {
             Start chatting
           </button>
           <p className="text-center text-xs text-white/55">
-            No account. Everything is saved only on this device.
+            No account. Your chats are locked with a pattern, only on this device.
           </p>
         </div>
       </div>
@@ -101,17 +99,6 @@ function Landing() {
           </h2>
         </div>
         <form onSubmit={enter} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5 text-[13px] text-white/70">
-            What should she call you? (optional)
-            <input
-              className={field}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={40}
-              autoComplete="nickname"
-              placeholder="Your name"
-            />
-          </label>
           <label className="flex flex-col gap-1.5 text-[13px] text-white/70">
             Date of birth
             <input

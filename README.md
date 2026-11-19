@@ -4,6 +4,8 @@ A live chat with a fictional adult character who texts naturally, remembers you 
 conversations, and sends flirty photos of herself on request.
 
 - **No accounts.** Visitors pass a one-time age check (date of birth plus a confirmation).
+- **Pattern vaults instead of PINs.** Visitors draw a pattern on a 5x5 grid. Each pattern opens its
+  own vault (a separate profile), and everything in it is encrypted with a key made from the pattern.
 - **Everything is saved on the visitor's device**: messages, photos, memories and the
   conversation summary live in the browser (IndexedDB). The server stores nothing.
 - **Your own OpenAI API key** powers the chat, memory and photos. It stays on the server.
@@ -23,12 +25,21 @@ backstory and texting style. The age must stay 21 or older.
 
 ## How it works
 
-- **Device storage** (`src/lib/device.ts`): the age check is in `localStorage`; messages, photos
-  (as image blobs), memories and the summary are in IndexedDB. From the memory sheet (brain icon)
-  people can:
+- **Pattern vaults** (`src/lib/pattern.ts`, `src/lib/vault.ts`, `src/components/PatternLock.tsx`):
+  - A pattern must connect at least 4 dots. Dots crossed on a straight line are added automatically.
+  - The pattern is run through PBKDF2 (310,000 rounds, with a random per-device salt). The result
+    gives an AES-GCM encryption key and the id of that vault's database.
+  - A pattern the device hasn't seen asks to be drawn twice, then creates a new vault. There is no
+    "wrong pattern" message, so nobody can tell how many vaults exist.
+  - The key is kept only in memory: reloading the page or tapping the lock icon locks the vault.
+  - **A forgotten pattern can't be recovered.** Nothing on the device or server can open that vault.
+- **Device storage** (`src/lib/device.ts`): the age check is in `localStorage`. Each vault is its own
+  IndexedDB database with encrypted messages, photos, memories, summary and name. From the memory
+  sheet (brain icon) people can:
   - delete individual memories,
-  - **Back up** everything to a file and **Restore** it on another device or browser,
-  - **Erase everything**.
+  - **Back up** the vault to a file and **Restore** it into a vault on another device or browser
+    (the backup file itself is not encrypted, so keep it private),
+  - **Erase this vault**.
 - **Chat** (`src/server/chat.ts`):
   - With each message the browser sends the last 30 messages, its memories and its summary to
     `POST /api/chat`.
