@@ -5,6 +5,8 @@ import {
   buildSystemPrompt,
   drainSSE,
   photoRequestAllowed,
+  lighterLingerie,
+  FACELESS_FRAMINGS,
   recentPhotoCaptions,
   repeatsRecentPhoto,
   type PhotoRequest,
@@ -163,5 +165,20 @@ describe("props in the toned-down photo", () => {
   });
   it("adds nothing when there is no prop", () => {
     expect(buildImagePrompt(base, { soft: true })).not.toMatch(/casually holding/);
+  });
+});
+
+describe("face-hidden lingerie", () => {
+  it("drops garters, stockings and see-through pieces but keeps the lingerie", () => {
+    expect(
+      lighterLingerie("black lace bralette, matching garter belt and sheer thigh-high stockings"),
+    ).toBe("black lace bralette");
+    expect(lighterLingerie("red lace set with garters and fishnets")).toBe("red lace set");
+    expect(lighterLingerie("emerald lace teddy")).toBeNull();
+  });
+  it("hides her face but keeps what identifies her", () => {
+    const p = buildImagePrompt(base, { faceless: FACELESS_FRAMINGS[0]! });
+    expect(p).toMatch(/face must NOT be visible/);
+    expect(p).toMatch(/gold teardrop hoop earrings/);
   });
 });

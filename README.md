@@ -65,19 +65,23 @@ Use only AI-generated images of adults that you have the rights to, never photos
 - **Memory**: a smaller model pulls durable facts about the user from each exchange. Once 20+ older
   messages pile up beyond the recent 30, they're folded into a diary-style summary so long chats
   keep their context.
-- **Photos** (`src/server/photos.ts`): she calls a `send_photo` tool with a scene, outfit and pose.
-  If she wrote nothing herself, she first sends a short teaser line. The server then tries, stopping
-  at the first image that works (order tuned against the live API in Nov 2026):
-  1. main model (`OPENAI_IMAGE_MODEL`, default `gpt-image-2.6-sunburst`) + her reference photos,
-  2. second model (`OPENAI_IMAGE_FALLBACK_MODEL`, default `gpt-image-2`) with the full prompt and no
-     references (it allows some lingerie the main model refuses),
-  3. main model + references, with the request rewritten by the chat model into the flirtiest
-     version the safety filter accepts (e.g. lingerie becomes a lace slip, costumes stay costumes),
-  4. main model + references with a simple toned-down outfit,
-  5. second model with the toned-down prompt.
+- **Photos** (`src/server/photos.ts`): she calls a `send_photo` tool with a scene, outfit and pose,
+  always in the same reply when asked. If she wrote nothing herself, a short teaser line goes first.
+  A repeated outfit is swapped for a different one, and each photo gets a random camera angle and
+  light. The server then tries in rounds (tuned against the live API, Nov 2026); attempts in a round
+  run in parallel and the one closest to the request wins:
+  1. main model (`OPENAI_IMAGE_MODEL`, `gpt-image-2.6-sunburst`) + her head-to-chest reference photos;
+  2. second model (`OPENAI_IMAGE_FALLBACK_MODEL`, `gpt-image-2`) with the full outfit, **face hidden**;
+     the same model with lighter lingerie (no garters, stockings or see-through pieces), face hidden;
+     and the main model + references with the request rewritten to pass the filter (keeping props and
+     costume colours);
+  3. toned-down versions of both models (the second model's still face hidden).
 
-  If every attempt fails she writes a fresh in-character line (never one she just used), and the
-  real reason is logged on the server and in the browser console.
+  The second model can't use her reference photos, so its photos never show her face (phone over
+  the face in a mirror selfie, cropped below the eyes, or face turned away); her hair, hoops, fish
+  necklace and figure stay visible. If every attempt fails she writes a fresh in-character line.
+  A photo interrupted by leaving the app or a dropped connection is finished automatically via
+  `POST /api/photo` when the app is opened again.
 - **Diagnosing photos**: open `/api/image-check` on your site. It runs the whole chain once with a
   simple request and shows OpenAI's answer at each step (for example "organization must be
   verified" or a safety refusal). Limited to 3 calls per 10 minutes.

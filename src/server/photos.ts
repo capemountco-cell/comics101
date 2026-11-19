@@ -5,6 +5,8 @@ import {
   buildImagePrompt,
   photoRequestAllowed,
   findProp,
+  lighterLingerie,
+  pickFaceless,
   pickLook,
   recentPhotoCaptions,
   type PhotoRequest,
@@ -116,6 +118,13 @@ Return JSON with the same keys: {"scene": "...", "outfit": "...", "pose": "...",
   }
 }
 
+const LINGERIE_POSES = [
+  "standing by the mirror, one hand on her hip",
+  "standing with her weight on one leg, free hand resting on her waist",
+  "standing side-on to the mirror, glancing at her reflection",
+  "leaning against the doorframe, relaxed",
+];
+
 type Step = {
   step: string;
   /** Builds the request and says what the photo will show (for her memory of it). */
@@ -151,6 +160,8 @@ export async function makePhoto(
   // One camera angle and light per photo, shared by every attempt.
   const look = pickLook();
   const vary = { avoid, look };
+  // The second model can't take her reference photos, so its photos keep her face out of frame.
+  const facelessVary = { avoid, look, faceless: pickFaceless() };
   const prop = findProp(`${req.outfit} ${req.pose} ${req.scene}`);
   const softAs: PhotoRequest = {
     ...req,
@@ -176,9 +187,34 @@ export async function makePhoto(
       {
         step: `${second}, full prompt`,
         build: async () => ({
-          request: { model: second, quality, prompt: buildImagePrompt(req, vary) },
+          request: { model: second, quality, prompt: buildImagePrompt(req, facelessVary) },
           shows: req,
         }),
+      },
+      {
+        // Lingerie without garters/stockings/see-through pieces, face hidden: what the filter
+        // accepts for lingerie (only runs when the outfit had something to remove).
+        step: `${second}, lighter lingerie, face hidden`,
+        build: async () => {
+          const outfit = lighterLingerie(req.outfit);
+          if (!outfit) return null;
+          // Standing poses and a confident mood: lying or "seductive" poses get refused here.
+          const lighter: PhotoRequest = {
+            ...req,
+            outfit,
+            pose: LINGERIE_POSES[Math.floor(Math.random() * LINGERIE_POSES.length)]!,
+            mood: "confident",
+            scene: req.scene.replace(/\b(?:on|in) (?:the |her |my )?bed\b/gi, "by the mirror"),
+          };
+          return {
+            request: {
+              model: second,
+              quality,
+              prompt: buildImagePrompt(lighter, { ...facelessVary, faceless: pickFaceless() }),
+            },
+            shows: lighter,
+          };
+        },
       },
       {
         step: `${main} + reference photos, rewritten to pass the filter`,
@@ -216,7 +252,7 @@ export async function makePhoto(
           request: {
             model: second,
             quality,
-            prompt: buildImagePrompt(req, { soft: true, ...vary }),
+            prompt: buildImagePrompt(req, { soft: true, ...facelessVary }),
           },
           shows: softAs,
         }),
@@ -263,17 +299,19 @@ export async function makePhoto(
       throw Object.assign(new Error(result.message), { status: result.status });
     });
 
-    try {
-      // First success in the round wins; the others are left to finish in the background.
-      const winner = await Promise.any(tries);
-      return { bytes: winner.bytes, attempts, sentAs: winner.shows };
-    } catch (err) {
-      // A bad key or rate limit fails every step the same way: stop early.
-      const statuses = ((err as AggregateError).errors ?? []).map(
-        (e: { status?: number }) => e.status,
-      );
-      if (statuses.some((st: number | undefined) => st === 401 || st === 429)) break;
-    }
+    // Every attempt in the round finishes; the earliest-listed success wins, so the photo
+    // closest to the request (full outfit, then face-hidden lingerie, then the rewrite) is used.
+    const settled = await Promise.allSettled(tries);
+    const winner = settled.find(
+      (r): r is PromiseFulfilledResult<{ bytes: Uint8Array; shows: PhotoRequest }> =>
+        r.status === "fulfilled",
+    );
+    if (winner) return { bytes: winner.value.bytes, attempts, sentAs: winner.value.shows };
+    // A bad key or rate limit fails every step the same way: stop early.
+    const statuses = settled.map((r) =>
+      r.status === "rejected" ? (r.reason as { status?: number }).status : undefined,
+    );
+    if (statuses.some((st) => st === 401 || st === 429)) break;
   }
   return { bytes: null, attempts, sentAs: req };
 }
