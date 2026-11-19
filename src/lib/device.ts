@@ -221,6 +221,23 @@ export async function restoreOpenChat(): Promise<boolean> {
   }
 }
 
+let opening: Promise<void> | null = null;
+
+/**
+ * Opens whichever chat should be showing: the one already open, the pattern chat open in this
+ * tab before a reload, or else the main chat. Overlapping calls share one open, so two screens
+ * starting at once can't close each other's chat midway.
+ */
+export function openCurrentChat(): Promise<void> {
+  if (isUnlocked()) return Promise.resolve();
+  opening ??= (async () => {
+    if (!(await restoreOpenChat())) await openDeviceVault();
+  })().finally(() => {
+    opening = null;
+  });
+  return opening;
+}
+
 /** True when a pattern vault (not the everyday device vault) is open. */
 export const inPatternVault = () => session !== null && session.id !== DEVICE_VAULT_ID;
 

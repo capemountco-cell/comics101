@@ -8,10 +8,8 @@ import { drainSSE } from "@/lib/companion";
 import {
   ageConfirmed,
   clearCustomization,
-  isUnlocked,
   loadCustomization,
-  openDeviceVault,
-  restoreOpenChat,
+  openCurrentChat,
   saveCustomization,
 } from "@/lib/device";
 import {
@@ -89,7 +87,7 @@ function Settings() {
       return;
     }
     (async () => {
-      if (!isUnlocked() && !(await restoreOpenChat())) await openDeviceVault();
+      await openCurrentChat();
       const c = await loadCustomization();
       const s = { persona: c?.persona ?? DEFAULT_PERSONA, portraits: c?.portraits ?? [] };
       setSaved(s);
