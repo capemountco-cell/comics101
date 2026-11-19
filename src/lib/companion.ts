@@ -5,25 +5,6 @@ if (character.age < 21) {
   throw new Error("character.age must be 21 or older");
 }
 
-export const MIN_USER_AGE = 18;
-
-/** Whole years between birthdate (YYYY-MM-DD) and `now`. */
-export function ageOn(birthdate: string, now: Date = new Date()): number {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthdate);
-  if (!m) return Number.NaN;
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  let age = now.getFullYear() - y;
-  const beforeBirthday =
-    now.getMonth() + 1 < mo || (now.getMonth() + 1 === mo && now.getDate() < d);
-  if (beforeBirthday) age -= 1;
-  return age;
-}
-
-export function isAdult(birthdate: string, now: Date = new Date()): boolean {
-  const age = ageOn(birthdate, now);
-  return Number.isFinite(age) && age >= MIN_USER_AGE && age < 120;
-}
-
 export type Memory = { content: string; kind: string; importance: number };
 export type Turn = { role: "user" | "assistant"; content: string };
 

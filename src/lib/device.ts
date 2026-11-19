@@ -1,12 +1,12 @@
 // Everything the app remembers lives on this device, split into vaults.
-// - The age check is per device (localStorage).
-// - Each drawn pattern opens its own vault: a separate IndexedDB database whose records
-//   (messages, photos, memories, summary, name) are encrypted with a key from the pattern.
-// - The unlocked key lives only in memory; reloading the page locks the vault again.
+// - The one-tap 18+ confirmation is per device (localStorage).
+// - Everyone starts in the device vault: no pattern needed. Its key is random and kept on
+//   the device, so it opens automatically.
+// - Optionally, each drawn pattern opens its own private vault: a separate IndexedDB
+//   database whose records (messages, photos, memories, summary, name) are encrypted with
+//   a key made from the pattern. That key lives only in memory.
 import type { Memory, Turn } from "./companion";
 import { open, openBytes, seal, sealBytes, type Sealed, type VaultKey } from "./vault";
-
-export type AgeCheck = { birthdate: string; confirmedAt: string };
 
 export type StoredMessage = {
   id: string;
@@ -19,29 +19,27 @@ export type StoredMessage = {
 export type StoredPhoto = { id: string; blob: Blob; caption: string; createdAt: number };
 export type StoredMemory = Memory & { id: string; createdAt: number };
 
-const AGE_KEY = "elena.age";
+const AGE_KEY = "elena.adult";
+const DEVICE_KEY = "elena.deviceKey";
+const DEVICE_VAULT_ID = "device";
 const VAULTS_KEY = "elena.vaults";
 const DB_PREFIX = "elena-v-";
 
 // ---------- age check (per device) ----------
 
-export function loadAge(): AgeCheck | null {
+export function ageConfirmed(): boolean {
   try {
-    const raw = localStorage.getItem(AGE_KEY);
-    return raw ? (JSON.parse(raw) as AgeCheck) : null;
+    return localStorage.getItem(AGE_KEY) !== null;
   } catch {
-    return null;
+    return false;
   }
 }
 
-export function saveAge(birthdate: string): void {
+export function confirmAge(): void {
   try {
-    localStorage.setItem(
-      AGE_KEY,
-      JSON.stringify({ birthdate, confirmedAt: new Date().toISOString() }),
-    );
+    localStorage.setItem(AGE_KEY, new Date().toISOString());
   } catch {
-    // Storage blocked: the age check will be asked again next visit.
+    // Storage blocked: they'll be asked again next visit.
   }
 }
 
@@ -93,6 +91,30 @@ export async function unlockVault(vault: VaultKey, opts: { create: boolean }): P
     await putMeta("createdAt", Date.now());
   }
 }
+
+/** Opens the everyday vault that needs no pattern. */
+export async function openDeviceVault(): Promise<void> {
+  let raw: Uint8Array<ArrayBuffer> | null = null;
+  try {
+    const stored = localStorage.getItem(DEVICE_KEY);
+    if (stored) raw = Uint8Array.from(atob(stored), (c) => c.charCodeAt(0));
+  } catch {
+    // fall through to a fresh key
+  }
+  if (!raw) {
+    raw = crypto.getRandomValues(new Uint8Array(32));
+    try {
+      localStorage.setItem(DEVICE_KEY, btoa(String.fromCharCode(...raw)));
+    } catch {
+      // Storage blocked: this session still works.
+    }
+  }
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+  await unlockVault({ id: DEVICE_VAULT_ID, key }, { create: false });
+}
+
+/** True when a pattern vault (not the everyday device vault) is open. */
+export const inPatternVault = () => session !== null && session.id !== DEVICE_VAULT_ID;
 
 export function lockVault(): void {
   session?.db.close();
@@ -382,7 +404,15 @@ async function clearVault(): Promise<void> {
 export async function eraseVault(): Promise<void> {
   const { id } = current();
   lockVault();
-  setKnownVaults(knownVaults().filter((v) => v !== id));
+  if (id === DEVICE_VAULT_ID) {
+    try {
+      localStorage.removeItem(DEVICE_KEY);
+    } catch {
+      // ignore
+    }
+  } else {
+    setKnownVaults(knownVaults().filter((v) => v !== id));
+  }
   await new Promise<void>((resolve) => {
     const req = indexedDB.deleteDatabase(DB_PREFIX + id);
     req.onsuccess = req.onerror = req.onblocked = () => resolve();

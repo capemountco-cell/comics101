@@ -3,8 +3,14 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { PatternLock } from "@/components/PatternLock";
 import { character } from "@/lib/character";
-import { isAdult } from "@/lib/companion";
-import { loadAge, requestPersistence, saveName, unlockVault, vaultExists } from "@/lib/device";
+import {
+  ageConfirmed,
+  openDeviceVault,
+  requestPersistence,
+  saveName,
+  unlockVault,
+  vaultExists,
+} from "@/lib/device";
 import { MIN_DOTS, samePattern } from "@/lib/pattern";
 import { deriveVault } from "@/lib/vault";
 
@@ -30,8 +36,7 @@ function Unlock() {
   const [name, setName] = useState("");
 
   useEffect(() => {
-    const age = loadAge();
-    if (!age || !isAdult(age.birthdate)) navigate({ to: "/" });
+    if (!ageConfirmed()) navigate({ to: "/" });
   }, [navigate]);
 
   async function onPattern(pattern: number[]) {
@@ -76,9 +81,9 @@ function Unlock() {
 
   const copy = {
     draw: {
-      kicker: "VAULT LOCKED",
+      kicker: "PRIVATE VAULTS",
       title: "Draw your pattern",
-      sub: "Each pattern opens its own vault.",
+      sub: "Optional. Each pattern opens its own private, encrypted chat.",
     },
     confirm: {
       kicker: "NEW VAULT",
@@ -144,6 +149,20 @@ function Unlock() {
               </button>
             ) : null}
           </p>
+          {stage === "draw" && !busy && (
+            <div className="mt-4 flex justify-center">
+              <button
+                type="button"
+                onClick={async () => {
+                  await openDeviceVault();
+                  navigate({ to: "/chat" });
+                }}
+                className="h-12 rounded-full border border-white/10 bg-white/[0.06] px-6 text-sm font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-white/10"
+              >
+                Back to my everyday chat
+              </button>
+            </div>
+          )}
           {stage === "confirm" && (
             <p className="mx-auto mt-2 max-w-xs text-center text-xs leading-relaxed text-white/45">
               Remember it. The pattern is the only key to this vault: if you forget it, nobody can

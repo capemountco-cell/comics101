@@ -1,29 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  ageOn,
   buildImagePrompt,
   buildSystemPrompt,
   drainSSE,
-  isAdult,
   photoRequestAllowed,
   type PhotoRequest,
 } from "@/lib/companion";
 
 const now = new Date(2026, 10, 19); // 19 Nov 2026
-
-describe("age gate", () => {
-  it("counts birthdays correctly", () => {
-    expect(ageOn("2008-11-19", now)).toBe(18);
-    expect(ageOn("2008-11-20", now)).toBe(17);
-  });
-  it("only admits adults with valid dates", () => {
-    expect(isAdult("2008-11-19", now)).toBe(true);
-    expect(isAdult("2008-11-20", now)).toBe(false);
-    expect(isAdult("not-a-date", now)).toBe(false);
-    expect(isAdult("1890-01-01", now)).toBe(false);
-  });
-});
 
 const base: PhotoRequest = {
   scene: "my bedroom, warm lamp light",

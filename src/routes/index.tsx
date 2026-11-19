@@ -1,10 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect } from "react";
 
-import { GlassSheet } from "@/components/GlassSheet";
 import { character } from "@/lib/character";
-import { MIN_USER_AGE, isAdult } from "@/lib/companion";
-import { loadAge, saveAge } from "@/lib/device";
+import { ageConfirmed, confirmAge, requestPersistence } from "@/lib/device";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -19,32 +17,16 @@ export const Route = createFileRoute("/")({
 
 function Landing() {
   const navigate = useNavigate();
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [birthdate, setBirthdate] = useState("");
-  const [agreed, setAgreed] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const age = loadAge();
-    if (age && isAdult(age.birthdate)) navigate({ to: "/unlock" });
+    if (ageConfirmed()) navigate({ to: "/chat" });
   }, [navigate]);
 
-  function enter(e: FormEvent) {
-    e.preventDefault();
-    if (!isAdult(birthdate)) {
-      setError(`You must be ${MIN_USER_AGE} or older to continue.`);
-      return;
-    }
-    if (!agreed) {
-      setError("Please confirm the statement above.");
-      return;
-    }
-    saveAge(birthdate);
-    navigate({ to: "/unlock" });
+  function enter() {
+    confirmAge();
+    void requestPersistence();
+    navigate({ to: "/chat" });
   }
-
-  const field =
-    "h-12 w-full rounded-2xl border border-white/10 bg-white/5 px-4 text-[15px] text-white outline-none placeholder:text-white/40 focus:border-white/30 [color-scheme:dark]";
 
   return (
     <main className="relative h-dvh overflow-hidden bg-black font-sans text-white">
@@ -80,58 +62,18 @@ function Landing() {
         <div className="flex flex-col gap-4">
           <button
             type="button"
-            onClick={() => setSheetOpen(true)}
+            onClick={enter}
             className="h-14 rounded-full bg-white text-base font-semibold tracking-tight text-black shadow-[0_10px_40px_-10px_rgba(255,255,255,0.4)] transition hover:bg-white/95 active:scale-[0.98]"
           >
-            Start chatting
+            I'm 18+ · Start chatting
           </button>
-          <p className="text-center text-xs text-white/55">
-            No account. Your chats are locked with a pattern, only on this device.
+          <p className="text-center text-xs leading-relaxed text-white/55">
+            Adults only. {character.name} is a fictional AI character.
+            <br />
+            No sign-up. Your chats stay on this device.
           </p>
         </div>
       </div>
-
-      <GlassSheet open={sheetOpen} onClose={() => setSheetOpen(false)} labelledBy="age-title">
-        <div className="flex flex-col gap-1.5 pr-12">
-          <span className="text-[11px] tracking-[0.25em] text-white/55">18+ ONLY</span>
-          <h2 id="age-title" className="text-[26px] font-extrabold tracking-tight">
-            Quick age check
-          </h2>
-        </div>
-        <form onSubmit={enter} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5 text-[13px] text-white/70">
-            Date of birth
-            <input
-              className={field}
-              type="date"
-              required
-              value={birthdate}
-              onChange={(e) => setBirthdate(e.target.value)}
-            />
-          </label>
-          <label className="mt-1 flex items-start gap-2.5 text-[13px] leading-snug text-white/70">
-            <input
-              type="checkbox"
-              className="mt-0.5 size-[18px] accent-white"
-              checked={agreed}
-              onChange={(e) => setAgreed(e.target.checked)}
-            />
-            I'm {MIN_USER_AGE} or older, I want adult-themed content, and I understand{" "}
-            {character.name} is a fictional AI character.
-          </label>
-          {error && (
-            <p role="alert" className="text-sm text-red-300">
-              {error}
-            </p>
-          )}
-          <button
-            type="submit"
-            className="mt-2 h-14 rounded-full bg-white text-base font-semibold text-black shadow-[0_10px_40px_-10px_rgba(255,255,255,0.4)] transition hover:bg-white/95 active:scale-[0.98]"
-          >
-            Enter
-          </button>
-        </form>
-      </GlassSheet>
     </main>
   );
 }

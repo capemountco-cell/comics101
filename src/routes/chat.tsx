@@ -18,7 +18,10 @@ import {
   loadMemories,
   loadMessages,
   loadPhotos,
+  ageConfirmed,
+  inPatternVault,
   isUnlocked,
+  openDeviceVault,
   loadName,
   lockVault,
   loadSummary,
@@ -83,12 +86,12 @@ function ChatPage() {
   }, []);
 
   useEffect(() => {
-    // The vault key only lives in memory, so a reload or direct visit needs the pattern again.
-    if (!isUnlocked()) {
-      navigate({ to: "/unlock" });
+    if (!ageConfirmed()) {
+      navigate({ to: "/" });
       return;
     }
-    loadAll().catch(() =>
+    // Pattern vault keys live only in memory; otherwise open the everyday device vault.
+    (isUnlocked() ? loadAll() : openDeviceVault().then(loadAll)).catch(() =>
       setError("This browser blocked on-device storage, so nothing can be saved."),
     );
   }, [navigate, loadAll]);
@@ -230,11 +233,13 @@ function ChatPage() {
 
   async function eraseAll() {
     if (
-      !window.confirm(`Erase every message, photo and memory in this vault? This can't be undone.`)
+      !window.confirm(`Erase every message, photo and memory in this chat? This can't be undone.`)
     )
       return;
     await eraseVault();
-    navigate({ to: "/unlock" });
+    setMemOpen(false);
+    await openDeviceVault();
+    await loadAll();
   }
 
   const visible = messages.filter((m) => m.photoId || m.content);
@@ -271,7 +276,7 @@ function ChatPage() {
         </button>
         <button
           type="button"
-          aria-label="Lock vault"
+          aria-label={inPatternVault() ? "Lock private vault" : "Private vaults"}
           onClick={lock}
           className="grid size-12 place-items-center rounded-full border border-white/[0.08] bg-black/45 backdrop-blur-2xl transition hover:bg-black/60"
         >
@@ -367,8 +372,8 @@ function ChatPage() {
             What {character.name} remembers
           </h2>
           <p className="text-sm leading-relaxed text-white/65">
-            She picks these up from your chats. Everything is encrypted in this vault, only on this
-            device.
+            She picks these up from your chats. Everything stays only on this device
+            {inPatternVault() ? ", encrypted with your pattern" : ""}.
           </p>
         </div>
 
@@ -433,7 +438,7 @@ function ChatPage() {
           onClick={() => void eraseAll()}
           className="h-11 rounded-full text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
         >
-          Erase this vault
+          {inPatternVault() ? "Erase this private vault" : "Erase this chat"}
         </button>
       </GlassSheet>
     </div>
