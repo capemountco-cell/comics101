@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { character } from "@/lib/character";
 import { progressAt, type ProgressState } from "@/lib/progress";
 
-export function PhotoProgress({ state }: { state: ProgressState }) {
+export function PhotoProgress({ state, label: custom }: { state: ProgressState; label?: string }) {
   const [, tick] = useState(0);
   useEffect(() => {
     if (state.done) return;
@@ -16,11 +16,15 @@ export function PhotoProgress({ state }: { state: ProgressState }) {
   }, [state.done]);
 
   const pct = Math.floor(progressAt(state));
-  const label = state.done
-    ? "Here it comes"
-    : state.attempt > 1
-      ? "Trying another shot…"
-      : `${character.name} is taking a photo…`;
+  const label = custom
+    ? state.done
+      ? "Done"
+      : custom
+    : state.done
+      ? "Here it comes"
+      : state.attempt > 1
+        ? "Trying another shot…"
+        : `${character.name} is taking a photo…`;
 
   return (
     <div

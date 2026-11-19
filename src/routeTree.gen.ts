@@ -11,10 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ChatRouteImport } from './routes/chat'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as UnlockRouteImport } from './routes/unlock'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiImageCheckRouteImport } from './routes/api/image-check'
 import { Route as ApiPhotoRouteImport } from './routes/api/photo'
+import { Route as ApiPortraitRouteImport } from './routes/api/portrait'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -24,6 +26,11 @@ const IndexRoute = IndexRouteImport.update({
 const ChatRoute = ChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UnlockRoute = UnlockRouteImport.update({
@@ -46,56 +53,85 @@ const ApiPhotoRoute = ApiPhotoRouteImport.update({
   path: '/api/photo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPortraitRoute = ApiPortraitRouteImport.update({
+  id: '/api/portrait',
+  path: '/api/portrait',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
+  '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/api/chat': typeof ApiChatRoute
   '/api/image-check': typeof ApiImageCheckRoute
   '/api/photo': typeof ApiPhotoRoute
+  '/api/portrait': typeof ApiPortraitRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
+  '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/api/chat': typeof ApiChatRoute
   '/api/image-check': typeof ApiImageCheckRoute
   '/api/photo': typeof ApiPhotoRoute
+  '/api/portrait': typeof ApiPortraitRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
+  '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/api/chat': typeof ApiChatRoute
   '/api/image-check': typeof ApiImageCheckRoute
   '/api/photo': typeof ApiPhotoRoute
+  '/api/portrait': typeof ApiPortraitRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/chat' | '/unlock' | '/api/chat' | '/api/image-check' | '/api/photo'
-  fileRoutesByTo: FileRoutesByTo
-  to:
-    '/' | '/chat' | '/unlock' | '/api/chat' | '/api/image-check' | '/api/photo'
-  id:
-    | '__root__'
     | '/'
     | '/chat'
+    | '/settings'
     | '/unlock'
     | '/api/chat'
     | '/api/image-check'
     | '/api/photo'
+    | '/api/portrait'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/chat'
+    | '/settings'
+    | '/unlock'
+    | '/api/chat'
+    | '/api/image-check'
+    | '/api/photo'
+    | '/api/portrait'
+  id:
+    | '__root__'
+    | '/'
+    | '/chat'
+    | '/settings'
+    | '/unlock'
+    | '/api/chat'
+    | '/api/image-check'
+    | '/api/photo'
+    | '/api/portrait'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ChatRoute: typeof ChatRoute
+  SettingsRoute: typeof SettingsRoute
   UnlockRoute: typeof UnlockRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiImageCheckRoute: typeof ApiImageCheckRoute
   ApiPhotoRoute: typeof ApiPhotoRoute
+  ApiPortraitRoute: typeof ApiPortraitRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -112,6 +148,13 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof ChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/unlock': {
@@ -142,16 +185,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPhotoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/portrait': {
+      id: '/api/portrait'
+      path: '/api/portrait'
+      fullPath: '/api/portrait'
+      preLoaderRoute: typeof ApiPortraitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ChatRoute: ChatRoute,
+  SettingsRoute: SettingsRoute,
   UnlockRoute: UnlockRoute,
   ApiChatRoute: ApiChatRoute,
   ApiImageCheckRoute: ApiImageCheckRoute,
   ApiPhotoRoute: ApiPhotoRoute,
+  ApiPortraitRoute: ApiPortraitRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

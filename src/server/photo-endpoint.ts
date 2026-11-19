@@ -3,7 +3,9 @@
 // /api/chat: the browser sends the photo request and recent history it saved.
 import { LIMITS, type ChatEvent, type PhotoRequest, type Turn } from "@/lib/companion";
 
-import { deliverPhoto } from "./photos";
+import { parsePersona, type Persona } from "@/lib/persona";
+
+import { decodeReferences, deliverPhoto } from "./photos";
 
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 6;
@@ -16,9 +18,16 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-function parse(body: unknown): { req: PhotoRequest; history: Turn[] } | null {
+function parse(
+  body: unknown,
+): { req: PhotoRequest; history: Turn[]; persona: Persona; references: Blob[] | null } | null {
   if (!body || typeof body !== "object") return null;
-  const b = body as { request?: Record<string, unknown>; history?: unknown };
+  const b = body as {
+    request?: Record<string, unknown>;
+    history?: unknown;
+    persona?: unknown;
+    references?: unknown;
+  };
   const r = b.request;
   if (!r || typeof r !== "object") return null;
   const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -47,7 +56,12 @@ function parse(body: unknown): { req: PhotoRequest; history: Turn[] } | null {
         )
         .map((t) => ({ role: t.role, content: t.content.slice(0, LIMITS.message) }))
     : [];
-  return { req, history };
+  return {
+    req,
+    history,
+    persona: parsePersona(b.persona),
+    references: decodeReferences(b.references),
+  };
 }
 
 export async function handlePhoto(request: Request): Promise<Response> {
@@ -81,7 +95,14 @@ export async function handlePhoto(request: Request): Promise<Response> {
       const send = (e: ChatEvent) => write(`data: ${JSON.stringify(e)}\n\n`);
       const keepAlive = setInterval(() => write(": keep-alive\n\n"), 5000);
       try {
-        await deliverPhoto(parsed.req, send, origin, parsed.history);
+        await deliverPhoto(
+          parsed.req,
+          send,
+          origin,
+          parsed.history,
+          parsed.persona,
+          parsed.references,
+        );
         send({ type: "done" });
       } catch (err) {
         console.error(err);

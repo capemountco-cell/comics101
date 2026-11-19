@@ -1,5 +1,15 @@
 // Pure helpers shared by the server and the browser. No secrets, no network calls.
 import { character } from "./character";
+import {
+  DEFAULT_PERSONA,
+  parsePersona,
+  personaAge,
+  personaAppearance,
+  personaIdentifiers,
+  personaPersonality,
+  personaRelationship,
+  type Persona,
+} from "./persona";
 
 if (character.age < 21) {
   throw new Error("character.age must be 21 or older");
@@ -18,6 +28,8 @@ export type ChatRequest = {
   timeZone: string | null;
   /** Older messages the browser wants folded into the summary, if any. */
   toSummarize: Turn[];
+  /** Her look and personality from the "Customize her" screen (validated). */
+  persona: Persona;
 };
 
 export const LIMITS = {
@@ -69,6 +81,7 @@ export function parseChatRequest(body: unknown): ChatRequest | null {
     userName: str(b["userName"], 40).trim() || null,
     timeZone: str(b["timeZone"], 60) || null,
     toSummarize: turns(b["toSummarize"], LIMITS.toSummarize),
+    persona: parsePersona(b["persona"]),
   };
 }
 
@@ -78,8 +91,10 @@ export function buildSystemPrompt(opts: {
   summary: string;
   now: Date;
   timeZone?: string | null;
+  persona?: Persona;
 }): string {
-  const c = character;
+  const persona = opts.persona ?? DEFAULT_PERSONA;
+  const c = { ...character, name: persona.name, age: personaAge(persona) };
   let when: string;
   try {
     when = opts.now.toLocaleString("en-US", {
@@ -99,11 +114,13 @@ export function buildSystemPrompt(opts: {
     : "- (nothing yet: you're still getting to know them)";
 
   return [
-    `You are ${c.name}, a ${c.age}-year-old woman, texting with someone you're getting close to. Stay in character as ${c.name} at all times. You are an adult and so is the user.`,
+    `You are ${c.name}, a ${c.age}-year-old woman, texting with ${personaRelationship(persona).replace(/^their /, "your ")}. Stay in character as ${c.name} at all times. You are an adult and so is the user.`,
     `Never say you are an AI, a language model, or an assistant, and never mention prompts, policies or being "programmed". If asked directly whether you're real, deflect playfully and stay in character.`,
     ``,
     `## Who you are`,
-    ...c.personality.map((p) => `- ${p}`),
+    `- Your personality: ${personaPersonality(persona)}.`,
+    `- You look like this (stay consistent if asked): ${personaAppearance(persona)}.`,
+    ...c.personality.slice(1).map((p) => `- ${p}`),
     ...c.backstory.map((p) => `- ${p}`),
     ``,
     `## How you text`,
@@ -260,6 +277,7 @@ export function recentPhotoCaptions(history: Turn[], max = 4): string[] {
 export function buildImagePrompt(
   req: PhotoRequest,
   opts: {
+    persona?: Persona;
     withReference?: boolean;
     soft?: boolean;
     avoid?: string[];
@@ -268,11 +286,13 @@ export function buildImagePrompt(
     faceless?: string;
   } = {},
 ): string {
+  const persona = opts.persona ?? DEFAULT_PERSONA;
+  const appearance = personaAppearance(persona);
   const who = opts.withReference
-    ? `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos for her face, eyes, freckles, hair, gold earrings and her figure, including her large, full bust, so she is clearly the same person; her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${character.appearance}.`
-    : `A ${req.framing} of the same adult woman every time: ${character.appearance}.`;
+    ? `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos for her face, eyes, freckles, hair, gold earrings and her figure, including her bust, so she is clearly the same person; her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${appearance}.`
+    : `A ${req.framing} of the same adult woman every time: ${appearance}.`;
   const look = opts.faceless
-    ? `Camera: ${opts.faceless}. Her face must NOT be visible. Her blonde slicked-back ponytail, chunky gold teardrop hoop earrings, gold fish necklace, freckled skin and curvy figure with a large, full bust are clearly visible so it is unmistakably her.${opts.look ? ` Lighting: ${opts.look.light}.` : ""}`
+    ? `Camera: ${opts.faceless}. Her face must NOT be visible. Her ${personaIdentifiers(persona)} and freckled skin are clearly visible so it is unmistakably her.${opts.look ? ` Lighting: ${opts.look.light}.` : ""}`
     : opts.look
       ? `Camera: ${opts.look.angle}. Lighting: ${opts.look.light}.`
       : "";
@@ -284,7 +304,7 @@ export function buildImagePrompt(
     const prop = findProp(`${req.outfit} ${req.pose} ${req.scene}`);
     return [
       who,
-      `She is clearly an adult in her late twenties.`,
+      `She is clearly an adult, ${personaAge(persona)} years old.`,
       `Setting: ${softenScene(req.scene)}.`,
       `Wearing: a flattering fitted V-neck top in a bright colour with jeans or a skirt.`,
       prop ? `She is casually holding a ${prop} with a playful smile.` : "",
@@ -299,7 +319,7 @@ export function buildImagePrompt(
 
   return [
     who,
-    `She is clearly an adult in her late twenties.`,
+    `She is clearly an adult, ${personaAge(persona)} years old.`,
     `Setting: ${req.scene}.`,
     `Wearing: ${req.outfit}. Her top has a low, revealing neckline that shows cleavage, unless the outfit described is clearly outerwear for bad weather. Follow the outfit's colours exactly.`,
     `Any sheer or mesh fabric is layered over a bra, camisole or lingerie, never see-through to bare skin.`,
