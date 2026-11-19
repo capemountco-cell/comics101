@@ -1,13 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { character } from "@/lib/character";
+import { APP_NAME, character } from "@/lib/character";
 import { ageConfirmed, confirmAge, requestPersistence } from "@/lib/device";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: `${character.name} · 18+` },
+      { title: `${APP_NAME} · 18+` },
       { name: "description", content: character.tagline },
       { name: "robots", content: "noindex" },
     ],
@@ -38,7 +38,7 @@ function Landing() {
 
       <header className="absolute inset-x-5 top-[max(1.5rem,env(safe-area-inset-top))] flex items-center justify-between">
         <span className="bg-white px-2 pb-0.5 pt-px font-display text-[22px] leading-tight tracking-wide text-black">
-          {character.name.toUpperCase()}
+          {APP_NAME.toUpperCase()}
         </span>
         <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[13px] font-semibold text-white/90 backdrop-blur-2xl">
           18+

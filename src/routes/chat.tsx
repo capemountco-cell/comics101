@@ -20,7 +20,7 @@ import { GlassSheet } from "@/components/GlassSheet";
 import { PhotoProgress } from "@/components/PhotoProgress";
 import { newProgress, nextAttempt, type ProgressState } from "@/lib/progress";
 import { PhotoViewer } from "@/components/PhotoViewer";
-import { character } from "@/lib/character";
+import { APP_NAME, character } from "@/lib/character";
 import { drainSSE, isAboutUser, type ChatEvent, type ChatRequest } from "@/lib/companion";
 import { DEFAULT_PERSONA } from "@/lib/persona";
 import {
@@ -59,7 +59,7 @@ import {
 export const Route = createFileRoute("/chat")({
   head: () => ({
     meta: [
-      { title: `Chat with ${character.name}` },
+      { title: `${character.name} · ${APP_NAME}` },
       { name: "description", content: character.tagline },
       { name: "robots", content: "noindex" },
     ],
