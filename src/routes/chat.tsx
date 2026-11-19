@@ -1,5 +1,19 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Brain, Camera, Download, Lock, Trash2, Upload } from "lucide-react";
+import {
+  ArrowRight,
+  Brain,
+  Camera,
+  Download,
+  KeyRound,
+  Lock,
+  LogOut,
+  MoreHorizontal,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { GlassSheet } from "@/components/GlassSheet";
@@ -29,11 +43,10 @@ import {
   loadPhotos,
   ageConfirmed,
   inPatternVault,
-  isUnlocked,
+  openCurrentChat,
   openDeviceVault,
   requestPersistence,
   resetDeviceVault,
-  restoreOpenChat,
   UnreadableChatError,
   loadName,
   lockVault,
@@ -56,6 +69,7 @@ export const Route = createFileRoute("/chat")({
   component: ChatPage,
 });
 
+const LOGIN_TIP_KEY = "elena.loginTipDismissed";
 const ASK_PHOTO = "send me a pic of what you're up to right now 📸";
 const ASK_SIMILAR = "send me another one like that last pic 📸 same vibe, new pose";
 
@@ -89,27 +103,37 @@ function ChatPage() {
   const [memOpen, setMemOpen] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const closeViewer = useCallback(() => setViewing(null), []);
-  const [copied, setCopied] = useState(false);
-  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const copyMessage = useCallback(async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      // Older browsers or no permission: fall back to a hidden text field.
-      const field = document.createElement("textarea");
-      field.value = text;
-      field.setAttribute("readonly", "");
-      field.style.position = "fixed";
-      field.style.opacity = "0";
-      document.body.appendChild(field);
-      field.select();
-      document.execCommand("copy");
-      field.remove();
-    }
-    setCopied(true);
-    if (copyTimer.current) clearTimeout(copyTimer.current);
-    copyTimer.current = setTimeout(() => setCopied(false), 1400);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = useCallback((text: string, ms = 1400) => {
+    setToast(text);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), ms);
   }, []);
+  // Logged in = a pattern chat is open. The main chat needs no login.
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [loginTip, setLoginTip] = useState(false);
+  const copyMessage = useCallback(
+    async (text: string) => {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        // Older browsers or no permission: fall back to a hidden text field.
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        document.execCommand("copy");
+        field.remove();
+      }
+      showToast("Copied");
+    },
+    [showToast],
+  );
   const [memories, setMemories] = useState<StoredMemory[]>([]);
   const [ready, setReady] = useState(false);
   const messagesRef = useRef<StoredMessage[]>([]);
@@ -134,6 +158,15 @@ function ChatPage() {
     messagesRef.current = msgs;
     setMessages(msgs);
     setPhotoUrls(urls);
+    const inPattern = inPatternVault();
+    setLoggedIn(inPattern);
+    let tipDismissed = false;
+    try {
+      tipDismissed = localStorage.getItem(LOGIN_TIP_KEY) === "1";
+    } catch {
+      // ignore
+    }
+    setLoginTip(!inPattern && !tipDismissed);
     setReady(true);
   }, []);
 
@@ -146,17 +179,43 @@ function ChatPage() {
     (async () => {
       // Reopen whatever chat was open in this tab (a pattern chat survives reloads until the tab
       // closes or it's locked); otherwise open the main chat.
-      if (!isUnlocked() && !(await restoreOpenChat())) await openDeviceVault();
+      await openCurrentChat();
       await loadAll();
+      let justLoggedIn = false;
+      try {
+        justLoggedIn = sessionStorage.getItem("elena.justLoggedIn") === "1";
+        sessionStorage.removeItem("elena.justLoggedIn");
+      } catch {
+        // ignore
+      }
+      if (justLoggedIn && inPatternVault())
+        showToast("Logged in · your private chat is open", 2600);
     })().catch((err) => {
       if (err instanceof UnreadableChatError) setUnreadable(true);
       else setError("This browser blocked on-device storage, so nothing can be saved.");
     });
-  }, [navigate, loadAll]);
+  }, [navigate, loadAll, showToast]);
 
-  function lock() {
+  function logIn() {
     lockVault();
     navigate({ to: "/unlock" });
+  }
+
+  async function logOut() {
+    lockVault();
+    setMenuOpen(false);
+    await openDeviceVault();
+    await loadAll();
+    showToast("Logged out · back to your main chat", 2400);
+  }
+
+  function dismissLoginTip() {
+    setLoginTip(false);
+    try {
+      localStorage.setItem(LOGIN_TIP_KEY, "1");
+    } catch {
+      // ignore
+    }
   }
 
   useEffect(() => {
@@ -420,6 +479,7 @@ function ChatPage() {
       return;
     await eraseVault();
     setMemOpen(false);
+    setMenuOpen(false);
     await openDeviceVault();
     await loadAll();
   }
@@ -467,38 +527,73 @@ function ChatPage() {
                 name[0]
               )}
             </span>
-            <span className="absolute -bottom-px -right-px size-2.5 rounded-full border-2 border-black bg-green-400" />
+            {loggedIn ? (
+              <span className="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full border-2 border-black bg-white">
+                <Lock className="size-2 text-black" strokeWidth={3.5} />
+              </span>
+            ) : (
+              <span className="absolute -bottom-px -right-px size-2.5 rounded-full border-2 border-black bg-green-400" />
+            )}
           </span>
           <span className="flex min-w-0 flex-col leading-tight">
             <span className="text-[15px] font-semibold">{name}</span>
-            <span className="text-xs text-white/60">{sending ? "typing…" : "online"}</span>
+            <span className="truncate text-xs text-white/60">
+              {sending
+                ? "typing…"
+                : loggedIn
+                  ? `Private chat${userName ? ` · ${userName}` : ""}`
+                  : "online"}
+            </span>
           </span>
         </Link>
+        {loggedIn ? (
+          <button
+            type="button"
+            onClick={() => void logOut()}
+            className="flex h-12 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-4 text-sm font-semibold backdrop-blur-2xl transition hover:bg-white/10"
+          >
+            <LogOut className="size-4" strokeWidth={2} />
+            Log out
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={logIn}
+            className="flex h-12 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-black transition hover:bg-white/95 active:scale-[0.97]"
+          >
+            <KeyRound className="size-4" strokeWidth={2} />
+            Log in
+          </button>
+        )}
         <button
           type="button"
-          aria-label="What she remembers"
-          onClick={() => void openMemories()}
-          className="grid size-12 place-items-center rounded-full border border-white/[0.08] bg-black/45 backdrop-blur-2xl transition hover:bg-black/60"
+          aria-label="More options"
+          onClick={() => setMenuOpen(true)}
+          className="grid size-12 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-black/45 backdrop-blur-2xl transition hover:bg-black/60"
         >
-          <Brain className="size-5" strokeWidth={1.75} />
-        </button>
-        <button
-          type="button"
-          aria-label={inPatternVault() ? "Lock this chat" : "Pattern-locked chats"}
-          onClick={lock}
-          className="grid size-12 place-items-center rounded-full border border-white/[0.08] bg-black/45 backdrop-blur-2xl transition hover:bg-black/60"
-        >
-          <Lock className="size-5" strokeWidth={1.75} />
-        </button>
-        <button
-          type="button"
-          aria-label="Delete this chat"
-          onClick={() => void eraseAll()}
-          className="grid size-12 place-items-center rounded-full border border-white/[0.08] bg-black/45 backdrop-blur-2xl transition hover:bg-red-500/20"
-        >
-          <Trash2 className="size-5" strokeWidth={1.75} />
+          <MoreHorizontal className="size-5" strokeWidth={1.75} />
         </button>
       </header>
+
+      {loginTip && ready && (
+        <div className="relative z-10 mx-3 mt-3 flex items-start gap-3 rounded-[20px] border border-white/10 bg-black/55 py-3.5 pl-4 pr-2 backdrop-blur-2xl">
+          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-white/75" strokeWidth={1.8} />
+          <button type="button" onClick={logIn} className="flex flex-1 flex-col gap-1 text-left">
+            <span className="text-sm font-semibold">Keep your chats private</span>
+            <span className="text-[13px] leading-snug text-white/65">
+              Log in with a pattern to save a private chat only you can open. No email or password.
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={dismissLoginTip}
+            className="-mt-1.5 grid size-9 shrink-0 place-items-center rounded-full text-white/50 hover:text-white"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
 
       {unreadable && (
         <div
@@ -764,13 +859,62 @@ function ChatPage() {
         </button>
       </GlassSheet>
 
-      {copied && (
+      <GlassSheet open={menuOpen} onClose={() => setMenuOpen(false)} labelledBy="menu-title">
+        <h2 id="menu-title" className="pr-12 text-lg font-bold">
+          {loggedIn ? "Private chat" : "Main chat"}
+        </h2>
+        <nav className="flex flex-col gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              void openMemories();
+            }}
+            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
+          >
+            <Brain className="size-5 text-white/75" strokeWidth={1.75} /> What {name} remembers
+          </button>
+          <Link
+            to="/settings"
+            className="flex h-12 items-center gap-3 rounded-2xl px-3 font-semibold text-white no-underline hover:bg-white/[0.06]"
+          >
+            <Sparkles className="size-5 text-white/75" strokeWidth={1.75} /> Customize {name}
+          </Link>
+          {loggedIn ? (
+            <button
+              type="button"
+              onClick={() => void logOut()}
+              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
+            >
+              <LogOut className="size-5 text-white/75" strokeWidth={1.75} /> Log out
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={logIn}
+              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
+            >
+              <KeyRound className="size-5 text-white/75" strokeWidth={1.75} /> Log in to a private
+              chat
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void eraseAll()}
+            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold text-red-300 hover:bg-red-500/10"
+          >
+            <Trash2 className="size-5" strokeWidth={1.75} /> Delete this chat
+          </button>
+        </nav>
+      </GlassSheet>
+
+      {toast && (
         <div
           role="status"
           className="pointer-events-none fixed inset-x-0 top-[max(5rem,calc(env(safe-area-inset-top)+4rem))] z-50 flex justify-center"
         >
           <span className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black shadow-lg">
-            Copied
+            {toast}
           </span>
         </div>
       )}

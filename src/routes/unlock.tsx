@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { KeyRound, UserRound } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { PatternLock } from "@/components/PatternLock";
@@ -17,8 +18,8 @@ import { deriveVault } from "@/lib/vault";
 export const Route = createFileRoute("/unlock")({
   head: () => ({
     meta: [
-      { title: `Unlock · ${character.name}` },
-      { name: "description", content: "Draw your pattern to open your chat." },
+      { title: `Log in · ${character.name}` },
+      { name: "description", content: "Draw your pattern to log in to your private chat." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -26,6 +27,15 @@ export const Route = createFileRoute("/unlock")({
 });
 
 type Stage = "draw" | "confirm" | "name";
+
+// Tells the chat screen to show a "Logged in" note once.
+function markJustLoggedIn() {
+  try {
+    sessionStorage.setItem("elena.justLoggedIn", "1");
+  } catch {
+    // ignore
+  }
+}
 
 function Unlock() {
   const navigate = useNavigate();
@@ -65,6 +75,7 @@ function Unlock() {
     const vault = await deriveVault(pattern);
     if (vaultExists(vault.id)) {
       await unlockVault(vault, { create: false });
+      markJustLoggedIn();
       navigate({ to: "/chat" });
       return;
     }
@@ -76,30 +87,41 @@ function Unlock() {
   async function finishName(e?: FormEvent) {
     e?.preventDefault();
     await saveName(name.trim() || null);
+    markJustLoggedIn();
     navigate({ to: "/chat" });
   }
 
   const copy = {
     draw: {
-      kicker: "CHAT LOCKED",
+      kicker: "LOG IN",
       title: "Draw your pattern",
-      sub: "Each pattern keeps its own chat history.",
+      sub: "Your pattern opens your private chats. No email or password.",
     },
     confirm: {
-      kicker: "NEW PATTERN",
+      kicker: "CREATE YOUR LOGIN",
       title: "Draw it again",
-      sub: "That pattern is new on this device. Draw it once more to start a new chat.",
+      sub: "This pattern is new, so it becomes your login. Draw it once more to confirm.",
     },
     name: {
-      kicker: "NEW CHAT",
+      kicker: "YOU'RE IN",
       title: `What should ${character.name} call you?`,
-      sub: "Optional. Only saved with this chat.",
+      sub: "Optional. Only saved in this private chat.",
     },
   }[stage];
 
   return (
     <main className="flex min-h-dvh flex-col items-center bg-[radial-gradient(circle_at_50%_45%,#181818_0%,#0b0b0b_70%)] px-6 pb-10 pt-[max(3rem,env(safe-area-inset-top))] font-sans text-white">
       <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">
+        <span
+          aria-hidden
+          className="mb-2 grid size-14 place-items-center rounded-full border border-white/10 bg-white/[0.06]"
+        >
+          {stage === "draw" ? (
+            <KeyRound className="size-6" strokeWidth={1.8} />
+          ) : (
+            <UserRound className="size-6" strokeWidth={1.8} />
+          )}
+        </span>
         <span className="text-xs font-semibold tracking-[0.35em] text-white/55">{copy.kicker}</span>
         <h1 className="text-[34px] font-extrabold leading-tight tracking-tight sm:text-5xl">
           {copy.title}
@@ -149,8 +171,13 @@ function Unlock() {
               </button>
             ) : null}
           </p>
+          {stage === "draw" && !busy && !error && (
+            <p className="mx-auto max-w-xs text-center text-sm leading-relaxed text-white/50">
+              First time? Draw any pattern you&apos;ll remember to create your login.
+            </p>
+          )}
           {stage === "draw" && !busy && (
-            <div className="mt-4 flex justify-center">
+            <div className="mt-6 flex justify-center">
               <button
                 type="button"
                 onClick={async () => {
@@ -159,13 +186,14 @@ function Unlock() {
                 }}
                 className="h-12 rounded-full border border-white/10 bg-white/[0.06] px-6 text-sm font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-white/10"
               >
-                Back to my main chat
+                Continue without logging in
               </button>
             </div>
           )}
           {stage === "confirm" && (
             <p className="mx-auto mt-2 max-w-xs text-center text-xs leading-relaxed text-white/45">
-              Remember it. If you forget this pattern, this chat can't be opened again.
+              Remember it. There&apos;s no reset: if you forget this pattern, this chat can&apos;t
+              be opened again.
             </p>
           )}
         </div>
