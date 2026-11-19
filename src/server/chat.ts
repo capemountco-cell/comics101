@@ -4,6 +4,7 @@
 import { character } from "@/lib/character";
 import {
   MEMORY_EXTRACTION_PROMPT,
+  isAboutUser,
   MEMORY_KINDS,
   SUMMARY_PROMPT,
   buildSystemPrompt,
@@ -246,6 +247,12 @@ async function extractMemories(exchange: string, known: Memory[]): Promise<Memor
       content: m.content.trim().slice(0, 500),
       kind: (MEMORY_KINDS as readonly string[]).includes(m.kind) ? m.kind : "fact",
       importance: Math.min(5, Math.max(1, Math.round(Number(m.importance) || 3))),
+      about:
+        m.about === "user" || m.about === "her"
+          ? m.about
+          : isAboutUser(m, [character.name])
+            ? ("user" as const)
+            : ("her" as const),
     }));
 }
 
