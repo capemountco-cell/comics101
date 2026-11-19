@@ -5,7 +5,7 @@
 // - Optionally, each drawn pattern opens its own private vault: a separate IndexedDB
 //   database whose records (messages, photos, memories, summary, name) are encrypted with
 //   a key made from the pattern. That key lives only in memory.
-import type { Memory, Turn } from "./companion";
+import type { Memory, PhotoRequest, Turn } from "./companion";
 import { open, openBytes, seal, sealBytes, type Sealed, type VaultKey } from "./vault";
 
 export type StoredMessage = {
@@ -399,6 +399,17 @@ export async function addMemories(items: Memory[]): Promise<void> {
 export async function forgetMemory(id: string): Promise<void> {
   await done(current().db.transaction("memories", "readwrite").objectStore("memories").delete(id));
 }
+
+// ---------- photo in progress ----------
+// Saved when she announces a photo, cleared when it arrives, so a photo interrupted by leaving
+// the app (or a dropped connection) is finished automatically on return.
+
+export type PendingPhoto = { request: PhotoRequest; history: Turn[]; startedAt: number };
+
+export const loadPendingPhoto = async () =>
+  (await getMeta<PendingPhoto | null>("pendingPhoto")) ?? null;
+export const savePendingPhoto = (p: PendingPhoto) => putMeta("pendingPhoto", p);
+export const clearPendingPhoto = () => putMeta("pendingPhoto", null);
 
 // ---------- summary ----------
 

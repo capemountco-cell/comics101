@@ -19,14 +19,7 @@ import {
 } from "@/lib/companion";
 
 import { chatJSON, streamChat, type ChatMessage } from "./openai";
-import {
-  failureLine,
-  failureReason,
-  loadReferences,
-  makePhoto,
-  photoTeaser,
-  varyRepeatedPhoto,
-} from "./photos";
+import { deliverPhoto, photoTeaser, varyRepeatedPhoto } from "./photos";
 
 const SEND_PHOTO_TOOL = {
   type: "function",
@@ -77,14 +70,6 @@ function json(status: number, body: unknown): Response {
     status,
     headers: { "content-type": "application/json" },
   });
-}
-
-function toBase64(bytes: Uint8Array): string {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(bin);
 }
 
 export async function handleChat(request: Request): Promise<Response> {
@@ -180,7 +165,6 @@ export async function handleChat(request: Request): Promise<Response> {
             reply = await photoTeaser(req.message, req.history);
             send({ type: "text", delta: reply });
           }
-          send({ type: "photo_pending" });
           photoNote = await sendPhoto(toolArgs, send, new URL(request.url).origin, req.history);
         }
 
@@ -216,44 +200,28 @@ export async function handleChat(request: Request): Promise<Response> {
 }
 
 /** Generates a photo and streams it to the browser. Returns a line for memory. */
-/** Generates, stores and announces a photo. Returns a line describing it for memory. */
+/** Parses her photo request, announces it, and makes the photo. Returns a line for memory. */
 async function sendPhoto(
   rawArgs: string,
   send: (e: ChatEvent) => void,
   origin: string,
   history: Turn[],
 ): Promise<string> {
-  const fail = async (reason: string) => {
-    console.warn(`No photo sent: ${reason}`);
-    send({ type: "photo_failed", text: await failureLine(history), reason });
-    return `${character.name} tried to send a photo but it didn't work.`;
-  };
-
   let req: PhotoRequest;
   try {
     req = JSON.parse(rawArgs) as PhotoRequest;
   } catch {
-    return fail("The photo request was malformed.");
+    send({ type: "photo_pending" });
+    return deliverPhoto(null, send, origin, history);
   }
-  if (!photoRequestAllowed(req)) return fail("Blocked: the request hinted at a minor.");
-
   // If she picked an outfit she just wore, swap it for something clearly different first.
   const recent = recentPhotoCaptions(history);
-  if (repeatsRecentPhoto(req.outfit, recent)) req = await varyRepeatedPhoto(req, recent);
-
-  const { bytes, attempts, sentAs } = await makePhoto(
-    req,
-    await loadReferences(origin),
-    "medium",
-    (attempt, expectMs) => send({ type: "photo_progress", attempt, expectMs }),
-    recent,
-  );
-  if (!bytes) return fail(failureReason(attempts));
-
-  // The caption is saved with the photo so she remembers what she sent.
-  const caption = `[photo: ${sentAs.framing}, ${sentAs.outfit}, ${sentAs.scene}]`;
-  send({ type: "photo", base64: toBase64(bytes), mime: "image/jpeg", caption });
-  return `${character.name} sent a photo: ${caption}`;
+  if (photoRequestAllowed(req) && repeatsRecentPhoto(req.outfit, recent)) {
+    req = await varyRepeatedPhoto(req, recent);
+  }
+  // The browser keeps this request so it can finish the photo if the connection drops.
+  send({ type: "photo_pending", request: req });
+  return deliverPhoto(req, send, origin, history);
 }
 
 async function extractMemories(exchange: string, known: Memory[]): Promise<Memory[]> {

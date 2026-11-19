@@ -12,6 +12,9 @@ import {
   addMemories,
   addMessage,
   addPhoto,
+  clearPendingPhoto,
+  loadPendingPhoto,
+  savePendingPhoto,
   buildContext,
   ensureOpener,
   eraseVault,
@@ -70,6 +73,7 @@ function ChatPage() {
   const [error, setError] = useState<string | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   const [retryText, setRetryText] = useState<string | null>(null);
+  const [retryPhoto, setRetryPhoto] = useState(false);
   const [memOpen, setMemOpen] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const closeViewer = useCallback(() => setViewing(null), []);
@@ -147,6 +151,93 @@ function ChatPage() {
   const latestPhoto = [...messages].reverse().find((m) => m.photoId)?.photoId;
   const backdrop = latestPhoto ? photoUrls.get(latestPhoto) : null;
 
+  /** Handles the photo part of a stream. Returns true once the photo (or a failure line) arrived. */
+  async function handlePhotoEvent(e: ChatEvent): Promise<boolean> {
+    if (e.type === "photo_progress") {
+      setProgress((p) => nextAttempt(p, e.attempt, e.expectMs));
+    } else if (e.type === "photo") {
+      setProgress((p) => (p ? { ...p, done: true } : p));
+      await new Promise((r) => setTimeout(r, 400));
+      const photo = await addPhoto(base64ToBlob(e.base64, e.mime), e.caption);
+      setPhotoUrls((m) => new Map(m).set(photo.id, URL.createObjectURL(photo.blob)));
+      push(await addMessage({ role: "assistant", content: e.caption, photoId: photo.id }));
+      await clearPendingPhoto();
+      setPhotoPending(false);
+      setProgress(null);
+      return true;
+    } else if (e.type === "photo_failed") {
+      if (e.reason) console.warn(`Photo failed: ${e.reason}`);
+      push(await addMessage({ role: "assistant", content: e.text }));
+      await clearPendingPhoto();
+      setPhotoPending(false);
+      setProgress(null);
+      return true;
+    }
+    return false;
+  }
+
+  const resuming = useRef(false);
+
+  /**
+   * Finishes a photo she announced but that never arrived (Safari closed or backgrounded, or
+   * the connection dropped). Retries a few times before offering a button.
+   */
+  const resumePhoto = useCallback(async () => {
+    if (resuming.current) return;
+    const pending = await loadPendingPhoto();
+    if (!pending) return;
+    resuming.current = true;
+    setError(null);
+    setRetryText(null);
+    setPhotoPending(true);
+    setProgress(newProgress());
+    try {
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          const res = await fetch("/api/photo", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ request: pending.request, history: pending.history }),
+          });
+          if (!res.ok || !res.body) throw new TypeError(`Photo request failed (${res.status})`);
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buf = "";
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const { events, rest } = drainSSE(buf + decoder.decode(value, { stream: true }));
+            buf = rest;
+            for (const raw of events) {
+              if (await handlePhotoEvent(JSON.parse(raw) as ChatEvent)) return;
+            }
+          }
+          throw new TypeError("Photo stream ended early");
+        } catch {
+          if (attempt < 3) await new Promise((r) => setTimeout(r, 1500 * attempt));
+        }
+      }
+      setError("Her photo didn't come through.");
+      setRetryPhoto(true);
+    } finally {
+      resuming.current = false;
+      setPhotoPending(false);
+      setProgress(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Coming back to the app (or reopening it) finishes any photo that was still being made.
+  useEffect(() => {
+    if (!ready) return;
+    void resumePhoto();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void resumePhoto();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [ready, resumePhoto]);
+
   async function send(text: string, opts: { resend?: boolean } = {}) {
     const trimmed = text.trim();
     if (!trimmed || sending || !ready) return;
@@ -211,23 +302,21 @@ function ChatPage() {
             setDraft(reply);
           } else if (e.type === "photo_pending") {
             await saveReply();
+            if (e.request) {
+              await savePendingPhoto({
+                request: e.request,
+                history: [
+                  ...history,
+                  { role: "user", content: trimmed },
+                  ...(reply.trim() ? [{ role: "assistant" as const, content: reply.trim() }] : []),
+                ],
+                startedAt: Date.now(),
+              });
+            }
             setProgress(newProgress());
             setPhotoPending(true);
-          } else if (e.type === "photo_progress") {
-            setProgress((p) => nextAttempt(p, e.attempt, e.expectMs));
-          } else if (e.type === "photo") {
-            setProgress((p) => (p ? { ...p, done: true } : p));
-            await new Promise((r) => setTimeout(r, 400));
-            const photo = await addPhoto(base64ToBlob(e.base64, e.mime), e.caption);
-            setPhotoUrls((m) => new Map(m).set(photo.id, URL.createObjectURL(photo.blob)));
-            push(await addMessage({ role: "assistant", content: e.caption, photoId: photo.id }));
-            setPhotoPending(false);
-            setProgress(null);
-          } else if (e.type === "photo_failed") {
-            if (e.reason) console.warn(`Photo failed: ${e.reason}`);
-            push(await addMessage({ role: "assistant", content: e.text }));
-            setPhotoPending(false);
-            setProgress(null);
+          } else if (await handlePhotoEvent(e)) {
+            // photo or failure line handled
           } else if (e.type === "done") {
             await saveReply();
             setSending(false);
@@ -244,8 +333,14 @@ function ChatPage() {
         }
       }
       await saveReply();
+      if (await loadPendingPhoto()) setTimeout(() => void resumePhoto(), 0);
     } catch (err) {
       await saveReply();
+      // The photo was announced but never arrived: finish it instead of showing an error.
+      if (await loadPendingPhoto()) {
+        setTimeout(() => void resumePhoto(), 0);
+        return;
+      }
       // Browsers report a dropped connection as e.g. "Load failed" / "Failed to fetch": never
       // show that; offer to try again instead.
       const message = err instanceof Error ? err.message : "";
@@ -446,6 +541,18 @@ function ChatPage() {
               className="mb-2 flex items-center justify-between gap-3 px-2 text-sm text-red-300"
             >
               <span>{error}</span>
+              {retryPhoto && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRetryPhoto(false);
+                    void resumePhoto();
+                  }}
+                  className="h-10 shrink-0 rounded-full bg-white px-4 font-semibold text-black"
+                >
+                  Try again
+                </button>
+              )}
               {retryText && (
                 <button
                   type="button"
