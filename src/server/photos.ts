@@ -4,6 +4,7 @@ import {
   PHOTO_REFUSED_LINES,
   buildImagePrompt,
   photoRequestAllowed,
+  pickLook,
   type PhotoRequest,
   type Turn,
 } from "@/lib/companion";
@@ -41,11 +42,17 @@ export function loadReferences(origin: string): Promise<Blob[]> {
  * Asks the chat model to rewrite a refused photo request into the flirtiest version an image
  * safety filter is likely to accept, keeping the costume theme and setting where possible.
  */
-export async function rewriteForSafety(req: PhotoRequest): Promise<PhotoRequest | null> {
+export async function rewriteForSafety(
+  req: PhotoRequest,
+  avoid: string[] = [],
+): Promise<PhotoRequest | null> {
+  const colour = REWRITE_COLOURS[Math.floor(Math.random() * REWRITE_COLOURS.length)]!;
   try {
     const r = await chatJSON<Partial<PhotoRequest>>(
       `An image safety filter rejected this photo request of an adult woman. Rewrite it so it will be accepted while staying as flirty and close to the original as possible.
-Keep: low necklines and cleavage, lace, fitted tops, short skirts, the costume or dress-up theme (as a tasteful costume dress or outfit), the mood, and the setting unless it is a bed, bath or shower (then use a cosy living room or kitchen).
+Keep: low necklines and cleavage, lace, fitted tops, short skirts, the costume or dress-up theme (as a tasteful costume dress or outfit), the mood, and the setting unless it is a bed, bath or shower (then pick a specific, different spot: kitchen counter, balcony, hallway mirror, window seat, café, rooftop bar).
+Make the outfit's main colour ${colour} unless the costume theme needs another colour, and don't default to black.
+${avoid.length ? `It must look clearly different from her recent photos: ${avoid.join("; ")}.` : ""}
 Remove: lingerie-only outfits (swap for a lace camisole or low-cut top with a skirt), garter belts, anything sheer or see-through, suggestive poses on beds.
 Return JSON with the same keys: {"scene": "...", "outfit": "...", "pose": "...", "framing": "selfie" | "mirror selfie" | "photo taken by a friend", "mood": "..."}`,
       JSON.stringify(req),
@@ -65,6 +72,19 @@ Return JSON with the same keys: {"scene": "...", "outfit": "...", "pose": "...",
   }
 }
 
+const REWRITE_COLOURS = [
+  "crimson red",
+  "emerald green",
+  "cobalt blue",
+  "blush pink",
+  "cream",
+  "crisp white",
+  "chocolate brown",
+  "baby blue",
+  "leopard print",
+  "champagne satin",
+];
+
 type Step = { step: string; build: () => Promise<ImageRequest | null> };
 
 /**
@@ -81,6 +101,8 @@ export async function makePhoto(
   quality: ImageRequest["quality"] = "medium",
   /** Called as each attempt starts, with how long it usually takes (for the progress bar). */
   onAttempt?: (attempt: number, expectMs: number) => void,
+  /** Her recent photos, so this one looks clearly different. */
+  avoid: string[] = [],
 ): Promise<{ bytes: Uint8Array | null; attempts: Attempt[]; sentAs: PhotoRequest }> {
   const main = models.image();
   // What the photo actually shows, so her memory of it is accurate even after a retry.
@@ -89,6 +111,9 @@ export async function makePhoto(
   const second = models.imageFallback() ?? main;
   const hasRefs = references.length > 0;
   const refs = hasRefs ? { references } : {};
+  // One camera angle and light per photo, shared by every attempt.
+  const look = pickLook();
+  const vary = { avoid, look };
 
   const steps: Step[] = [
     {
@@ -96,24 +121,24 @@ export async function makePhoto(
       build: async () => ({
         model: main,
         quality,
-        prompt: buildImagePrompt(req, { withReference: hasRefs }),
+        prompt: buildImagePrompt(req, { withReference: hasRefs, ...vary }),
         ...refs,
       }),
     },
     {
       step: `${second}, full prompt`,
-      build: async () => ({ model: second, quality, prompt: buildImagePrompt(req) }),
+      build: async () => ({ model: second, quality, prompt: buildImagePrompt(req, vary) }),
     },
     {
       step: `${main} + reference photos, rewritten to pass the filter`,
       build: async () => {
-        const rewritten = await rewriteForSafety(req);
+        const rewritten = await rewriteForSafety(req, avoid);
         if (rewritten) sentAs = rewritten;
         return rewritten
           ? {
               model: main,
               quality,
-              prompt: buildImagePrompt(rewritten, { withReference: hasRefs }),
+              prompt: buildImagePrompt(rewritten, { withReference: hasRefs, ...vary }),
               ...refs,
             }
           : null;
@@ -126,7 +151,7 @@ export async function makePhoto(
         return {
           model: main,
           quality,
-          prompt: buildImagePrompt(req, { soft: true, withReference: hasRefs }),
+          prompt: buildImagePrompt(req, { soft: true, withReference: hasRefs, ...vary }),
           ...refs,
         };
       },
@@ -135,7 +160,7 @@ export async function makePhoto(
       step: `${second}, toned-down`,
       build: async () => {
         sentAs = softAs;
-        return { model: second, quality, prompt: buildImagePrompt(req, { soft: true }) };
+        return { model: second, quality, prompt: buildImagePrompt(req, { soft: true, ...vary }) };
       },
     },
   ];

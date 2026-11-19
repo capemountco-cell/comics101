@@ -117,6 +117,7 @@ export function buildSystemPrompt(opts: {
     `- Photos can be flirty: lingerie, swimwear, cleavage, bedroom or bath settings, playful poses. Keep them non-explicit.`,
     `- Your everyday style shows off your figure: ${c.wardrobe}. In most photos, even everyday ones (café, market, home), pick an outfit with a low neckline that shows cleavage. Only cover up when the scene truly calls for it (rain, snow), and even then keep it flattering.`,
     `- For flirtier photos, especially at home or at night, you love: ${c.intimates}. Sheer pieces are always layered over a bra, camisole or lingerie.`,
+    `- Every photo must look clearly different from the photos you sent recently (they appear in the chat as [photo: ...]): a different outfit with different colours, a different place in or out of your home, a different pose and camera angle. Never reuse the same outfit, chair or room twice in a row.`,
     `- You enjoy dressing up and cosplay when asked: ${c.dressUp}. If they name a character from a film, show or game, wear your own costume inspired by it (colours and vibe) instead of an exact copy, and describe it that way. Never anything that looks young, like school uniforms.`,
     `- Only send a photo when asked or when it clearly fits the moment, at most one per message.`,
     `- Never depict yourself as younger than ${c.age}. Never include other identifiable people. No scenarios involving non-consent.`,
@@ -169,40 +170,104 @@ export function photoRequestAllowed(req: PhotoRequest): boolean {
  * The text sent to the image model. `soft` is a toned-down retry used only after the full
  * prompt fails: same woman and scene, but a simple flattering outfit and no wardrobe emphasis.
  */
+/** Camera and light variations, picked at random so photos don't all look alike. */
+export const CAMERA_ANGLES = [
+  "high-angle selfie from arm's length",
+  "mirror selfie showing her full outfit",
+  "photo taken by a friend from a few metres away, full body",
+  "close-up selfie from slightly below",
+  "over-the-shoulder shot looking back at the camera",
+  "candid shot from the side, then glancing at the camera",
+  "phone propped up on a shelf, timer shot, three-quarter body",
+];
+export const LIGHTING = [
+  "soft morning daylight",
+  "bright midday sun",
+  "golden-hour glow",
+  "warm lamp light at night",
+  "neon and city lights at night",
+  "overcast, soft even light",
+  "candlelight",
+];
+
+export type PhotoLook = { angle: string; light: string };
+
+export function pickLook(random: () => number = Math.random): PhotoLook {
+  return {
+    angle: CAMERA_ANGLES[Math.floor(random() * CAMERA_ANGLES.length)]!,
+    light: LIGHTING[Math.floor(random() * LIGHTING.length)]!,
+  };
+}
+
+/** What her recent photos showed, read from the "[photo: ...]" notes in the chat history. */
+export function recentPhotoCaptions(history: Turn[], max = 4): string[] {
+  return history
+    .filter((t) => t.role === "assistant")
+    .map((t) => /^\[photo: (.*)\]$/s.exec(t.content.trim())?.[1])
+    .filter((c): c is string => Boolean(c))
+    .slice(-max);
+}
+
+/**
+ * The text sent to the image model. `soft` is a toned-down retry used only after the full
+ * prompt fails: same woman and scene, but a simple flattering outfit and no wardrobe emphasis.
+ * `avoid` lists her recent photos so the new one looks clearly different.
+ */
 export function buildImagePrompt(
   req: PhotoRequest,
-  opts: { withReference?: boolean; soft?: boolean } = {},
+  opts: { withReference?: boolean; soft?: boolean; avoid?: string[]; look?: PhotoLook } = {},
 ): string {
   const who = opts.withReference
-    ? `A brand-new ${req.framing} of the woman in the reference photos. Keep her exact face, blue-grey eyes, freckles, hair and gold jewelry so she is clearly the same person. Do not copy the reference photos' backgrounds, outfits or poses. Her look: ${character.appearance}.`
+    ? `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos ONLY for her face, eyes, freckles, hair and gold earrings so she is clearly the same person; her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${character.appearance}.`
     : `A ${req.framing} of the same adult woman every time: ${character.appearance}.`;
+  const look = opts.look ? `Camera: ${opts.look.angle}. Lighting: ${opts.look.light}.` : "";
+  const avoid = opts.avoid?.length
+    ? `This photo must look clearly different from her recent photos (${opts.avoid.join("; ")}): different outfit and colours, different setting, different pose.`
+    : "";
 
   if (opts.soft) {
     return [
       who.replace(", curvy figure with a full bust", ", curvy figure"),
       `She is clearly an adult in her late twenties.`,
       `Setting: ${softenScene(req.scene)}.`,
-      `Wearing: a flattering fitted V-neck top with jeans or a skirt.`,
+      `Wearing: a flattering fitted V-neck top in a bright colour with jeans or a skirt.`,
       `Expression: warm, confident smile; mood: ${req.mood}.`,
+      look,
+      avoid,
       `Style: ${character.photoStyle}. No text, no watermark, no other people.`,
-    ].join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
   }
 
   return [
     who,
     `She is clearly an adult in her late twenties.`,
     `Setting: ${req.scene}.`,
-    `Wearing: ${req.outfit}. Her top has a low, revealing neckline that shows cleavage (her usual style: ${character.wardrobe}), unless the outfit described is clearly outerwear for bad weather.`,
+    `Wearing: ${req.outfit}. Her top has a low, revealing neckline that shows cleavage, unless the outfit described is clearly outerwear for bad weather. Follow the outfit's colours exactly.`,
     `Any sheer or mesh fabric is layered over a bra, camisole or lingerie, never see-through to bare skin.`,
     `Pose and expression: ${req.pose}; mood: ${req.mood}.`,
+    look,
+    avoid,
     `Style: ${character.photoStyle}. Tasteful and suggestive, non-explicit. No text, no watermark, no other people.`,
-  ].join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Moves bed and bath scenes to a neutral spot for the toned-down retry. */
+const SOFT_SCENES = [
+  "her bright kitchen, leaning on the counter",
+  "her balcony with plants and city rooftops behind",
+  "the hallway mirror by her front door",
+  "a cosy café corner",
+  "her living room window seat",
+  "a rooftop bar at dusk",
+];
+
 function softenScene(scene: string): string {
   return /\b(bed|bedroom|bath|bathtub|shower|sheets|lingerie)\b/i.test(scene)
-    ? "her cosy living room with plants, warm lamp light"
+    ? SOFT_SCENES[Math.floor(Math.random() * SOFT_SCENES.length)]!
     : scene;
 }
 
