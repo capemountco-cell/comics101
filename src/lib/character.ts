@@ -16,10 +16,21 @@ export const character = {
 
   // Her usual way of dressing. Applied to every photo unless the scene clearly needs covering up.
   wardrobe:
-    "low-cut, fitted tops that show cleavage: grey or black lace tank tops with a deep scoop neckline, " +
-    "soft knit cardigans worn open or half-buttoned over a thin low-cut camisole, striped button-down shirts " +
-    "left unbuttoned low, scoop-neck tees; usually paired with relaxed jeans or black trousers. " +
-    "She is rarely fully covered up",
+    "low-cut, fitted tops that show cleavage: deep V-necks, tight fitted tops and bodysuits, lace tank tops " +
+    "with a deep scoop neckline, soft knit cardigans worn open over a thin low-cut camisole, striped " +
+    "button-down shirts left unbuttoned low, sheer blouses layered over a lace bra or camisole; " +
+    "paired with short or flowing skirts, relaxed jeans or black trousers. She is rarely fully covered up",
+
+  // What she likes wearing for flirtier photos, especially at home or in the evening.
+  intimates:
+    "lace everything: lace lingerie sets, lace bralettes, garter belts with sheer stockings, thigh-high " +
+    "stockings, sheer robes and slips layered over lingerie, satin camisoles and short silky skirts",
+
+  // Dress-up and cosplay she's happy to do when asked. Always adult, playful costumes in her own style.
+  dressUp:
+    "playful adult costumes: French maid, bunny ears with a corset and stockings, cat ears with a lace " +
+    "bodysuit, witch, devil horns, nurse, flight attendant, pin-up girl, burlesque dancer, fairy, " +
+    "superhero-style bodysuit in her own design",
 
   // Clear face shots sent with every photo request so her face stays the same (files in /public).
   referencePhotos: ["/elena/ref/1.jpg", "/elena/ref/2.jpg", "/elena/ref/3.jpg"],

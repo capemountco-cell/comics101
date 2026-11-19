@@ -64,3 +64,21 @@ describe("photo wardrobe", () => {
     expect(buildImagePrompt(base)).toMatch(/non-explicit/);
   });
 });
+
+describe("outfit preferences", () => {
+  const prompt = buildSystemPrompt({ userName: null, memories: [], summary: "", now });
+  it("tells her about lingerie, stockings and dress-up", () => {
+    expect(prompt).toMatch(/garter belts/);
+    expect(prompt).toMatch(/stockings/);
+    expect(prompt).toMatch(/cosplay/);
+  });
+  it("keeps sheer pieces layered and blocks costumes that look young", () => {
+    expect(buildImagePrompt({ ...base, outfit: "sheer black blouse" })).toMatch(
+      /layered over a bra/,
+    );
+    expect(photoRequestAllowed({ ...base, outfit: "schoolgirl cosplay" })).toBe(false);
+    expect(photoRequestAllowed({ ...base, outfit: "French maid costume with stockings" })).toBe(
+      true,
+    );
+  });
+});
