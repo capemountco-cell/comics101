@@ -15,7 +15,21 @@ if (character.age < 21) {
   throw new Error("character.age must be 21 or older");
 }
 
-export type Memory = { content: string; kind: string; importance: number };
+/** about: "user" for things about the person (shown to them), "her" for her own (kept hidden). */
+export type Memory = { content: string; kind: string; importance: number; about?: "user" | "her" };
+
+/**
+ * True when a memory is about the person rather than about her. Older memories have no
+ * `about`, so those are judged by whether they start with her name.
+ */
+export function isAboutUser(m: Pick<Memory, "content" | "about">, herNames: string[]): boolean {
+  if (m.about) return m.about === "user";
+  const names = [...new Set(herNames.filter(Boolean))].map((n) =>
+    n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
+  return !new RegExp(`^(${[...names, "she", "her"].join("|")})\\b`, "i").test(m.content.trim());
+}
+
 export type Turn = { role: "user" | "assistant"; content: string };
 
 /** What the browser sends with every message. The server keeps nothing. */
@@ -71,6 +85,7 @@ export function parseChatRequest(body: unknown): ChatRequest | null {
           content: m.content.slice(0, LIMITS.memoryLength),
           kind: typeof m.kind === "string" ? m.kind.slice(0, 20) : "fact",
           importance: Number(m.importance) || 3,
+          ...(m.about === "user" || m.about === "her" ? { about: m.about } : {}),
         }))
     : [];
   return {
@@ -153,9 +168,10 @@ export function buildSystemPrompt(opts: {
 
 export const MEMORY_EXTRACTION_PROMPT = `You maintain ${character.name}'s long-term memory about the person she is texting.
 From the latest exchange, extract NEW durable facts worth remembering for weeks: their name, job, family, friends, pets, plans and dates, likes and dislikes, what they find attractive, how they're feeling about life, running jokes, and insights about their personality. Also note promises ${character.name} made.
-Skip greetings, small talk and anything already known (even if worded differently). Write each memory as a short third-person sentence about "the user" (or "${character.name} promised...").
+Skip greetings, small talk, flirty role-play descriptions and anything already known (even if worded differently). Write each memory as a short third-person sentence about "the user" (or "${character.name} promised...").
+about is "user" when the memory is about the user, or "her" when it is about ${character.name} herself (her promises, plans or things she shared).
 kind is one of: fact, preference, event, relationship, insight. importance 1-5 (5 = core identity like their name).
-Return JSON: {"memories": [{"content": "...", "kind": "...", "importance": 3}]}. Return {"memories": []} if nothing new.`;
+Return JSON: {"memories": [{"content": "...", "kind": "...", "importance": 3, "about": "user"}]}. Return {"memories": []} if nothing new.`;
 
 export const SUMMARY_PROMPT = `You keep a running diary-style summary of ${character.name}'s relationship with the user, written from her point of view in the past tense.
 Merge the new messages into the existing summary. Keep emotional beats, inside jokes, plans, photos she sent and how the relationship is developing. Drop filler. Stay under 350 words.

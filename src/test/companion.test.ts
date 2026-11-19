@@ -182,3 +182,19 @@ describe("face-hidden lingerie", () => {
     expect(p).toMatch(/gold teardrop hoop earrings/);
   });
 });
+
+describe("memories shown to the user", () => {
+  it("shows memories about the user and hides her own", async () => {
+    const { isAboutUser } = await import("@/lib/companion");
+    const names = ["Mary", "Elena"];
+    expect(isAboutUser({ content: "The user's cat has kidney failure." }, names)).toBe(true);
+    expect(isAboutUser({ content: "The user is a product designer." }, names)).toBe(true);
+    expect(isAboutUser({ content: "Elena imagines herself in a little black dress." }, names)).toBe(
+      false,
+    );
+    expect(isAboutUser({ content: "Mary promised to send a beach photo." }, names)).toBe(false);
+    expect(isAboutUser({ content: "She enjoys teasing the user." }, names)).toBe(false);
+    expect(isAboutUser({ content: "Elena noticed the user", about: "user" }, names)).toBe(true);
+    expect(isAboutUser({ content: "The user likes her lace", about: "her" }, names)).toBe(false);
+  });
+});

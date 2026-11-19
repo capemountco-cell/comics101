@@ -21,7 +21,7 @@ import { PhotoProgress } from "@/components/PhotoProgress";
 import { newProgress, nextAttempt, type ProgressState } from "@/lib/progress";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { character } from "@/lib/character";
-import { drainSSE, type ChatEvent, type ChatRequest } from "@/lib/companion";
+import { drainSSE, isAboutUser, type ChatEvent, type ChatRequest } from "@/lib/companion";
 import { DEFAULT_PERSONA } from "@/lib/persona";
 import {
   addMemories,
@@ -483,6 +483,7 @@ function ChatPage() {
   }
 
   const visible = messages.filter((m) => m.photoId || m.content);
+  const aboutYou = memories.filter((m) => isAboutUser(m, [name, character.name]));
   const lastIsPhoto = !!visible.at(-1)?.photoId;
   const nickname = userName?.trim() || "babe";
 
@@ -777,12 +778,13 @@ function ChatPage() {
       </footer>
 
       <GlassSheet open={memOpen} onClose={() => setMemOpen(false)} labelledBy="mem-title">
+        {/* Only what she remembers about you; her notes about herself stay hidden but in use. */}
         <div className="flex flex-col gap-1.5 pr-12">
           <span className="text-[11px] tracking-[0.25em] text-white/55">
-            {memories.length} {memories.length === 1 ? "THING" : "THINGS"}
+            {aboutYou.length} {aboutYou.length === 1 ? "THING" : "THINGS"}
           </span>
           <h2 id="mem-title" className="text-2xl font-extrabold tracking-tight">
-            What {name} remembers
+            What {name} remembers about you
           </h2>
           <p className="text-sm leading-relaxed text-white/65">
             She picks these up from your chats. Everything stays only on this device
@@ -791,10 +793,10 @@ function ChatPage() {
         </div>
 
         <ul className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1">
-          {memories.length === 0 && (
+          {aboutYou.length === 0 && (
             <li className="text-sm text-white/50">Nothing yet. Keep talking.</li>
           )}
-          {memories.map((m) => (
+          {aboutYou.map((m) => (
             <li
               key={m.id}
               className="flex items-center gap-3 rounded-[18px] border border-white/[0.08] bg-white/[0.04] py-3 pl-3.5 pr-2"
