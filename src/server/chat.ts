@@ -34,7 +34,11 @@ const SEND_PHOTO_TOOL = {
           description:
             "Where you are and the lighting, e.g. 'my bedroom, warm lamp light, late evening'",
         },
-        outfit: { type: "string", description: "What you're wearing, specific" },
+        outfit: {
+          type: "string",
+          description:
+            "What you're wearing, specific. Usually a low-cut top that shows cleavage, in your usual style.",
+        },
         pose: { type: "string", description: "Pose and facial expression" },
         framing: { type: "string", enum: ["selfie", "mirror selfie", "photo taken by a friend"] },
         mood: { type: "string", description: "e.g. playful, sultry, cosy, sleepy" },

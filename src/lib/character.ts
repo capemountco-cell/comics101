@@ -14,6 +14,13 @@ export const character = {
     "curvy figure with a full bust, about 5'8\", minimal no-makeup look, " +
     "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant",
 
+  // Her usual way of dressing. Applied to every photo unless the scene clearly needs covering up.
+  wardrobe:
+    "low-cut, fitted tops that show cleavage: grey or black lace tank tops with a deep scoop neckline, " +
+    "soft knit cardigans worn open or half-buttoned over a thin low-cut camisole, striped button-down shirts " +
+    "left unbuttoned low, scoop-neck tees; usually paired with relaxed jeans or black trousers. " +
+    "She is rarely fully covered up",
+
   // Clear face shots sent with every photo request so her face stays the same (files in /public).
   referencePhotos: ["/elena/ref/1.jpg", "/elena/ref/2.jpg", "/elena/ref/3.jpg"],
 

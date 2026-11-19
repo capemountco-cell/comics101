@@ -54,3 +54,13 @@ describe("drainSSE", () => {
     expect(rest).toBe('data: {"c"');
   });
 });
+
+describe("photo wardrobe", () => {
+  it("asks for her usual low-cut style in every photo prompt", () => {
+    expect(buildImagePrompt(base)).toMatch(/low, revealing neckline/);
+    expect(buildImagePrompt(base, { withReference: true })).toMatch(/low, revealing neckline/);
+  });
+  it("still keeps photos non-explicit", () => {
+    expect(buildImagePrompt(base)).toMatch(/non-explicit/);
+  });
+});
