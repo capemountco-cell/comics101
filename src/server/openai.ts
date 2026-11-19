@@ -16,10 +16,9 @@ export const models = {
   chat: () => env("OPENAI_CHAT_MODEL") || "gpt-4.1",
   memory: () => env("OPENAI_MEMORY_MODEL") || "gpt-4.1-mini",
   image: () => env("OPENAI_IMAGE_MODEL") || "gpt-image-1",
-  embedding: () => env("OPENAI_EMBEDDING_MODEL") || "text-embedding-3-small",
 };
 
-const BASE = "https://api.openai.com/v1";
+const BASE = env("OPENAI_BASE_URL") || "https://api.openai.com/v1";
 
 function headers(): HeadersInit {
   return {
@@ -79,18 +78,6 @@ export async function chatJSON<T>(system: string, user: string): Promise<T> {
   if (!res.ok) throw new Error(`OpenAI JSON call failed (${res.status}): ${await res.text()}`);
   const data = (await res.json()) as { choices: { message: { content: string } }[] };
   return JSON.parse(data.choices[0]?.message.content ?? "{}") as T;
-}
-
-export async function embed(texts: string[]): Promise<number[][]> {
-  if (texts.length === 0) return [];
-  const res = await fetch(`${BASE}/embeddings`, {
-    method: "POST",
-    headers: headers(),
-    body: JSON.stringify({ model: models.embedding(), input: texts }),
-  });
-  if (!res.ok) throw new Error(`OpenAI embeddings failed (${res.status}): ${await res.text()}`);
-  const data = (await res.json()) as { data: { embedding: number[]; index: number }[] };
-  return data.data.sort((a, b) => a.index - b.index).map((d) => d.embedding);
 }
 
 export type ImageResult =

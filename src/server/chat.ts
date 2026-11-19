@@ -1,21 +1,23 @@
-// POST /api/chat: one user message in, her reply streamed back as server-sent events.
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-
+// POST /api/chat: stateless. The browser sends the message plus the context it keeps on
+// the device (recent history, memories, summary); the reply streams back as server-sent
+// events, followed by any new memories and an updated summary for the browser to save.
 import { character } from "@/lib/character";
 import {
+  MEMORY_EXTRACTION_PROMPT,
+  MEMORY_KINDS,
   PHOTO_REFUSED_LINES,
+  SUMMARY_PROMPT,
   buildImagePrompt,
   buildSystemPrompt,
-  isAdult,
+  parseChatRequest,
   photoRequestAllowed,
   type ChatEvent,
+  type ChatRequest,
+  type Memory,
   type PhotoRequest,
 } from "@/lib/companion";
 
-import { RECENT_WINDOW, learnFromExchange, maybeSummarize, recallMemories } from "./memory";
-import { generateImage, requireEnv, streamChat, type ChatMessage } from "./openai";
-
-const BUCKET = "companion-images";
+import { chatJSON, generateImage, streamChat, type ChatMessage } from "./openai";
 
 const SEND_PHOTO_TOOL = {
   type: "function",
@@ -41,6 +43,22 @@ const SEND_PHOTO_TOOL = {
   },
 };
 
+// Best-effort abuse brake: without accounts anyone can call this endpoint, so cap
+// requests per IP. It lives in one server instance's memory, so treat it as a speed
+// bump; add a rate-limiting rule at your host for real protection.
+const WINDOW_MS = 60_000;
+const MAX_PER_WINDOW = 20;
+const hits = new Map<string, number[]>();
+
+function rateLimited(ip: string): boolean {
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+  recent.push(now);
+  hits.set(ip, recent);
+  if (hits.size > 5000) hits.clear();
+  return recent.length > MAX_PER_WINDOW;
+}
+
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -48,73 +66,56 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-function userClient(token: string): SupabaseClient {
-  return createClient(requireEnv("VITE_SUPABASE_URL"), requireEnv("VITE_SUPABASE_ANON_KEY"), {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
-
 function pick<T>(xs: readonly T[]): T {
   return xs[Math.floor(Math.random() * xs.length)]!;
 }
 
-export async function handleChat(request: Request): Promise<Response> {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return json(401, { error: "Sign in first." });
+function toBase64(bytes: Uint8Array): string {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
 
-  let body: { message?: unknown; timeZone?: unknown };
+export async function handleChat(request: Request): Promise<Response> {
+  const ip =
+    request.headers.get("cf-connecting-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "unknown";
+  if (rateLimited(ip)) return json(429, { error: "Slow down a little. Try again in a minute." });
+
+  let raw: unknown;
   try {
-    body = await request.json();
+    raw = await request.json();
   } catch {
     return json(400, { error: "Invalid JSON" });
   }
-  const text = typeof body.message === "string" ? body.message.trim() : "";
-  if (!text || text.length > 4000)
-    return json(400, { error: "Message must be 1-4000 characters." });
-  const timeZone = typeof body.timeZone === "string" ? body.timeZone : undefined;
-
-  const sb = userClient(token);
-  const { data: auth, error: authError } = await sb.auth.getUser(token);
-  if (authError || !auth.user) return json(401, { error: "Session expired. Sign in again." });
-  const userId = auth.user.id;
-
-  const { data: profile } = await sb
-    .from("profiles")
-    .select("display_name, birthdate")
-    .maybeSingle();
-  if (!profile || !isAdult(profile.birthdate)) return json(403, { error: "Adults only." });
-
-  const { error: insertError } = await sb
-    .from("messages")
-    .insert({ user_id: userId, role: "user", content: text });
-  if (insertError) return json(500, { error: insertError.message });
-
-  const [history, state, memories] = await Promise.all([
-    sb
-      .from("messages")
-      .select("role, content")
-      .order("created_at", { ascending: false })
-      .limit(RECENT_WINDOW),
-    sb.from("conversation_state").select("summary").maybeSingle(),
-    recallMemories(sb, text).catch(() => []),
-  ]);
+  const req = parseChatRequest(raw);
+  if (!req) return json(400, { error: "Message must be 1-4000 characters." });
 
   const system = buildSystemPrompt({
-    userName: profile.display_name,
-    memories,
-    summary: state.data?.summary ?? "",
+    userName: req.userName,
+    memories: req.memories,
+    summary: req.summary,
     now: new Date(),
-    ...(timeZone ? { timeZone } : {}),
+    timeZone: req.timeZone,
   });
   const messages: ChatMessage[] = [
     { role: "system", content: system },
-    ...((history.data ?? []).reverse() as ChatMessage[]),
+    ...req.history,
+    { role: "user", content: req.message },
   ];
 
-  const upstream = await streamChat({ messages, tools: [SEND_PHOTO_TOOL] });
-  const encoder = new TextEncoder();
+  let upstream: Response;
+  try {
+    upstream = await streamChat({ messages, tools: [SEND_PHOTO_TOOL] });
+  } catch (err) {
+    console.error(err);
+    return json(502, { error: "She can't reply right now. Check the OpenAI key and try again." });
+  }
 
+  const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (e: ChatEvent) =>
@@ -124,7 +125,6 @@ export async function handleChat(request: Request): Promise<Response> {
       let toolArgs = "";
 
       try {
-        // Relay text as it arrives and collect any send_photo call.
         const reader = upstream.body!.getReader();
         const decoder = new TextDecoder();
         let buf = "";
@@ -158,26 +158,23 @@ export async function handleChat(request: Request): Promise<Response> {
           }
         }
 
-        if (reply.trim()) {
-          await sb
-            .from("messages")
-            .insert({ user_id: userId, role: "assistant", content: reply.trim() });
-        }
-
         let photoNote = "";
         if (toolName === "send_photo") {
           send({ type: "photo_pending" });
-          photoNote = await sendPhoto(sb, userId, toolArgs, send);
+          photoNote = await sendPhoto(toolArgs, send);
         }
 
         send({ type: "done" });
 
-        // Background bookkeeping after the user already has the full reply.
-        const exchange = `User: ${text}\n${character.name}: ${reply}${photoNote ? `\n${photoNote}` : ""}`;
-        await Promise.allSettled([
-          learnFromExchange(sb, userId, exchange, memories),
-          maybeSummarize(sb, userId),
+        // Bookkeeping after the user already has the full reply.
+        const exchange = `User: ${req.message}\n${character.name}: ${reply}${photoNote ? `\n${photoNote}` : ""}`;
+        const [mem, sum] = await Promise.allSettled([
+          extractMemories(exchange, req.memories),
+          summarize(req),
         ]);
+        if (mem.status === "fulfilled" && mem.value.length)
+          send({ type: "memories", items: mem.value });
+        if (sum.status === "fulfilled" && sum.value) send({ type: "summary", text: sum.value });
       } catch (err) {
         console.error(err);
         send({ type: "error", message: "She lost signal for a second. Try again." });
@@ -196,21 +193,10 @@ export async function handleChat(request: Request): Promise<Response> {
   });
 }
 
-/** Generates, stores and announces a photo. Returns a line describing it for memory. */
-async function sendPhoto(
-  sb: SupabaseClient,
-  userId: string,
-  rawArgs: string,
-  send: (e: ChatEvent) => void,
-): Promise<string> {
-  const refuse = async () => {
-    const line = pick(PHOTO_REFUSED_LINES);
-    const { data } = await sb
-      .from("messages")
-      .insert({ user_id: userId, role: "assistant", content: line })
-      .select("id")
-      .single();
-    send({ type: "photo_failed", id: data?.id ?? null, text: line });
+/** Generates a photo and streams it to the browser. Returns a line for memory. */
+async function sendPhoto(rawArgs: string, send: (e: ChatEvent) => void): Promise<string> {
+  const refuse = () => {
+    send({ type: "photo_failed", text: pick(PHOTO_REFUSED_LINES) });
     return `${character.name} tried to send a photo but it didn't work.`;
   };
 
@@ -228,23 +214,37 @@ async function sendPhoto(
     return refuse();
   }
 
-  const path = `${userId}/${crypto.randomUUID()}.jpg`;
-  const upload = await sb.storage
-    .from(BUCKET)
-    .upload(path, image.bytes, { contentType: "image/jpeg" });
-  if (upload.error) {
-    console.error(upload.error);
-    return refuse();
-  }
-
-  // The bracketed caption stays in history so she remembers what she sent.
+  // The caption is saved with the photo so she remembers what she sent.
   const caption = `[photo: ${req.framing}, ${req.outfit}, ${req.scene}]`;
-  const { data: row } = await sb
-    .from("messages")
-    .insert({ user_id: userId, role: "assistant", content: caption, image_path: path })
-    .select("id")
-    .single();
-  const { data: signed } = await sb.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
-  send({ type: "photo", id: row?.id ?? path, path, url: signed?.signedUrl ?? "" });
+  send({ type: "photo", base64: toBase64(image.bytes), mime: "image/jpeg", caption });
   return `${character.name} sent a photo: ${caption}`;
+}
+
+async function extractMemories(exchange: string, known: Memory[]): Promise<Memory[]> {
+  const result = await chatJSON<{ memories?: Memory[] }>(
+    MEMORY_EXTRACTION_PROMPT,
+    `Already known:\n${known.map((m) => `- ${m.content}`).join("\n") || "- (nothing)"}\n\nLatest exchange:\n${exchange}`,
+  );
+  const knownSet = new Set(known.map((m) => m.content.toLowerCase()));
+  return (result.memories ?? [])
+    .filter((m) => typeof m.content === "string" && m.content.trim().length > 3)
+    .filter((m) => !knownSet.has(m.content.trim().toLowerCase()))
+    .slice(0, 6)
+    .map((m) => ({
+      content: m.content.trim().slice(0, 500),
+      kind: (MEMORY_KINDS as readonly string[]).includes(m.kind) ? m.kind : "fact",
+      importance: Math.min(5, Math.max(1, Math.round(Number(m.importance) || 3))),
+    }));
+}
+
+async function summarize(req: ChatRequest): Promise<string | null> {
+  if (req.toSummarize.length === 0) return null;
+  const transcript = req.toSummarize
+    .map((m) => `${m.role === "user" ? "User" : character.name}: ${m.content}`)
+    .join("\n");
+  const result = await chatJSON<{ summary?: string }>(
+    SUMMARY_PROMPT,
+    `Existing summary:\n${req.summary || "(none)"}\n\nNew messages:\n${transcript}`,
+  );
+  return result.summary ? result.summary.slice(0, 4000) : null;
 }

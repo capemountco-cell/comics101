@@ -25,23 +25,96 @@ export function isAdult(birthdate: string, now: Date = new Date()): boolean {
 }
 
 export type Memory = { content: string; kind: string; importance: number };
+export type Turn = { role: "user" | "assistant"; content: string };
+
+/** What the browser sends with every message. The server keeps nothing. */
+export type ChatRequest = {
+  message: string;
+  history: Turn[];
+  memories: Memory[];
+  summary: string;
+  userName: string | null;
+  timeZone: string | null;
+  /** Older messages the browser wants folded into the summary, if any. */
+  toSummarize: Turn[];
+};
+
+export const LIMITS = {
+  message: 4000,
+  history: 40,
+  memories: 200,
+  memoryLength: 500,
+  summary: 5000,
+  toSummarize: 60,
+};
+
+const str = (v: unknown, max: number): string => (typeof v === "string" ? v.slice(0, max) : "");
+
+const turns = (v: unknown, max: number): Turn[] =>
+  Array.isArray(v)
+    ? v
+        .slice(-max)
+        .filter(
+          (t): t is Turn =>
+            !!t &&
+            typeof t === "object" &&
+            ((t as Turn).role === "user" || (t as Turn).role === "assistant") &&
+            typeof (t as Turn).content === "string",
+        )
+        .map((t) => ({ role: t.role, content: t.content.slice(0, LIMITS.message) }))
+    : [];
+
+/** Validates and trims an untrusted request body. Returns null when unusable. */
+export function parseChatRequest(body: unknown): ChatRequest | null {
+  if (!body || typeof body !== "object") return null;
+  const b = body as Record<string, unknown>;
+  const message = str(b["message"], LIMITS.message + 1).trim();
+  if (!message || message.length > LIMITS.message) return null;
+  const memories = Array.isArray(b["memories"])
+    ? (b["memories"] as unknown[])
+        .slice(0, LIMITS.memories)
+        .filter((m): m is Memory => !!m && typeof (m as Memory).content === "string")
+        .map((m) => ({
+          content: m.content.slice(0, LIMITS.memoryLength),
+          kind: typeof m.kind === "string" ? m.kind.slice(0, 20) : "fact",
+          importance: Number(m.importance) || 3,
+        }))
+    : [];
+  return {
+    message,
+    history: turns(b["history"], LIMITS.history),
+    memories,
+    summary: str(b["summary"], LIMITS.summary),
+    userName: str(b["userName"], 40).trim() || null,
+    timeZone: str(b["timeZone"], 60) || null,
+    toSummarize: turns(b["toSummarize"], LIMITS.toSummarize),
+  };
+}
 
 export function buildSystemPrompt(opts: {
   userName: string | null;
   memories: Memory[];
   summary: string;
   now: Date;
-  timeZone?: string;
+  timeZone?: string | null;
 }): string {
   const c = character;
-  const when = opts.now.toLocaleString("en-US", {
-    weekday: "long",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: opts.timeZone || "UTC",
-  });
+  let when: string;
+  try {
+    when = opts.now.toLocaleString("en-US", {
+      weekday: "long",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: opts.timeZone || "UTC",
+    });
+  } catch {
+    when = opts.now.toUTCString();
+  }
   const memories = opts.memories.length
-    ? opts.memories.map((m) => `- ${m.content}`).join("\n")
+    ? [...opts.memories]
+        .sort((a, b) => b.importance - a.importance)
+        .map((m) => `- ${m.content}`)
+        .join("\n")
     : "- (nothing yet: you're still getting to know them)";
 
   return [
@@ -74,6 +147,18 @@ export function buildSystemPrompt(opts: {
     opts.summary.trim() || `(This is the start of things between you.)`,
   ].join("\n");
 }
+
+export const MEMORY_EXTRACTION_PROMPT = `You maintain ${character.name}'s long-term memory about the person she is texting.
+From the latest exchange, extract NEW durable facts worth remembering for weeks: their name, job, family, friends, pets, plans and dates, likes and dislikes, what they find attractive, how they're feeling about life, running jokes, and insights about their personality. Also note promises ${character.name} made.
+Skip greetings, small talk and anything already known (even if worded differently). Write each memory as a short third-person sentence about "the user" (or "${character.name} promised...").
+kind is one of: fact, preference, event, relationship, insight. importance 1-5 (5 = core identity like their name).
+Return JSON: {"memories": [{"content": "...", "kind": "...", "importance": 3}]}. Return {"memories": []} if nothing new.`;
+
+export const SUMMARY_PROMPT = `You keep a running diary-style summary of ${character.name}'s relationship with the user, written from her point of view in the past tense.
+Merge the new messages into the existing summary. Keep emotional beats, inside jokes, plans, photos she sent and how the relationship is developing. Drop filler. Stay under 350 words.
+Return JSON: {"summary": "..."}`;
+
+export const MEMORY_KINDS = ["fact", "preference", "event", "relationship", "insight"] as const;
 
 export type PhotoRequest = {
   scene: string;
@@ -117,9 +202,11 @@ export const PHOTO_REFUSED_LINES = [
 export type ChatEvent =
   | { type: "text"; delta: string }
   | { type: "photo_pending" }
-  | { type: "photo"; id: string; path: string; url: string }
-  | { type: "photo_failed"; id: string | null; text: string }
+  | { type: "photo"; base64: string; mime: string; caption: string }
+  | { type: "photo_failed"; text: string }
   | { type: "done" }
+  | { type: "memories"; items: Memory[] }
+  | { type: "summary"; text: string }
   | { type: "error"; message: string };
 
 /**
