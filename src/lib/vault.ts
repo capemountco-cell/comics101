@@ -55,7 +55,8 @@ export async function deriveVault(
     ),
   );
   // First half becomes the encryption key, second half the vault's database id.
-  const key = await subtle().importKey("raw", bits.slice(0, 32), "AES-GCM", false, [
+  // Extractable so an open chat can survive a page reload (kept in sessionStorage for the tab).
+  const key = await subtle().importKey("raw", bits.slice(0, 32), "AES-GCM", true, [
     "encrypt",
     "decrypt",
   ]);

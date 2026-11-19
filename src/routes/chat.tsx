@@ -22,6 +22,10 @@ import {
   inPatternVault,
   isUnlocked,
   openDeviceVault,
+  requestPersistence,
+  resetDeviceVault,
+  restoreOpenChat,
+  UnreadableChatError,
   loadName,
   lockVault,
   loadSummary,
@@ -60,6 +64,7 @@ function ChatPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unreadable, setUnreadable] = useState(false);
   const [memOpen, setMemOpen] = useState(false);
   const [memories, setMemories] = useState<StoredMemory[]>([]);
   const [ready, setReady] = useState(false);
@@ -90,10 +95,16 @@ function ChatPage() {
       navigate({ to: "/" });
       return;
     }
-    // Pattern-locked chats keep their key only in memory; otherwise open the main chat.
-    (isUnlocked() ? loadAll() : openDeviceVault().then(loadAll)).catch(() =>
-      setError("This browser blocked on-device storage, so nothing can be saved."),
-    );
+    void requestPersistence();
+    (async () => {
+      // Reopen whatever chat was open in this tab (a pattern chat survives reloads until the tab
+      // closes or it's locked); otherwise open the main chat.
+      if (!isUnlocked() && !(await restoreOpenChat())) await openDeviceVault();
+      await loadAll();
+    })().catch((err) => {
+      if (err instanceof UnreadableChatError) setUnreadable(true);
+      else setError("This browser blocked on-device storage, so nothing can be saved.");
+    });
   }, [navigate, loadAll]);
 
   function lock() {
@@ -234,7 +245,9 @@ function ChatPage() {
 
   async function eraseAll() {
     if (
-      !window.confirm(`Erase every message, photo and memory in this chat? This can't be undone.`)
+      !window.confirm(
+        `Delete this chat? Every message, photo and memory in it will be removed from this device. This can't be undone.`,
+      )
     )
       return;
     await eraseVault();
@@ -283,7 +296,63 @@ function ChatPage() {
         >
           <Lock className="size-5" strokeWidth={1.75} />
         </button>
+        <button
+          type="button"
+          aria-label="Delete this chat"
+          onClick={() => void eraseAll()}
+          className="grid size-12 place-items-center rounded-full border border-white/[0.08] bg-black/45 backdrop-blur-2xl transition hover:bg-red-500/20"
+        >
+          <Trash2 className="size-5" strokeWidth={1.75} />
+        </button>
       </header>
+
+      {unreadable && (
+        <div
+          role="alert"
+          className="relative z-10 mx-3 mt-4 rounded-3xl border border-white/10 bg-neutral-950/90 p-5 text-sm leading-relaxed text-white/80 backdrop-blur-2xl"
+        >
+          <p className="font-semibold text-white">Your saved chat couldn't be opened</p>
+          <p className="mt-1">
+            The messages are still on this device, but the key that unlocks them is missing (the
+            browser may have cleared part of its storage). If you have a backup file, restore it
+            below. Otherwise you can start over.
+          </p>
+          <button
+            type="button"
+            onClick={async () => {
+              if (!window.confirm("Delete the unreadable messages and start a new chat?")) return;
+              await resetDeviceVault();
+              setUnreadable(false);
+              await openDeviceVault();
+              await loadAll();
+            }}
+            className="mt-4 h-11 rounded-full bg-white px-5 font-semibold text-black"
+          >
+            Start a new chat
+          </button>
+          <label className="ml-2 inline-flex h-11 cursor-pointer items-center rounded-full border border-white/15 px-5 font-semibold text-white">
+            Restore a backup
+            <input
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                try {
+                  await resetDeviceVault();
+                  await openDeviceVault();
+                  await importBackup(f);
+                  setUnreadable(false);
+                  await loadAll();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Couldn't read that backup.");
+                }
+              }}
+            />
+          </label>
+        </div>
+      )}
 
       <main className="relative z-10 flex-1 overflow-y-auto">
         <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-end gap-2 px-4 pb-4 pt-6">
@@ -439,7 +508,7 @@ function ChatPage() {
           onClick={() => void eraseAll()}
           className="h-11 rounded-full text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
         >
-          Erase this chat
+          Delete this chat
         </button>
       </GlassSheet>
     </div>
