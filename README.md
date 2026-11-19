@@ -61,9 +61,18 @@ Use only AI-generated images of adults that you have the rights to, never photos
 - **Memory**: a smaller model pulls durable facts about the user from each exchange. Once 20+ older
   messages pile up beyond the recent 30, they're folded into a diary-style summary so long chats
   keep their context.
-- **Photos**: she calls a `send_photo` tool with a scene, outfit and pose. The server renders it with
-  `gpt-image-1` using her fixed appearance and streams it to the browser, which stores it on the
-  device. If OpenAI refuses an image, she replies in character instead of showing an error.
+- **Photos** (`src/server/photos.ts`): she calls a `send_photo` tool with a scene, outfit and pose.
+  The server tries, stopping at the first image that works:
+  1. her reference photos + the full prompt (best likeness),
+  2. the full prompt from her written description,
+  3. a toned-down outfit and scene,
+  4. the toned-down prompt on a fallback model (`OPENAI_IMAGE_FALLBACK_MODEL`, default `dall-e-3`).
+
+  If every attempt fails she writes a fresh in-character line (never one she just used), and the
+  real reason is logged on the server and in the browser console.
+- **Diagnosing photos**: open `/api/image-check` on your site. It runs the whole chain once with a
+  simple request and shows OpenAI's answer at each step (for example "organization must be
+  verified" or a safety refusal). Limited to 3 calls per 10 minutes.
 
 ### Things to know
 
@@ -83,7 +92,8 @@ Use only AI-generated images of adults that you have the rights to, never photos
 ## Models
 
 Override through environment variables: `OPENAI_CHAT_MODEL` (default `gpt-4.1`),
-`OPENAI_MEMORY_MODEL` (`gpt-4.1-mini`) and `OPENAI_IMAGE_MODEL` (`gpt-image-1`).
+`OPENAI_MEMORY_MODEL` (`gpt-4.1-mini`), `OPENAI_IMAGE_MODEL` (`gpt-image-1`) and
+`OPENAI_IMAGE_FALLBACK_MODEL` (`dall-e-3`; set to `none` to turn the fallback off).
 `OPENAI_BASE_URL` points requests at a different OpenAI-compatible endpoint (used for testing).
 
 ## Lovable

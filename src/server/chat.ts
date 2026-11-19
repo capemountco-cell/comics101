@@ -5,9 +5,7 @@ import { character } from "@/lib/character";
 import {
   MEMORY_EXTRACTION_PROMPT,
   MEMORY_KINDS,
-  PHOTO_REFUSED_LINES,
   SUMMARY_PROMPT,
-  buildImagePrompt,
   buildSystemPrompt,
   parseChatRequest,
   photoRequestAllowed,
@@ -15,9 +13,11 @@ import {
   type ChatRequest,
   type Memory,
   type PhotoRequest,
+  type Turn,
 } from "@/lib/companion";
 
-import { chatJSON, generateImageWithReferences, streamChat, type ChatMessage } from "./openai";
+import { chatJSON, streamChat, type ChatMessage } from "./openai";
+import { failureLine, failureReason, loadReferences, makePhoto } from "./photos";
 
 const SEND_PHOTO_TOOL = {
   type: "function",
@@ -68,10 +68,6 @@ function json(status: number, body: unknown): Response {
     status,
     headers: { "content-type": "application/json" },
   });
-}
-
-function pick<T>(xs: readonly T[]): T {
-  return xs[Math.floor(Math.random() * xs.length)]!;
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -165,7 +161,7 @@ export async function handleChat(request: Request): Promise<Response> {
         let photoNote = "";
         if (toolName === "send_photo") {
           send({ type: "photo_pending" });
-          photoNote = await sendPhoto(toolArgs, send, new URL(request.url).origin);
+          photoNote = await sendPhoto(toolArgs, send, new URL(request.url).origin, req.history);
         }
 
         send({ type: "done" });
@@ -198,31 +194,16 @@ export async function handleChat(request: Request): Promise<Response> {
 }
 
 /** Generates a photo and streams it to the browser. Returns a line for memory. */
-// Her reference photos, fetched once per server instance from the app's own public files.
-let referenceCache: Promise<Blob[]> | null = null;
-
-function loadReferences(origin: string): Promise<Blob[]> {
-  referenceCache ??= Promise.all(
-    character.referencePhotos.map(async (path) => {
-      const res = await fetch(new URL(path, origin));
-      if (!res.ok) throw new Error(`Reference photo ${path} returned ${res.status}`);
-      return res.blob();
-    }),
-  ).catch((err) => {
-    console.warn("Couldn't load reference photos; using the written description only.", err);
-    referenceCache = null;
-    return [];
-  });
-  return referenceCache;
-}
-
+/** Generates, stores and announces a photo. Returns a line describing it for memory. */
 async function sendPhoto(
   rawArgs: string,
   send: (e: ChatEvent) => void,
   origin: string,
+  history: Turn[],
 ): Promise<string> {
-  const refuse = () => {
-    send({ type: "photo_failed", text: pick(PHOTO_REFUSED_LINES) });
+  const fail = async (reason: string) => {
+    console.warn(`No photo sent: ${reason}`);
+    send({ type: "photo_failed", text: await failureLine(history), reason });
     return `${character.name} tried to send a photo but it didn't work.`;
   };
 
@@ -230,23 +211,16 @@ async function sendPhoto(
   try {
     req = JSON.parse(rawArgs) as PhotoRequest;
   } catch {
-    return refuse();
+    return fail("The photo request was malformed.");
   }
-  if (!photoRequestAllowed(req)) return refuse();
+  if (!photoRequestAllowed(req)) return fail("Blocked: the request hinted at a minor.");
 
-  const references = await loadReferences(origin);
-  const image = await generateImageWithReferences(
-    buildImagePrompt(req, { withReference: references.length > 0 }),
-    references,
-  );
-  if (!image.ok) {
-    console.warn(image.message);
-    return refuse();
-  }
+  const { bytes, attempts } = await makePhoto(req, await loadReferences(origin));
+  if (!bytes) return fail(failureReason(attempts));
 
   // The caption is saved with the photo so she remembers what she sent.
   const caption = `[photo: ${req.framing}, ${req.outfit}, ${req.scene}]`;
-  send({ type: "photo", base64: toBase64(image.bytes), mime: "image/jpeg", caption });
+  send({ type: "photo", base64: toBase64(bytes), mime: "image/jpeg", caption });
   return `${character.name} sent a photo: ${caption}`;
 }
 

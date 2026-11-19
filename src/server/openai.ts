@@ -16,6 +16,11 @@ export const models = {
   chat: () => env("OPENAI_CHAT_MODEL") || "gpt-4.1",
   memory: () => env("OPENAI_MEMORY_MODEL") || "gpt-4.1-mini",
   image: () => env("OPENAI_IMAGE_MODEL") || "gpt-image-1",
+  /** Last-resort image model if the main one fails. Set to "none" to disable. */
+  imageFallback: () => {
+    const v = env("OPENAI_IMAGE_FALLBACK_MODEL") || "dall-e-3";
+    return v === "none" ? null : v;
+  },
 };
 
 const BASE = env("OPENAI_BASE_URL") || "https://api.openai.com/v1";
@@ -80,68 +85,99 @@ export async function chatJSON<T>(system: string, user: string): Promise<T> {
   return JSON.parse(data.choices[0]?.message.content ?? "{}") as T;
 }
 
-/**
- * Makes a new photo that keeps the face from the reference images (OpenAI image edits with
- * high input fidelity). Falls back to a description-only image if the request fails for any
- * reason other than a content refusal.
- */
-export async function generateImageWithReferences(
-  prompt: string,
-  references: Blob[],
-): Promise<ImageResult> {
-  if (references.length === 0) return generateImage(prompt);
-  const form = new FormData();
-  form.append("model", models.image());
-  form.append("prompt", prompt);
-  form.append("size", "1024x1536");
-  form.append("quality", "medium");
-  form.append("input_fidelity", "high");
-  form.append("output_format", "jpeg");
-  form.append("output_compression", "85");
-  references.forEach((blob, i) => form.append("image[]", blob, `reference-${i + 1}.jpg`));
+export type ImageResult =
+  | { ok: true; bytes: Uint8Array }
+  | { ok: false; refused: boolean; status: number; message: string };
 
-  const res = await fetch(`${BASE}/images/edits`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${requireEnv("OPENAI_API_KEY")}` },
-    body: form,
-  });
-  const result = await readImageResponse(res);
-  if (result.ok || result.refused) return result;
-  console.warn(`${result.message}; falling back to description-only photo`);
-  return generateImage(prompt);
+export type ImageRequest = {
+  prompt: string;
+  model: string;
+  quality?: "low" | "medium" | "high";
+  /** Reference photos to keep her face consistent (OpenAI image edits). */
+  references?: Blob[];
+};
+
+/** One image request. gpt-image models via generations or edits; DALL·E 3 as a fallback. */
+export async function requestImage(r: ImageRequest): Promise<ImageResult> {
+  const quality = r.quality ?? "medium";
+  const isGptImage = /^gpt-image/.test(r.model);
+  let res: Response;
+  try {
+    if (r.references?.length && isGptImage) {
+      const form = new FormData();
+      form.append("model", r.model);
+      form.append("prompt", r.prompt);
+      form.append("size", "1024x1536");
+      form.append("quality", quality);
+      form.append("input_fidelity", "high");
+      form.append("output_format", "jpeg");
+      r.references.forEach((blob, i) => form.append("image[]", blob, `reference-${i + 1}.jpg`));
+      res = await fetch(`${BASE}/images/edits`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${requireEnv("OPENAI_API_KEY")}` },
+        body: form,
+      });
+    } else if (isGptImage) {
+      res = await fetch(`${BASE}/images/generations`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          model: r.model,
+          prompt: r.prompt,
+          size: "1024x1536",
+          quality,
+          // OpenAI's documented setting for less restrictive (still policy-compliant) filtering.
+          moderation: "low",
+          output_format: "jpeg",
+          output_compression: 85,
+          n: 1,
+        }),
+      });
+    } else {
+      res = await fetch(`${BASE}/images/generations`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          model: r.model,
+          prompt: r.prompt.slice(0, 3900),
+          size: "1024x1792",
+          quality: "standard",
+          response_format: "b64_json",
+          n: 1,
+        }),
+      });
+    }
+  } catch (err) {
+    return { ok: false, refused: false, status: 0, message: `Network error: ${String(err)}` };
+  }
+  return readImageResponse(res);
 }
 
 async function readImageResponse(res: Response): Promise<ImageResult> {
   if (!res.ok) {
     const text = await res.text();
-    const refused = res.status === 400 && /moderation|safety|content_policy|blocked/i.test(text);
-    return { ok: false, refused, message: `OpenAI image failed (${res.status}): ${text}` };
+    let message = text;
+    let code = "";
+    try {
+      const err = (JSON.parse(text) as { error?: { message?: string; code?: string } }).error;
+      message = err?.message ?? text;
+      code = err?.code ?? "";
+    } catch {
+      // not JSON
+    }
+    const refused =
+      res.status === 400 &&
+      (/moderation|safety|content_policy/i.test(code) ||
+        /moderation|safety system|content policy|blocked/i.test(message));
+    return { ok: false, refused, status: res.status, message: message.slice(0, 400) };
   }
-  const data = (await res.json()) as { data: { b64_json?: string }[] };
-  const b64 = data.data[0]?.b64_json;
-  if (!b64) return { ok: false, refused: false, message: "OpenAI returned no image data" };
+  const data = (await res.json()) as { data?: { b64_json?: string }[] };
+  const b64 = data.data?.[0]?.b64_json;
+  if (!b64) {
+    return { ok: false, refused: false, status: res.status, message: "No image data returned" };
+  }
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return { ok: true, bytes };
-}
-
-export type ImageResult =
-  { ok: true; bytes: Uint8Array } | { ok: false; refused: boolean; message: string };
-
-export async function generateImage(prompt: string): Promise<ImageResult> {
-  const res = await fetch(`${BASE}/images/generations`, {
-    method: "POST",
-    headers: headers(),
-    body: JSON.stringify({
-      model: models.image(),
-      prompt,
-      size: "1024x1536",
-      quality: "medium",
-      output_format: "jpeg",
-      output_compression: 85,
-      n: 1,
-    }),
-  });
-  return readImageResponse(res);
 }
