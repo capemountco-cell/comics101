@@ -110,27 +110,32 @@ function Unlock() {
   }[stage];
 
   return (
-    <main className="flex min-h-dvh flex-col items-center bg-[radial-gradient(circle_at_50%_45%,#181818_0%,#0b0b0b_70%)] px-6 pb-10 pt-[max(3rem,env(safe-area-inset-top))] font-sans text-white">
-      <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">
-        <span
-          aria-hidden
-          className="mb-2 grid size-14 place-items-center rounded-full border border-white/10 bg-white/[0.06]"
-        >
-          {stage === "draw" ? (
-            <KeyRound className="size-6" strokeWidth={1.8} />
-          ) : (
-            <UserRound className="size-6" strokeWidth={1.8} />
-          )}
-        </span>
-        <span className="text-xs font-semibold tracking-[0.35em] text-white/55">{copy.kicker}</span>
-        <h1 className="text-[34px] font-extrabold leading-tight tracking-tight sm:text-5xl">
+    <main className="flex min-h-dvh flex-col items-center bg-[radial-gradient(circle_at_50%_45%,#181818_0%,#0b0b0b_70%)] px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))] font-sans text-white">
+      {/* Compact so the whole screen fits in Safari's visible area without scrolling. */}
+      <div className="flex w-full max-w-md flex-col items-center gap-1.5 text-center">
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden
+            className="grid size-9 place-items-center rounded-full border border-white/10 bg-white/[0.06]"
+          >
+            {stage === "draw" ? (
+              <KeyRound className="size-[17px]" strokeWidth={1.9} />
+            ) : (
+              <UserRound className="size-[17px]" strokeWidth={1.9} />
+            )}
+          </span>
+          <span className="text-xs font-semibold tracking-[0.3em] text-white/60">
+            {copy.kicker}
+          </span>
+        </div>
+        <h1 className="mt-1.5 text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl">
           {copy.title}
         </h1>
-        <p className="text-[15px] leading-relaxed text-white/60">{copy.sub}</p>
+        <p className="max-w-[300px] text-sm leading-snug text-white/65">{copy.sub}</p>
       </div>
 
       {stage === "name" ? (
-        <form onSubmit={finishName} className="mt-12 flex w-full max-w-sm flex-col gap-3">
+        <form onSubmit={finishName} className="mt-8 flex w-full max-w-sm flex-col gap-3">
           <label htmlFor="name" className="sr-only">
             Your name
           </label>
@@ -151,9 +156,9 @@ function Unlock() {
           </button>
         </form>
       ) : (
-        <div className="mt-10 w-full max-w-md">
+        <div className="mt-5 flex w-full max-w-md flex-1 flex-col">
           <PatternLock onComplete={(p) => void onPattern(p)} disabled={busy} error={!!error} />
-          <p role="status" aria-live="polite" className="mt-6 min-h-6 text-center text-sm">
+          <p role="status" aria-live="polite" className="mt-3 min-h-5 text-center text-sm">
             {busy ? (
               <span className="text-white/60">Opening…</span>
             ) : error ? (
@@ -172,12 +177,12 @@ function Unlock() {
             ) : null}
           </p>
           {stage === "draw" && !busy && !error && (
-            <p className="mx-auto max-w-xs text-center text-sm leading-relaxed text-white/50">
+            <p className="mx-auto max-w-[290px] text-center text-[13px] leading-snug text-white/55">
               First time? Draw any pattern you&apos;ll remember to create your login.
             </p>
           )}
           {stage === "draw" && !busy && (
-            <div className="mt-6 flex justify-center">
+            <div className="mt-auto flex justify-center pt-4">
               <button
                 type="button"
                 onClick={async () => {

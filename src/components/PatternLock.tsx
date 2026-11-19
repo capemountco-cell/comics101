@@ -83,7 +83,8 @@ export function PatternLock({ onComplete, disabled = false, error = false }: Pro
   const last = points.at(-1);
 
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[420px]">
+    // Sized to the screen's height too, so short phone screens fit everything without scrolling.
+    <div className="relative mx-auto aspect-square w-full max-w-[min(300px,38dvh)]">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${SIZE} ${SIZE}`}
