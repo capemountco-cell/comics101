@@ -79,6 +79,8 @@ export async function makePhoto(
   req: PhotoRequest,
   references: Blob[],
   quality: ImageRequest["quality"] = "medium",
+  /** Called as each attempt starts, with how long it usually takes (for the progress bar). */
+  onAttempt?: (attempt: number, expectMs: number) => void,
 ): Promise<{ bytes: Uint8Array | null; attempts: Attempt[]; sentAs: PhotoRequest }> {
   const main = models.image();
   // What the photo actually shows, so her memory of it is accurate even after a retry.
@@ -139,8 +141,10 @@ export async function makePhoto(
   ];
 
   const attempts: Attempt[] = [];
+  let attemptNo = 0;
   for (const { step, build } of steps) {
     const started = Date.now();
+    onAttempt?.(++attemptNo, expectedMs(step, main));
     const request = await build();
     if (!request) {
       attempts.push({
@@ -199,6 +203,13 @@ It must be clearly different from every earlier message listed. Return JSON: {"t
   return (unused.length ? unused : lines)[
     Math.floor(Math.random() * (unused.length || lines.length))
   ]!;
+}
+
+/** Typical duration of a step, measured against the live API (Nov 2026). */
+function expectedMs(step: string, main: string): number {
+  const usesMain = step.startsWith(main);
+  const rewrite = step.includes("rewritten") ? 2500 : 0;
+  return (usesMain ? 16000 : 25000) + rewrite;
 }
 
 /** One-line summary of why every attempt failed, for logs and the browser console. */
