@@ -165,14 +165,31 @@ export function photoRequestAllowed(req: PhotoRequest): boolean {
   return true;
 }
 
+/**
+ * The text sent to the image model. `soft` is a toned-down retry used only after the full
+ * prompt fails: same woman and scene, but a simple flattering outfit and no wardrobe emphasis.
+ */
 export function buildImagePrompt(
   req: PhotoRequest,
-  opts: { withReference?: boolean } = {},
+  opts: { withReference?: boolean; soft?: boolean } = {},
 ): string {
+  const who = opts.withReference
+    ? `A brand-new ${req.framing} of the woman in the reference photos. Keep her exact face, blue-grey eyes, freckles, hair and gold jewelry so she is clearly the same person. Do not copy the reference photos' backgrounds, outfits or poses. Her look: ${character.appearance}.`
+    : `A ${req.framing} of the same adult woman every time: ${character.appearance}.`;
+
+  if (opts.soft) {
+    return [
+      who.replace(", curvy figure with a full bust", ", curvy figure"),
+      `She is clearly an adult in her late twenties.`,
+      `Setting: ${softenScene(req.scene)}.`,
+      `Wearing: a flattering fitted V-neck top with jeans or a skirt.`,
+      `Expression: warm, confident smile; mood: ${req.mood}.`,
+      `Style: ${character.photoStyle}. No text, no watermark, no other people.`,
+    ].join(" ");
+  }
+
   return [
-    opts.withReference
-      ? `A brand-new ${req.framing} of the woman in the reference photos. Keep her exact face, blue-grey eyes, freckles, hair and gold jewelry so she is clearly the same person. Do not copy the reference photos' backgrounds, outfits or poses. Her look: ${character.appearance}.`
-      : `A ${req.framing} of the same adult woman every time: ${character.appearance}.`,
+    who,
     `She is clearly an adult in her late twenties.`,
     `Setting: ${req.scene}.`,
     `Wearing: ${req.outfit}. Her top has a low, revealing neckline that shows cleavage (her usual style: ${character.wardrobe}), unless the outfit described is clearly outerwear for bad weather.`,
@@ -180,6 +197,13 @@ export function buildImagePrompt(
     `Pose and expression: ${req.pose}; mood: ${req.mood}.`,
     `Style: ${character.photoStyle}. Tasteful and suggestive, non-explicit. No text, no watermark, no other people.`,
   ].join(" ");
+}
+
+/** Moves bed and bath scenes to a neutral spot for the toned-down retry. */
+function softenScene(scene: string): string {
+  return /\b(bed|bedroom|bath|bathtub|shower|sheets|lingerie)\b/i.test(scene)
+    ? "her cosy living room with plants, warm lamp light"
+    : scene;
 }
 
 /** Lines she sends when the image service refuses a photo. */
@@ -193,7 +217,7 @@ export type ChatEvent =
   | { type: "text"; delta: string }
   | { type: "photo_pending" }
   | { type: "photo"; base64: string; mime: string; caption: string }
-  | { type: "photo_failed"; text: string }
+  | { type: "photo_failed"; text: string; reason?: string }
   | { type: "done" }
   | { type: "memories"; items: Memory[] }
   | { type: "summary"; text: string }

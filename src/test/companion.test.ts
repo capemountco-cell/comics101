@@ -82,3 +82,24 @@ describe("outfit preferences", () => {
     );
   });
 });
+
+describe("toned-down photo retry", () => {
+  const spicy: PhotoRequest = {
+    scene: "my bedroom, lamp light",
+    outfit: "black lace bralette and garter belt with stockings",
+    pose: "lying on the bed",
+    framing: "mirror selfie",
+    mood: "sultry",
+  };
+  it("drops the lingerie and bed scene but keeps her look", () => {
+    const soft = buildImagePrompt(spicy, { soft: true });
+    expect(soft).not.toMatch(/garter|bralette|stockings|revealing|lying on the bed/);
+    expect(soft).toMatch(/living room/);
+    expect(soft).toMatch(/honey-blonde/);
+  });
+  it("keeps everyday scenes as they are", () => {
+    expect(buildImagePrompt({ ...spicy, scene: "a café terrace" }, { soft: true })).toMatch(
+      /café terrace/,
+    );
+  });
+});
