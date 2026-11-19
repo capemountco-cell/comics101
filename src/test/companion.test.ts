@@ -99,7 +99,7 @@ describe("toned-down photo retry", () => {
     const soft = buildImagePrompt(spicy, { soft: true });
     expect(soft).not.toMatch(/garter|bralette|stockings|revealing|lying on the bed/);
     expect(soft).not.toMatch(/bedroom/);
-    expect(soft).toMatch(/honey-blonde/);
+    expect(soft).toMatch(/balayage/);
   });
   it("keeps everyday scenes as they are", () => {
     expect(buildImagePrompt({ ...spicy, scene: "a café terrace" }, { soft: true })).toMatch(

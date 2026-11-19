@@ -53,10 +53,11 @@ const LOOK_KEYS: PersonaKey[] = [
   "body",
   "bust",
   "butt",
+  "tattoos",
 ];
 const SECTIONS: { title: string; keys: PersonaKey[] }[] = [
   { title: "Her look", keys: ["age", "ethnicity", "eyes", "hairStyle", "hairColor"] },
-  { title: "Her body", keys: ["body", "bust", "butt"] },
+  { title: "Her body", keys: ["body", "bust", "butt", "tattoos"] },
   { title: "Her vibe", keys: ["personality", "relationship"] },
 ];
 
@@ -68,6 +69,7 @@ const SWATCHES: Partial<Record<PersonaKey, Record<string, string>>> = {
     black: "#151110",
     auburn: "#8c3a1f",
     copper: "#c4622d",
+    balayage: "#8a6240",
   },
   eyes: {
     "blue-grey": "#7d93a3",
@@ -79,7 +81,7 @@ const SWATCHES: Partial<Record<PersonaKey, Record<string, string>>> = {
   },
 };
 
-const DEFAULT_PORTRAITS = ["/elena/ref/1.jpg", "/elena/ref/2.jpg", "/elena/ref/3.jpg"];
+const DEFAULT_PORTRAITS = character.referencePhotos;
 // The photo service uses at most 3 reference images.
 const MAX_PORTRAITS = 3;
 const MAX_SIDE = 1024;

@@ -53,7 +53,9 @@ describe("persona in prompts", () => {
     expect(personaAppearance(parsePersona({ ethnicity: "black" }))).toMatch(/deep brown skin/);
     expect(personaAppearance(parsePersona({ ethnicity: "black" }))).not.toMatch(/freckles/);
     expect(personaAppearance(mia)).toMatch(/golden-tan Latina skin/);
-    expect(personaAppearance(DEFAULT_PERSONA)).toMatch(/fair Nordic skin with a few freckles/);
+    expect(personaAppearance(parsePersona({ ethnicity: "nordic" }))).toMatch(
+      /fair Nordic skin with a few freckles/,
+    );
   });
 
   it("describes her chosen look", () => {
@@ -90,5 +92,13 @@ describe("how close to her photos", () => {
     expect(parseCloseness("full")).toBe("full");
     expect(parseCloseness("anything")).toBe("balanced");
     expect(parseCloseness(undefined)).toBe("balanced");
+  });
+});
+
+describe("tattoos", () => {
+  it("has none by default and adds them only when chosen", () => {
+    expect(personaAppearance(DEFAULT_PERSONA)).toMatch(/no tattoos/);
+    expect(personaAppearance(parsePersona({ tattoos: "several" }))).toMatch(/sleeve/);
+    expect(parsePersona({ tattoos: "face" }).tattoos).toBe("none");
   });
 });

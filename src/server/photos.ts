@@ -438,7 +438,17 @@ export async function deliverPhoto(
 /** True when her look (not just name or personality) is the default Elena. */
 export function isDefaultLook(p: Persona): boolean {
   return (
-    ["age", "ethnicity", "eyes", "hairStyle", "hairColor", "body", "bust", "butt"] as const
+    [
+      "age",
+      "ethnicity",
+      "eyes",
+      "hairStyle",
+      "hairColor",
+      "body",
+      "bust",
+      "butt",
+      "tattoos",
+    ] as const
   ).every((k) => p[k] === DEFAULT_PERSONA[k]);
 }
 
