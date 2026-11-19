@@ -90,7 +90,7 @@ function ChatPage() {
       navigate({ to: "/" });
       return;
     }
-    // Pattern vault keys live only in memory; otherwise open the everyday device vault.
+    // Pattern-locked chats keep their key only in memory; otherwise open the main chat.
     (isUnlocked() ? loadAll() : openDeviceVault().then(loadAll)).catch(() =>
       setError("This browser blocked on-device storage, so nothing can be saved."),
     );
@@ -276,7 +276,7 @@ function ChatPage() {
         </button>
         <button
           type="button"
-          aria-label={inPatternVault() ? "Lock private vault" : "Private vaults"}
+          aria-label={inPatternVault() ? "Lock this chat" : "Pattern-locked chats"}
           onClick={lock}
           className="grid size-12 place-items-center rounded-full border border-white/[0.08] bg-black/45 backdrop-blur-2xl transition hover:bg-black/60"
         >
@@ -373,7 +373,7 @@ function ChatPage() {
           </h2>
           <p className="text-sm leading-relaxed text-white/65">
             She picks these up from your chats. Everything stays only on this device
-            {inPatternVault() ? ", encrypted with your pattern" : ""}.
+            {inPatternVault() ? ", locked with your pattern" : ""}.
           </p>
         </div>
 
@@ -438,7 +438,7 @@ function ChatPage() {
           onClick={() => void eraseAll()}
           className="h-11 rounded-full text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
         >
-          {inPatternVault() ? "Erase this private vault" : "Erase this chat"}
+          Erase this chat
         </button>
       </GlassSheet>
     </div>

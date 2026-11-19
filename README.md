@@ -5,8 +5,8 @@ conversations, and sends flirty photos of herself on request.
 
 - **No sign-up or login.** One tap on "I'm 18+ · Start chatting" and you're in. Returning visitors
   go straight to the chat.
-- **Optional pattern vaults.** From the lock icon, visitors can draw a pattern on a 5x5 grid. Each
-  pattern opens its own private chat, encrypted with a key made from the pattern.
+- **Optional pattern-locked chats.** From the lock icon, visitors can draw a pattern on a 5x5 grid.
+  Each pattern keeps its own chat history, encrypted with a key made from the pattern.
 - **Everything is saved on the visitor's device**: messages, photos, memories and the
   conversation summary live in the browser (IndexedDB). The server stores nothing.
 - **Your own OpenAI API key** powers the chat, memory and photos. It stays on the server.
@@ -26,24 +26,24 @@ backstory and texting style. The age must stay 21 or older.
 
 ## How it works
 
-- **Everyday chat**: opens automatically with no pattern. Its key is random and stored on the device.
-- **Pattern vaults** (optional; `src/lib/pattern.ts`, `src/lib/vault.ts`, `src/components/PatternLock.tsx`):
+- **Main chat**: opens automatically with no pattern. Its key is random and stored on the device.
+- **Pattern-locked chats** (optional; `src/lib/pattern.ts`, `src/lib/vault.ts`, `src/components/PatternLock.tsx`):
   - A pattern must connect at least 4 dots. Dots crossed on a straight line are added automatically.
   - The pattern is run through PBKDF2 (310,000 rounds, with a random per-device salt). The result
-    gives an AES-GCM encryption key and the id of that vault's database.
-  - A pattern the device hasn't seen asks to be drawn twice, then creates a new vault. There is no
-    "wrong pattern" message: an unknown pattern simply offers to start a new vault. (Someone
-    inspecting the browser's storage could count the vaults, but not open them.)
-  - The key is kept only in memory: reloading the page or tapping the lock icon locks the vault and
-    returns to the everyday chat.
-  - **A forgotten pattern can't be recovered.** Nothing on the device or server can open that vault.
-- **Device storage** (`src/lib/device.ts`): the 18+ confirmation is in `localStorage`. Each vault is its own
+    gives an AES-GCM encryption key and the id of that chat's database.
+  - A pattern the device hasn't seen asks to be drawn twice, then starts a new chat. There is no
+    "wrong pattern" message: an unknown pattern simply offers to start a new chat. (Someone
+    inspecting the browser's storage could count the chats, but not open them.)
+  - The key is kept only in memory: reloading the page or tapping the lock icon locks that chat and
+    returns to the main chat.
+  - **A forgotten pattern can't be recovered.** Nothing on the device or server can open that chat.
+- **Device storage** (`src/lib/device.ts`): the 18+ confirmation is in `localStorage`. Each chat is its own
   IndexedDB database with encrypted messages, photos, memories, summary and name. From the memory
   sheet (brain icon) people can:
   - delete individual memories,
-  - **Back up** the vault to a file and **Restore** it into a vault on another device or browser
+  - **Back up** the chat to a file and **Restore** it into a chat on another device or browser
     (the backup file itself is not encrypted, so keep it private),
-  - **Erase** the open chat or vault.
+  - **Erase** the open chat.
 - **Chat** (`src/server/chat.ts`):
   - With each message the browser sends the last 30 messages, its memories and its summary to
     `POST /api/chat`.

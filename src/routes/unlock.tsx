@@ -18,7 +18,7 @@ export const Route = createFileRoute("/unlock")({
   head: () => ({
     meta: [
       { title: `Unlock · ${character.name}` },
-      { name: "description", content: "Draw your pattern to open your vault." },
+      { name: "description", content: "Draw your pattern to open your chat." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -81,19 +81,19 @@ function Unlock() {
 
   const copy = {
     draw: {
-      kicker: "VAULT LOCKED",
+      kicker: "CHAT LOCKED",
       title: "Draw your pattern",
-      sub: "Each pattern opens its own vault.",
+      sub: "Each pattern keeps its own chat history.",
     },
     confirm: {
-      kicker: "NEW VAULT",
+      kicker: "NEW PATTERN",
       title: "Draw it again",
-      sub: "That pattern is new on this device. Draw it once more to create its vault.",
+      sub: "That pattern is new on this device. Draw it once more to start a new chat.",
     },
     name: {
-      kicker: "VAULT CREATED",
+      kicker: "NEW CHAT",
       title: `What should ${character.name} call you?`,
-      sub: "Optional. Only stored inside this vault.",
+      sub: "Optional. Only saved with this chat.",
     },
   }[stage];
 
@@ -159,14 +159,13 @@ function Unlock() {
                 }}
                 className="h-12 rounded-full border border-white/10 bg-white/[0.06] px-6 text-sm font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-white/10"
               >
-                Back to my everyday chat
+                Back to my main chat
               </button>
             </div>
           )}
           {stage === "confirm" && (
             <p className="mx-auto mt-2 max-w-xs text-center text-xs leading-relaxed text-white/45">
-              Remember it. The pattern is the only key to this vault: if you forget it, nobody can
-              open it again.
+              Remember it. If you forget this pattern, this chat can't be opened again.
             </p>
           )}
         </div>
