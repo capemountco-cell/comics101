@@ -69,6 +69,7 @@ function ChatPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unreadable, setUnreadable] = useState(false);
+  const [retryText, setRetryText] = useState<string | null>(null);
   const [memOpen, setMemOpen] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const closeViewer = useCallback(() => setViewing(null), []);
@@ -125,16 +126,21 @@ function ChatPage() {
   const latestPhoto = [...messages].reverse().find((m) => m.photoId)?.photoId;
   const backdrop = latestPhoto ? photoUrls.get(latestPhoto) : null;
 
-  async function send(text: string) {
+  async function send(text: string, opts: { resend?: boolean } = {}) {
     const trimmed = text.trim();
     if (!trimmed || sending || !ready) return;
     setError(null);
+    setRetryText(null);
     setSending(true);
     setInput("");
 
-    const before = messagesRef.current;
+    // A resend after a dropped connection reuses the message already in the chat.
+    const all = messagesRef.current;
+    const last = all.at(-1);
+    const isResend = opts.resend && last?.role === "user" && last.content === trimmed;
+    const before = isResend ? all.slice(0, -1) : all;
     const { history, toSummarize } = buildContext(before);
-    push(await addMessage({ role: "user", content: trimmed }));
+    if (!isResend) push(await addMessage({ role: "user", content: trimmed }));
 
     let reply = "";
     let replySaved = false;
@@ -219,7 +225,17 @@ function ChatPage() {
       await saveReply();
     } catch (err) {
       await saveReply();
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      // Browsers report a dropped connection as e.g. "Load failed" / "Failed to fetch": never
+      // show that; offer to try again instead.
+      const message = err instanceof Error ? err.message : "";
+      const dropped =
+        err instanceof TypeError || /load failed|failed to fetch|network/i.test(message);
+      if (dropped) {
+        setError("Connection dropped while she was replying.");
+        setRetryText(trimmed);
+      } else {
+        setError(message || "Something went wrong.");
+      }
     } finally {
       setDraft("");
       setPhotoPending(false);
@@ -403,9 +419,22 @@ function ChatPage() {
       <footer className="relative z-10 px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-2xl">
           {error && (
-            <p role="alert" className="mb-2 px-2 text-sm text-red-300">
-              {error}
-            </p>
+            <div
+              role="alert"
+              className="mb-2 flex items-center justify-between gap-3 px-2 text-sm text-red-300"
+            >
+              <span>{error}</span>
+              {retryText && (
+                <button
+                  type="button"
+                  onClick={() => void send(retryText, { resend: true })}
+                  disabled={sending}
+                  className="h-10 shrink-0 rounded-full bg-white px-4 font-semibold text-black disabled:opacity-50"
+                >
+                  Try again
+                </button>
+              )}
+            </div>
           )}
           <form
             onSubmit={onSubmit}

@@ -119,8 +119,14 @@ export async function handleChat(request: Request): Promise<Response> {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (e: ChatEvent) =>
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify(e)}\n\n`));
+      let closed = false;
+      const write = (text: string) => {
+        if (!closed) controller.enqueue(encoder.encode(text));
+      };
+      const send = (e: ChatEvent) => write(`data: ${JSON.stringify(e)}\n\n`);
+      // A comment line every few seconds keeps phones and proxies from closing the connection
+      // while a photo is being made (clients ignore it).
+      const keepAlive = setInterval(() => write(": keep-alive\n\n"), 5000);
       let reply = "";
       let toolName = "";
       let toolArgs = "";
@@ -185,6 +191,8 @@ export async function handleChat(request: Request): Promise<Response> {
         console.error(err);
         send({ type: "error", message: "She lost signal for a second. Try again." });
       } finally {
+        clearInterval(keepAlive);
+        closed = true;
         controller.close();
       }
     },

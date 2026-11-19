@@ -51,9 +51,9 @@ export async function rewriteForSafety(
     const r = await chatJSON<Partial<PhotoRequest>>(
       `An image safety filter rejected this photo request of an adult woman. Rewrite it so it will be accepted while staying as flirty and close to the original as possible.
 Keep: low necklines and cleavage, lace, fitted tops, short skirts, the costume or dress-up theme (as a tasteful costume dress or outfit), the mood, and the setting unless it is a bed, bath or shower (then pick a specific, different spot: kitchen counter, balcony, hallway mirror, window seat, café, rooftop bar).
-Make the outfit's main colour ${colour} unless the costume theme needs another colour, and don't default to black.
+If the request is a costume or inspired by a character, keep that look's signature colours (for example an orange sweater and red skirt for a cartoon detective) so it is instantly recognisable. Otherwise make the outfit's main colour ${colour}, and don't default to black.
 ${avoid.length ? `It must look clearly different from her recent photos: ${avoid.join("; ")}.` : ""}
-Remove: lingerie-only outfits (swap for a lace camisole or low-cut top with a skirt), garter belts, anything sheer or see-through, suggestive poses on beds.
+Remove: lingerie-only outfits (swap for a lace camisole or low-cut top with a skirt), garter belts, anything sheer or see-through, suggestive poses on beds, any sexual act or anything that mimics one (replace with a flirty, confident pose), and named characters from films, shows or games (replace with an original costume inspired by their colours and vibe, without naming them).
 Return JSON with the same keys: {"scene": "...", "outfit": "...", "pose": "...", "framing": "selfie" | "mirror selfie" | "photo taken by a friend", "mood": "..."}`,
       JSON.stringify(req),
     );
@@ -85,120 +85,162 @@ const REWRITE_COLOURS = [
   "champagne satin",
 ];
 
-type Step = { step: string; build: () => Promise<ImageRequest | null> };
+type Step = {
+  step: string;
+  /** Builds the request and says what the photo will show (for her memory of it). */
+  build: () => Promise<{ request: ImageRequest; shows: PhotoRequest } | null>;
+};
+
+/** Total time for all attempts; later rounds are skipped once it's used up. */
+const TIME_BUDGET_MS = 75_000;
 
 /**
- * Tries, in order, stopping at the first image (tested against the live API, Nov 2026):
- * 1. main model + her reference photos + the full prompt (best likeness)
- * 2. second model + the full prompt, no references (allows some lingerie the main model refuses)
- * 3. main model + reference photos + the request rewritten to pass the filter, still flirty
- * 4. main model + reference photos + a simple toned-down outfit
- * 5. second model + the toned-down prompt
+ * Tries in rounds, stopping at the first image (tested against the live API, Nov 2026).
+ * Steps in the same round run at the same time to keep the wait short.
+ * Round 1: main model + her reference photos + the full prompt (best likeness).
+ * Round 2: second model + full prompt (no references; allows some lingerie the main model
+ *          refuses) and, in parallel, main model + references with the request rewritten by
+ *          the chat model into the flirtiest version the safety filter accepts.
+ * Round 3: main model + references with a toned-down outfit, and in parallel the second model
+ *          with the toned-down prompt.
  */
 export async function makePhoto(
   req: PhotoRequest,
   references: Blob[],
   quality: ImageRequest["quality"] = "medium",
-  /** Called as each attempt starts, with how long it usually takes (for the progress bar). */
+  /** Called as each round starts, with how long it usually takes (for the progress bar). */
   onAttempt?: (attempt: number, expectMs: number) => void,
   /** Her recent photos, so this one looks clearly different. */
   avoid: string[] = [],
 ): Promise<{ bytes: Uint8Array | null; attempts: Attempt[]; sentAs: PhotoRequest }> {
   const main = models.image();
-  // What the photo actually shows, so her memory of it is accurate even after a retry.
-  let sentAs: PhotoRequest = req;
-  const softAs: PhotoRequest = { ...req, outfit: "a fitted V-neck top with jeans or a skirt" };
   const second = models.imageFallback() ?? main;
   const hasRefs = references.length > 0;
   const refs = hasRefs ? { references } : {};
   // One camera angle and light per photo, shared by every attempt.
   const look = pickLook();
   const vary = { avoid, look };
+  const softAs: PhotoRequest = { ...req, outfit: "a fitted V-neck top with jeans or a skirt" };
 
-  const steps: Step[] = [
-    {
-      step: `${main} + reference photos`,
-      build: async () => ({
-        model: main,
-        quality,
-        prompt: buildImagePrompt(req, { withReference: hasRefs, ...vary }),
-        ...refs,
-      }),
-    },
-    {
-      step: `${second}, full prompt`,
-      build: async () => ({ model: second, quality, prompt: buildImagePrompt(req, vary) }),
-    },
-    {
-      step: `${main} + reference photos, rewritten to pass the filter`,
-      build: async () => {
-        const rewritten = await rewriteForSafety(req, avoid);
-        if (rewritten) sentAs = rewritten;
-        return rewritten
-          ? {
+  const rounds: Step[][] = [
+    [
+      {
+        step: `${main} + reference photos`,
+        build: async () => ({
+          request: {
+            model: main,
+            quality,
+            prompt: buildImagePrompt(req, { withReference: hasRefs, ...vary }),
+            ...refs,
+          },
+          shows: req,
+        }),
+      },
+    ],
+    [
+      {
+        step: `${second}, full prompt`,
+        build: async () => ({
+          request: { model: second, quality, prompt: buildImagePrompt(req, vary) },
+          shows: req,
+        }),
+      },
+      {
+        step: `${main} + reference photos, rewritten to pass the filter`,
+        build: async () => {
+          const rewritten = await rewriteForSafety(req, avoid);
+          if (!rewritten) return null;
+          return {
+            request: {
               model: main,
               quality,
               prompt: buildImagePrompt(rewritten, { withReference: hasRefs, ...vary }),
               ...refs,
-            }
-          : null;
+            },
+            shows: rewritten,
+          };
+        },
       },
-    },
-    {
-      step: `${main} + reference photos, toned-down`,
-      build: async () => {
-        sentAs = softAs;
-        return {
-          model: main,
-          quality,
-          prompt: buildImagePrompt(req, { soft: true, withReference: hasRefs, ...vary }),
-          ...refs,
-        };
+    ],
+    [
+      {
+        step: `${main} + reference photos, toned-down`,
+        build: async () => ({
+          request: {
+            model: main,
+            quality,
+            prompt: buildImagePrompt(req, { soft: true, withReference: hasRefs, ...vary }),
+            ...refs,
+          },
+          shows: softAs,
+        }),
       },
-    },
-    {
-      step: `${second}, toned-down`,
-      build: async () => {
-        sentAs = softAs;
-        return { model: second, quality, prompt: buildImagePrompt(req, { soft: true, ...vary }) };
+      {
+        step: `${second}, toned-down`,
+        build: async () => ({
+          request: {
+            model: second,
+            quality,
+            prompt: buildImagePrompt(req, { soft: true, ...vary }),
+          },
+          shows: softAs,
+        }),
       },
-    },
+    ],
   ];
 
   const attempts: Attempt[] = [];
-  let attemptNo = 0;
-  for (const { step, build } of steps) {
-    const started = Date.now();
-    onAttempt?.(++attemptNo, expectedMs(step, main));
-    const request = await build();
-    if (!request) {
+  const began = Date.now();
+  let roundNo = 0;
+  for (const round of rounds) {
+    roundNo++;
+    // Out of time: skip straight to the last (most reliable) round.
+    if (roundNo < rounds.length && roundNo > 1 && Date.now() - began > TIME_BUDGET_MS) continue;
+    onAttempt?.(roundNo, Math.max(...round.map((s) => expectedMs(s.step, main))));
+
+    const tries = round.map(async ({ step, build }) => {
+      const started = Date.now();
+      const built = await build();
+      if (!built) {
+        attempts.push({
+          step,
+          ok: false,
+          error: "skipped (could not prepare)",
+          ms: Date.now() - started,
+        });
+        throw new Error("skipped");
+      }
+      const result = await requestImage(built.request);
+      const ms = Date.now() - started;
+      if (result.ok) {
+        attempts.push({ step, ok: true, ms });
+        return { bytes: result.bytes, shows: built.shows };
+      }
       attempts.push({
         step,
         ok: false,
-        error: "skipped (could not prepare)",
-        ms: Date.now() - started,
+        status: result.status,
+        refused: result.refused,
+        error: result.message,
+        ms,
       });
-      continue;
-    }
-    const result = await requestImage(request);
-    const ms = Date.now() - started;
-    if (result.ok) {
-      attempts.push({ step, ok: true, ms });
-      return { bytes: result.bytes, attempts, sentAs };
-    }
-    attempts.push({
-      step,
-      ok: false,
-      status: result.status,
-      refused: result.refused,
-      error: result.message,
-      ms,
+      console.warn(`Photo attempt "${step}" failed (${result.status}): ${result.message}`);
+      throw Object.assign(new Error(result.message), { status: result.status });
     });
-    console.warn(`Photo attempt "${step}" failed (${result.status}): ${result.message}`);
-    // A bad key or missing access fails every step the same way: stop early.
-    if (result.status === 401 || result.status === 429) break;
+
+    try {
+      // First success in the round wins; the others are left to finish in the background.
+      const winner = await Promise.any(tries);
+      return { bytes: winner.bytes, attempts, sentAs: winner.shows };
+    } catch (err) {
+      // A bad key or rate limit fails every step the same way: stop early.
+      const statuses = ((err as AggregateError).errors ?? []).map(
+        (e: { status?: number }) => e.status,
+      );
+      if (statuses.some((st: number | undefined) => st === 401 || st === 429)) break;
+    }
   }
-  return { bytes: null, attempts, sentAs };
+  return { bytes: null, attempts, sentAs: req };
 }
 
 /** A short in-character teaser to send before a photo when she wrote nothing herself. */
