@@ -134,10 +134,10 @@ People get 30 free coins and 20 free messages a day. A photo costs 5 coins, a ne
 and each message after the free ones 1 (prices and packs: `src/lib/coins.ts`). Coins stay
 switched off, and everything is free, until all of this is set up:
 
-1. **Lovable Cloud** with the wallet tables and functions (`wallets`, `coin_purchases`,
-   `create_wallet`, `wallet_balance`, `spend_coins`, `refund_coins`, `use_message`,
-   `credit_purchase`), created through Lovable. The server reads `SUPABASE_URL` and
-   `SUPABASE_SERVICE_ROLE_KEY`.
+1. **Supabase**: the owner's Supabase project holds the wallets in a private `omegle` schema
+   (tables `wallets` and `coin_purchases`), changed only through the `public.omegle_*`
+   functions, which only the service role may call. The server reads `SUPABASE_URL` and
+   `SUPABASE_SERVICE_ROLE_KEY` (set both as secrets in Lovable).
 2. **Secrets** in Lovable: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
 3. **A Stripe webhook** to `https://<your site>/api/stripe-webhook` for the
    `checkout.session.completed` event (its signing secret is `STRIPE_WEBHOOK_SECRET`).
