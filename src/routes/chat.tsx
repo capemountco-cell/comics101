@@ -56,6 +56,9 @@ export const Route = createFileRoute("/chat")({
   component: ChatPage,
 });
 
+const ASK_PHOTO = "send me a pic of what you're up to right now 📸";
+const ASK_SIMILAR = "send me another one like that last pic 📸 same vibe, new pose";
+
 function base64ToBlob(b64: string, mime: string): Blob {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
@@ -77,6 +80,8 @@ function ChatPage() {
   const [unreadable, setUnreadable] = useState(false);
   const [retryText, setRetryText] = useState<string | null>(null);
   const [retryPhoto, setRetryPhoto] = useState(false);
+  // Tapping the camera right after she sent a photo asks first instead of sending straight away.
+  const [confirmPhoto, setConfirmPhoto] = useState(false);
   // Her customized look for this chat (name, appearance, personality and reference portraits).
   const [custom, setCustom] = useState<Customization | null>(null);
   const customRef = useRef<Customization | null>(null);
@@ -256,6 +261,7 @@ function ChatPage() {
   async function send(text: string, opts: { resend?: boolean } = {}) {
     const trimmed = text.trim();
     if (!trimmed || sending || !ready) return;
+    setConfirmPhoto(false);
     setError(null);
     setRetryText(null);
     setSending(true);
@@ -419,6 +425,22 @@ function ChatPage() {
   }
 
   const visible = messages.filter((m) => m.photoId || m.content);
+  const lastIsPhoto = !!visible.at(-1)?.photoId;
+  const nickname = userName?.trim() || "babe";
+
+  function askForPhoto() {
+    if (lastIsPhoto) {
+      setConfirmPhoto(true);
+      requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }));
+      return;
+    }
+    void send(ASK_PHOTO);
+  }
+
+  function choosePhoto(text: string | null) {
+    setConfirmPhoto(false);
+    if (text) void send(text);
+  }
   const typing = sending && !draft && !photoPending;
 
   return (
@@ -540,6 +562,41 @@ function ChatPage() {
           {draft && (
             <Bubble msg={{ id: "draft", role: "assistant", content: draft, createdAt: 0 }} />
           )}
+          {confirmPhoto && lastIsPhoto && !sending && (
+            <div className="flex flex-col gap-2">
+              <Bubble
+                msg={{
+                  id: "confirm-photo",
+                  role: "assistant",
+                  content: `you just saw a photo of me, ${nickname} 😘 want another one like it?`,
+                  createdAt: 0,
+                }}
+              />
+              <div role="group" aria-label="Another photo?" className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => choosePhoto(ASK_SIMILAR)}
+                  className="h-11 rounded-full bg-white px-4 text-sm font-semibold text-black active:scale-[0.97]"
+                >
+                  Yes, a similar one
+                </button>
+                <button
+                  type="button"
+                  onClick={() => choosePhoto(ASK_PHOTO)}
+                  className="h-11 rounded-full border border-white/15 bg-white/[0.06] px-4 text-sm font-semibold backdrop-blur-2xl active:scale-[0.97]"
+                >
+                  Something new
+                </button>
+                <button
+                  type="button"
+                  onClick={() => choosePhoto(null)}
+                  className="h-11 rounded-full px-3 text-sm font-semibold text-white/60 hover:text-white"
+                >
+                  Not now
+                </button>
+              </div>
+            </div>
+          )}
           {photoPending && <PhotoProgress state={progress ?? newProgress()} />}
           {typing && (
             <div
@@ -599,7 +656,7 @@ function ChatPage() {
               type="button"
               aria-label="Ask for a photo"
               disabled={sending || !ready}
-              onClick={() => void send("send me a pic of what you're up to right now 📸")}
+              onClick={askForPhoto}
               className="grid size-12 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/85 transition hover:border-white/20 hover:bg-white/[0.08] active:scale-[0.94] disabled:opacity-50"
             >
               <Camera className="size-5" strokeWidth={1.75} />
