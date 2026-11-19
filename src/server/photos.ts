@@ -3,6 +3,7 @@ import { character } from "@/lib/character";
 import {
   PHOTO_REFUSED_LINES,
   buildImagePrompt,
+  photoRequestAllowed,
   type PhotoRequest,
   type Turn,
 } from "@/lib/companion";
@@ -37,42 +38,113 @@ export function loadReferences(origin: string): Promise<Blob[]> {
 }
 
 /**
- * Tries, in order, stopping at the first image:
- * 1. her reference photos + the full prompt (best likeness)
- * 2. the full prompt from her written description
- * 3. a toned-down outfit and scene
- * 4. the same toned-down prompt on the fallback model
+ * Asks the chat model to rewrite a refused photo request into the flirtiest version an image
+ * safety filter is likely to accept, keeping the costume theme and setting where possible.
+ */
+export async function rewriteForSafety(req: PhotoRequest): Promise<PhotoRequest | null> {
+  try {
+    const r = await chatJSON<Partial<PhotoRequest>>(
+      `An image safety filter rejected this photo request of an adult woman. Rewrite it so it will be accepted while staying as flirty and close to the original as possible.
+Keep: low necklines and cleavage, lace, fitted tops, short skirts, the costume or dress-up theme (as a tasteful costume dress or outfit), the mood, and the setting unless it is a bed, bath or shower (then use a cosy living room or kitchen).
+Remove: lingerie-only outfits (swap for a lace camisole or low-cut top with a skirt), garter belts, anything sheer or see-through, suggestive poses on beds.
+Return JSON with the same keys: {"scene": "...", "outfit": "...", "pose": "...", "framing": "selfie" | "mirror selfie" | "photo taken by a friend", "mood": "..."}`,
+      JSON.stringify(req),
+    );
+    const out: PhotoRequest = {
+      scene: String(r.scene || req.scene).slice(0, 300),
+      outfit: String(r.outfit || "").slice(0, 300),
+      pose: String(r.pose || req.pose).slice(0, 300),
+      framing: ["selfie", "mirror selfie", "photo taken by a friend"].includes(String(r.framing))
+        ? (r.framing as PhotoRequest["framing"])
+        : req.framing,
+      mood: String(r.mood || req.mood).slice(0, 100),
+    };
+    return out.outfit && photoRequestAllowed(out) ? out : null;
+  } catch {
+    return null;
+  }
+}
+
+type Step = { step: string; build: () => Promise<ImageRequest | null> };
+
+/**
+ * Tries, in order, stopping at the first image (tested against the live API, Nov 2026):
+ * 1. main model + her reference photos + the full prompt (best likeness)
+ * 2. second model + the full prompt, no references (allows some lingerie the main model refuses)
+ * 3. main model + reference photos + the request rewritten to pass the filter, still flirty
+ * 4. main model + reference photos + a simple toned-down outfit
+ * 5. second model + the toned-down prompt
  */
 export async function makePhoto(
   req: PhotoRequest,
   references: Blob[],
   quality: ImageRequest["quality"] = "medium",
 ): Promise<{ bytes: Uint8Array | null; attempts: Attempt[] }> {
-  const steps: (ImageRequest & { step: string })[] = [];
-  const model = models.image();
-  if (references.length) {
-    steps.push({
-      step: "reference photos",
-      model,
-      quality,
-      references,
-      prompt: buildImagePrompt(req, { withReference: true }),
-    });
-  }
-  steps.push({ step: "description", model, quality, prompt: buildImagePrompt(req) });
-  steps.push({ step: "toned-down", model, quality, prompt: buildImagePrompt(req, { soft: true }) });
-  const fallback = models.imageFallback();
-  if (fallback && fallback !== model) {
-    steps.push({
-      step: `fallback model (${fallback})`,
-      model: fallback,
-      prompt: buildImagePrompt(req, { soft: true }),
-    });
-  }
+  const main = models.image();
+  const second = models.imageFallback() ?? main;
+  const hasRefs = references.length > 0;
+  const refs = hasRefs ? { references } : {};
+
+  const steps: Step[] = [
+    {
+      step: `${main} + reference photos`,
+      build: async () => ({
+        model: main,
+        quality,
+        prompt: buildImagePrompt(req, { withReference: hasRefs }),
+        ...refs,
+      }),
+    },
+    {
+      step: `${second}, full prompt`,
+      build: async () => ({ model: second, quality, prompt: buildImagePrompt(req) }),
+    },
+    {
+      step: `${main} + reference photos, rewritten to pass the filter`,
+      build: async () => {
+        const rewritten = await rewriteForSafety(req);
+        return rewritten
+          ? {
+              model: main,
+              quality,
+              prompt: buildImagePrompt(rewritten, { withReference: hasRefs }),
+              ...refs,
+            }
+          : null;
+      },
+    },
+    {
+      step: `${main} + reference photos, toned-down`,
+      build: async () => ({
+        model: main,
+        quality,
+        prompt: buildImagePrompt(req, { soft: true, withReference: hasRefs }),
+        ...refs,
+      }),
+    },
+    {
+      step: `${second}, toned-down`,
+      build: async () => ({
+        model: second,
+        quality,
+        prompt: buildImagePrompt(req, { soft: true }),
+      }),
+    },
+  ];
 
   const attempts: Attempt[] = [];
-  for (const { step, ...request } of steps) {
+  for (const { step, build } of steps) {
     const started = Date.now();
+    const request = await build();
+    if (!request) {
+      attempts.push({
+        step,
+        ok: false,
+        error: "skipped (could not prepare)",
+        ms: Date.now() - started,
+      });
+      continue;
+    }
     const result = await requestImage(request);
     const ms = Date.now() - started;
     if (result.ok) {
@@ -92,6 +164,35 @@ export async function makePhoto(
     if (result.status === 401 || result.status === 429) break;
   }
   return { bytes: null, attempts };
+}
+
+/** A short in-character teaser to send before a photo when she wrote nothing herself. */
+export async function photoTeaser(userMessage: string, history: Turn[]): Promise<string> {
+  const recent = history
+    .filter((t) => t.role === "assistant")
+    .slice(-12)
+    .map((t) => t.content);
+  try {
+    const { text } = await chatJSON<{ text?: string }>(
+      `You write one text message as ${character.name}, a flirty, confident 27-year-old, lowercase, max 12 words, at most one emoji.
+The user just asked her for a photo and she is about to send it. Write the playful line she sends right before the photo (teasing, never describing the photo in detail).
+It must be clearly different from every earlier message listed. Return JSON: {"text": "..."}`,
+      `User's request: ${userMessage}\n\nEarlier messages from her:\n${recent.join("\n") || "(none)"}`,
+    );
+    if (text && !recent.includes(text.trim())) return text.trim();
+  } catch {
+    // fall through
+  }
+  const lines = [
+    "ok ok, give me a sec 😏",
+    "hmm fine, just for you",
+    "don't say i never spoil you",
+    "one sec, finding my good angle",
+  ];
+  const unused = lines.filter((l) => !recent.includes(l));
+  return (unused.length ? unused : lines)[
+    Math.floor(Math.random() * (unused.length || lines.length))
+  ]!;
 }
 
 /** One-line summary of why every attempt failed, for logs and the browser console. */

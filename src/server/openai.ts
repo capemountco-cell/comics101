@@ -15,10 +15,11 @@ export function requireEnv(name: string): string {
 export const models = {
   chat: () => env("OPENAI_CHAT_MODEL") || "gpt-4.1",
   memory: () => env("OPENAI_MEMORY_MODEL") || "gpt-4.1-mini",
-  image: () => env("OPENAI_IMAGE_MODEL") || "gpt-image-1",
-  /** Last-resort image model if the main one fails. Set to "none" to disable. */
+  /** Main image model: best likeness with her reference photos. */
+  image: () => env("OPENAI_IMAGE_MODEL") || "gpt-image-2.6-sunburst",
+  /** Second image model, used without references: more permissive with lingerie. "none" disables. */
   imageFallback: () => {
-    const v = env("OPENAI_IMAGE_FALLBACK_MODEL") || "dall-e-3";
+    const v = env("OPENAI_IMAGE_FALLBACK_MODEL") || "gpt-image-2";
     return v === "none" ? null : v;
   },
 };
@@ -97,7 +98,7 @@ export type ImageRequest = {
   references?: Blob[];
 };
 
-/** One image request. gpt-image models via generations or edits; DALL·E 3 as a fallback. */
+/** One image request: gpt-image models via generations or edits (other models via generations). */
 export async function requestImage(r: ImageRequest): Promise<ImageResult> {
   const quality = r.quality ?? "medium";
   const isGptImage = /^gpt-image/.test(r.model);
@@ -109,7 +110,8 @@ export async function requestImage(r: ImageRequest): Promise<ImageResult> {
       form.append("prompt", r.prompt);
       form.append("size", "1024x1536");
       form.append("quality", quality);
-      form.append("input_fidelity", "high");
+      // Only the gpt-image-1 family supports this; newer models reject it.
+      if (/^gpt-image-1/.test(r.model)) form.append("input_fidelity", "high");
       form.append("output_format", "jpeg");
       r.references.forEach((blob, i) => form.append("image[]", blob, `reference-${i + 1}.jpg`));
       res = await fetch(`${BASE}/images/edits`, {
