@@ -82,3 +82,13 @@ describe("persona in prompts", () => {
     );
   });
 });
+
+describe("how close to her photos", () => {
+  it("accepts the three levels and defaults to balanced", async () => {
+    const { parseCloseness } = await import("@/server/portrait");
+    expect(parseCloseness("subtle")).toBe("subtle");
+    expect(parseCloseness("full")).toBe("full");
+    expect(parseCloseness("anything")).toBe("balanced");
+    expect(parseCloseness(undefined)).toBe("balanced");
+  });
+});

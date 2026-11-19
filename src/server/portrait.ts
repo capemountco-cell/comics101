@@ -1,6 +1,7 @@
 // POST /api/portrait: creates two head-to-chest reference portraits for her customized look.
-// Starts from her current reference photos (so small changes keep her face); a new ethnicity
-// reimagines her as that ethnicity while keeping her face shape, smile and vibe. The browser stores
+// How far it moves from her current reference photos is set by the "How close to her photos"
+// slider: subtle keeps her face, balanced reimagines a new ethnicity from her photos, full
+// starts over from the description. The browser stores
 // the result and sends it as the references for every later photo.
 import { character } from "@/lib/character";
 import {
@@ -24,7 +25,12 @@ const WINDOW_MS = 10 * 60_000;
 const MAX_CALLS = 4;
 const calls = new Map<string, number[]>();
 
-type Start = "fresh" | "change" | "blend" | "same";
+type Start = "fresh" | "change" | "keep" | "blend" | "nudge" | "same";
+
+/** How close a new look stays to her current photos ("How close to her photos" slider). */
+export type Closeness = "subtle" | "balanced" | "full";
+export const parseCloseness = (v: unknown): Closeness =>
+  v === "subtle" || v === "full" ? v : "balanced";
 
 function portraitPrompt(p: Persona, shot: string, start: Start): string {
   const look = personaAppearance(p);
@@ -33,6 +39,10 @@ function portraitPrompt(p: Persona, shot: string, start: Start): string {
     fresh: `A photo of an adult woman: ${look}.`,
     // Her current photos with small changes (hair, eyes, body).
     change: `A new photo of the woman in the reference photos, changed wherever needed so she matches this description exactly (skin tone, age, hair, eyes and body follow the description, not the references): ${look}.`,
+    // Subtle: her exact face, with only the asked-for changes (hair, eyes, body).
+    keep: `A new photo of the woman in the reference photos. Keep her face, features, skin tone and expression exactly the same so she is unmistakably the same woman; change only what this description requires (such as hair, eyes or body): ${look}.`,
+    // Subtle with a new ethnicity: clearly still her, leaning gently toward the new ethnicity.
+    nudge: `A new photo of the woman in the reference photos with only a gentle shift toward looking ${personaLabel("ethnicity", p.ethnicity)}. Keep her face, bone structure, smile, expression and features almost exactly the same so she is clearly the same woman, but give her ${personaSkin(p)}, with her features leaning subtly ${personaLabel("ethnicity", p.ethnicity)}. Her hair, eyes and body follow this description: ${look}.`,
     // A new ethnicity: clearly the new ethnicity, but still recognisably shaped by her photos.
     blend: `A new photo of a woman who closely resembles the woman in the reference photos, reimagined as ${personaLabel("ethnicity", p.ethnicity)}. Keep her face shape, bone structure, smile, expression, eyebrow shape and overall vibe from the references so she is recognisably similar, but change her skin tone and facial features so she is naturally and convincingly ${personaLabel("ethnicity", p.ethnicity)}: ${personaSkin(p)}. Her hair, eyes and body follow this description, not the references: ${look}.`,
     // The second portrait of a new look: the same woman as the first.
@@ -74,20 +84,26 @@ async function onePortrait(
 }
 
 /**
- * Two portraits of her look. For a new ethnicity the first portrait reimagines her photos as
- * that ethnicity (plain edits barely change the face) and the second copies the first, so both
- * show the same woman. Otherwise both start from her current photos.
+ * Two portraits of her look, as close to her current photos as the slider asks:
+ * - subtle: her face kept, only the asked-for changes (a new ethnicity leans gently);
+ * - balanced: a new ethnicity is reimagined from her photos; other changes edit them;
+ * - full: a new woman from the description alone.
+ * When the first portrait changes her face, the second copies it so both show the same woman.
  */
 async function makePortraits(
   persona: Persona,
   references: Blob[],
-  fresh: boolean,
+  newEthnicity: boolean,
+  closeness: Closeness,
 ): Promise<Uint8Array[]> {
-  if (!fresh) {
-    const both = await Promise.all(SHOTS.map((s) => onePortrait(persona, s, references, "change")));
+  if (closeness !== "full" && !newEthnicity) {
+    const mode = closeness === "subtle" ? "keep" : "change";
+    const both = await Promise.all(SHOTS.map((s) => onePortrait(persona, s, references, mode)));
     return both.filter((b): b is Uint8Array => b !== null);
   }
-  const first = await onePortrait(persona, SHOTS[0], references, "blend");
+  const firstMode: Start =
+    closeness === "full" ? "fresh" : closeness === "subtle" ? "nudge" : "blend";
+  const first = await onePortrait(persona, SHOTS[0], references, firstMode);
   if (!first) return [];
   const ref = new Blob([first as BlobPart], { type: "image/png" });
   const second = await onePortrait(persona, SHOTS[1], [ref], "same");
@@ -109,7 +125,12 @@ export async function handlePortrait(request: Request): Promise<Response> {
   }
   calls.set(ip, [...recent, now]);
 
-  let raw: { persona?: unknown; references?: unknown; basePersona?: unknown };
+  let raw: {
+    persona?: unknown;
+    references?: unknown;
+    basePersona?: unknown;
+    closeness?: unknown;
+  };
   try {
     raw = (await request.json()) as typeof raw;
   } catch {
@@ -117,7 +138,8 @@ export async function handlePortrait(request: Request): Promise<Response> {
   }
   const persona = parsePersona(raw.persona);
   // The look her current photos show; a different ethnicity reimagines her rather than editing.
-  const fresh = parsePersona(raw.basePersona).ethnicity !== persona.ethnicity;
+  const newEthnicity = parsePersona(raw.basePersona).ethnicity !== persona.ethnicity;
+  const closeness = parseCloseness(raw.closeness);
   const origin = new URL(request.url).origin;
   // Start from her current portraits if she has custom ones, else from the default photos.
   const references =
@@ -132,7 +154,9 @@ export async function handlePortrait(request: Request): Promise<Response> {
       };
       const keepAlive = setInterval(() => write(": keep-alive\n\n"), 5000);
       try {
-        const images = (await makePortraits(persona, references, fresh)).map(toBase64);
+        const images = (await makePortraits(persona, references, newEthnicity, closeness)).map(
+          toBase64,
+        );
         write(
           `data: ${JSON.stringify(
             images.length

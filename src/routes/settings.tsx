@@ -93,6 +93,29 @@ async function toPortrait(source: Blob | string): Promise<string> {
   }
 }
 
+// "How close to her photos": how far a new look may move away from her current photos.
+const CLOSENESS = [
+  { id: "subtle", label: "Subtle", hint: "Keeps her face. Only what you change, gently." },
+  {
+    id: "balanced",
+    label: "Balanced",
+    hint: "Clearly your changes, still shaped by her photos.",
+  },
+  { id: "full", label: "Full change", hint: "A new woman built from your choices." },
+] as const;
+type Closeness = (typeof CLOSENESS)[number]["id"];
+const CLOSENESS_KEY = "elena.closeness";
+
+function loadCloseness(): Closeness {
+  try {
+    const v = localStorage.getItem(CLOSENESS_KEY);
+    if (v === "subtle" || v === "full") return v;
+  } catch {
+    // ignore
+  }
+  return "balanced";
+}
+
 const samePortraits = (a: string[], b: string[]) =>
   a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -111,6 +134,19 @@ function Settings() {
   const [portraits, setPortraits] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [closeness, setCloseness] = useState<Closeness>("balanced");
+  useEffect(() => setCloseness(loadCloseness()), []);
+  const closenessIndex = CLOSENESS.findIndex((c) => c.id === closeness);
+
+  function chooseCloseness(index: number) {
+    const c = CLOSENESS[index]?.id ?? "balanced";
+    setCloseness(c);
+    try {
+      localStorage.setItem(CLOSENESS_KEY, c);
+    } catch {
+      // ignore
+    }
+  }
 
   useEffect(() => {
     if (!ageConfirmed()) {
@@ -186,7 +222,7 @@ function Settings() {
     setError(null);
     setPreview(null);
     // A new ethnicity makes the two portraits one after the other, so it takes longer.
-    const fresh = draft.ethnicity !== saved.persona.ethnicity;
+    const fresh = draft.ethnicity !== saved.persona.ethnicity || closeness === "full";
     setCreating({ ...newProgress(), expectMs: fresh ? 60000 : 30000 });
     try {
       const res = await fetch("/api/portrait", {
@@ -196,6 +232,7 @@ function Settings() {
           persona: draft,
           references: portraits,
           basePersona: saved.persona,
+          closeness,
         }),
       });
       if (!res.ok || !res.body) {
@@ -305,6 +342,41 @@ function Settings() {
             {preview
               ? "Her new look. Use it, or try again for different portraits."
               : `Every photo she sends is based on these portraits. Remove any, or add your own (up to ${MAX_PORTRAITS}). A clear face and upper body work best. Use AI-generated images only, not photos of real people. Set her look below to match.`}
+          </p>
+        </section>
+
+        <section aria-labelledby="closeness-title" className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="closeness-title" className="text-sm font-semibold text-white/80">
+              How close to her photos
+            </h2>
+            <span className="text-sm font-semibold">{CLOSENESS[closenessIndex]?.label}</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={CLOSENESS.length - 1}
+            step={1}
+            value={closenessIndex}
+            aria-labelledby="closeness-title"
+            aria-valuetext={CLOSENESS[closenessIndex]?.label}
+            onChange={(e) => chooseCloseness(Number(e.target.value))}
+            className="h-11 w-full cursor-pointer accent-white"
+          />
+          <div className="-mt-2 flex justify-between text-xs font-semibold text-white/50">
+            {CLOSENESS.map((c, i) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => chooseCloseness(i)}
+                className={`min-h-8 ${i === closenessIndex ? "text-white" : ""}`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs leading-relaxed text-white/55">
+            {CLOSENESS[closenessIndex]?.hint} Used when you create her new look.
           </p>
         </section>
 
