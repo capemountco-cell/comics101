@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { nextAttempt, progressAt, type ProgressState } from "@/components/PhotoProgress";
+import { nextAttempt, progressAt, type ProgressState } from "@/lib/progress";
 
 const at = (p: ProgressState, ms: number) => progressAt(p, p.startedAt + ms);
 

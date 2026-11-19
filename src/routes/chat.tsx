@@ -3,12 +3,8 @@ import { ArrowRight, Brain, Camera, Download, Lock, Trash2, Upload } from "lucid
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { GlassSheet } from "@/components/GlassSheet";
-import {
-  PhotoProgress,
-  newProgress,
-  nextAttempt,
-  type ProgressState,
-} from "@/components/PhotoProgress";
+import { PhotoProgress } from "@/components/PhotoProgress";
+import { newProgress, nextAttempt, type ProgressState } from "@/lib/progress";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { character } from "@/lib/character";
 import { drainSSE, type ChatEvent, type ChatRequest } from "@/lib/companion";
