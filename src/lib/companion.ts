@@ -193,6 +193,21 @@ export const LIGHTING = [
 
 export type PhotoLook = { angle: string; light: string };
 
+/**
+ * Framings that keep her face out of the shot, used by the image model that can't take her
+ * reference photos (so its face never gives away that it's a different woman). What stays
+ * visible ties it to her: hair, earrings, necklace, freckles, figure.
+ */
+export const FACELESS_FRAMINGS = [
+  "mirror selfie with her phone held up in front of her face, hiding her face completely",
+  "framed from just below her eyes downward: her eyes and forehead are out of the top of the frame; her lips, smile, chin, neck and body are in frame",
+  "shot from behind and slightly to the side, her face turned away from the camera so only her ear, earring and jawline show",
+];
+
+export function pickFaceless(random: () => number = Math.random): string {
+  return FACELESS_FRAMINGS[Math.floor(random() * FACELESS_FRAMINGS.length)]!;
+}
+
 export function pickLook(random: () => number = Math.random): PhotoLook {
   return {
     angle: CAMERA_ANGLES[Math.floor(random() * CAMERA_ANGLES.length)]!,
@@ -244,12 +259,23 @@ export function recentPhotoCaptions(history: Turn[], max = 4): string[] {
  */
 export function buildImagePrompt(
   req: PhotoRequest,
-  opts: { withReference?: boolean; soft?: boolean; avoid?: string[]; look?: PhotoLook } = {},
+  opts: {
+    withReference?: boolean;
+    soft?: boolean;
+    avoid?: string[];
+    look?: PhotoLook;
+    /** A framing from FACELESS_FRAMINGS: her face is kept out of the shot. */
+    faceless?: string;
+  } = {},
 ): string {
   const who = opts.withReference
     ? `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos for her face, eyes, freckles, hair, gold earrings and her figure, including her large, full bust, so she is clearly the same person; her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${character.appearance}.`
     : `A ${req.framing} of the same adult woman every time: ${character.appearance}.`;
-  const look = opts.look ? `Camera: ${opts.look.angle}. Lighting: ${opts.look.light}.` : "";
+  const look = opts.faceless
+    ? `Camera: ${opts.faceless}. Her face must NOT be visible. Her blonde slicked-back ponytail, chunky gold teardrop hoop earrings, gold fish necklace, freckled skin and curvy figure with a large, full bust are clearly visible so it is unmistakably her.${opts.look ? ` Lighting: ${opts.look.light}.` : ""}`
+    : opts.look
+      ? `Camera: ${opts.look.angle}. Lighting: ${opts.look.light}.`
+      : "";
   const avoid = opts.avoid?.length
     ? `This photo must look clearly different from her recent photos (${opts.avoid.join("; ")}): different outfit and colours, different setting, different pose.`
     : "";
@@ -284,6 +310,24 @@ export function buildImagePrompt(
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+/**
+ * Lingerie the image filter accepts with her face hidden (tested Nov 2026): lace sets pass,
+ * garter belts with stockings and see-through pieces are refused. Returns the lighter outfit,
+ * or null when nothing needed removing.
+ */
+export function lighterLingerie(outfit: string): string | null {
+  const lighter = outfit
+    .replace(/,?\s*(?:and\s+|with\s+)?(?:a\s+)?(?:matching\s+)?garter(?:\s+belt)?s?/gi, "")
+    .replace(
+      /,?\s*(?:and\s+|with\s+)?(?:sheer\s+)?(?:black\s+)?(?:thigh[- ]high\s+)?(?:fishnet\s+)?(?:stockings|thigh[- ]highs|fishnets|tights)/gi,
+      "",
+    )
+    .replace(/\b(?:sheer|see-through|mesh)\s+/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^[,\s]+|[,\s]+$/g, "");
+  return lighter && lighter !== outfit ? lighter : null;
 }
 
 const PROPS =
