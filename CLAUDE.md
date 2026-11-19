@@ -1,0 +1,21 @@
+# Notes for Claude
+
+Read `AGENTS.md` first (Lovable rules). Project-specific lessons:
+
+## Secrets in Lovable
+
+- **Never name a secret with the `SUPABASE_` prefix.** Lovable reserves it for its own
+  managed secrets and refuses to save names like `SUPABASE_URL` or
+  `SUPABASE_SERVICE_ROLE_KEY` ("Reserved secret name prefix"). The owner's own Supabase
+  project is configured with:
+  - `WALLET_DB_URL`: the Supabase project URL (`https://<ref>.supabase.co`)
+  - `WALLET_DB_SERVICE_KEY`: that project's service_role key
+- Other secrets this app reads: `OPENAI_API_KEY` (plus optional `OPENAI_*` model overrides),
+  `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Secret values never go in the repo or chat.
+
+## Supabase
+
+- The app uses the owner's own Supabase project, not Lovable Cloud. Coin wallets live in the
+  "kazaa" project (ref `owmjaetntlnugtaelvkr`), shared with another app: tables in the private
+  `omegle` schema, accessed only through `public.omegle_*` SECURITY DEFINER functions that
+  only `service_role` may execute. Keep new objects in that schema / with that prefix.
