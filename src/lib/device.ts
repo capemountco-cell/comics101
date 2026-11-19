@@ -86,31 +86,138 @@ export async function unlockVault(vault: VaultKey, opts: { create: boolean }): P
   lockVault();
   const db = await openDb(vault.id);
   session = { id: vault.id, key: vault.key, db };
+  if (vault.id !== DEVICE_VAULT_ID) await rememberOpenChat(vault);
   if (opts.create && !vaultExists(vault.id)) {
     setKnownVaults([...knownVaults(), vault.id]);
     await putMeta("createdAt", Date.now());
   }
 }
 
-/** Opens the everyday vault that needs no pattern. */
-export async function openDeviceVault(): Promise<void> {
-  let raw: Uint8Array<ArrayBuffer> | null = null;
+/** Thrown when saved messages exist but can't be decrypted. Never silently start over. */
+export class UnreadableChatError extends Error {
+  constructor() {
+    super("This chat's saved messages couldn't be opened on this device.");
+  }
+}
+
+const toB64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+// A second copy of the main chat's key in IndexedDB, in case localStorage is cleared on its own.
+function keysDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("elena-keys", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("keys", { keyPath: "name" });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function readBackupKey(): Promise<string | null> {
   try {
-    const stored = localStorage.getItem(DEVICE_KEY);
-    if (stored) raw = Uint8Array.from(atob(stored), (c) => c.charCodeAt(0));
+    const db = await keysDb();
+    const row = await done(
+      db.transaction("keys").objectStore("keys").get(DEVICE_KEY) as IDBRequest<
+        { name: string; value: string } | undefined
+      >,
+    );
+    db.close();
+    return row?.value ?? null;
   } catch {
-    // fall through to a fresh key
+    return null;
   }
-  if (!raw) {
-    raw = crypto.getRandomValues(new Uint8Array(32));
-    try {
-      localStorage.setItem(DEVICE_KEY, btoa(String.fromCharCode(...raw)));
-    } catch {
-      // Storage blocked: this session still works.
-    }
+}
+
+async function writeBackupKey(value: string): Promise<void> {
+  try {
+    const db = await keysDb();
+    await done(
+      db.transaction("keys", "readwrite").objectStore("keys").put({ name: DEVICE_KEY, value }),
+    );
+    db.close();
+  } catch {
+    // ignore
   }
-  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+
+/** Opens the main chat, which needs no pattern. */
+export async function openDeviceVault(): Promise<void> {
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(DEVICE_KEY);
+  } catch {
+    // fall through
+  }
+  const backup = await readBackupKey();
+  stored ??= backup;
+
+  if (!stored) {
+    // No key anywhere. If messages are already saved, they belong to a lost key: don't hide them
+    // behind a fresh chat; let the person decide.
+    const db = await openDb(DEVICE_VAULT_ID);
+    const count = await done(db.transaction("messages").objectStore("messages").count());
+    db.close();
+    if (count > 0) throw new UnreadableChatError();
+    stored = toB64(crypto.getRandomValues(new Uint8Array(32)));
+  }
+
+  try {
+    localStorage.setItem(DEVICE_KEY, stored);
+  } catch {
+    // Storage blocked: the IndexedDB copy still works.
+  }
+  if (backup !== stored) await writeBackupKey(stored);
+
+  const key = await crypto.subtle.importKey("raw", fromB64(stored), "AES-GCM", false, [
+    "encrypt",
+    "decrypt",
+  ]);
   await unlockVault({ id: DEVICE_VAULT_ID, key }, { create: false });
+}
+
+/** Deletes the main chat's unreadable messages and starts it fresh (only when asked). */
+export async function resetDeviceVault(): Promise<void> {
+  lockVault();
+  await new Promise<void>((resolve) => {
+    const req = indexedDB.deleteDatabase(DB_PREFIX + DEVICE_VAULT_ID);
+    req.onsuccess = req.onerror = req.onblocked = () => resolve();
+  });
+  try {
+    localStorage.removeItem(DEVICE_KEY);
+  } catch {
+    // ignore
+  }
+  await writeBackupKey("");
+}
+
+// A pattern chat stays open across reloads in the same tab, until the tab closes or it's locked.
+const OPEN_CHAT_KEY = "elena.openChat";
+
+async function rememberOpenChat(vault: VaultKey): Promise<void> {
+  try {
+    const raw = new Uint8Array(await crypto.subtle.exportKey("raw", vault.key));
+    sessionStorage.setItem(OPEN_CHAT_KEY, JSON.stringify({ id: vault.id, key: toB64(raw) }));
+  } catch {
+    // Not extractable or storage blocked: a reload will ask for the pattern again.
+  }
+}
+
+/** Reopens the pattern chat that was open in this tab before a reload. */
+export async function restoreOpenChat(): Promise<boolean> {
+  try {
+    const saved = sessionStorage.getItem(OPEN_CHAT_KEY);
+    if (!saved) return false;
+    const { id, key } = JSON.parse(saved) as { id: string; key: string };
+    if (!vaultExists(id)) return false;
+    const cryptoKey = await crypto.subtle.importKey("raw", fromB64(key), "AES-GCM", true, [
+      "encrypt",
+      "decrypt",
+    ]);
+    await unlockVault({ id, key: cryptoKey }, { create: false });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** True when a pattern vault (not the everyday device vault) is open. */
@@ -119,6 +226,11 @@ export const inPatternVault = () => session !== null && session.id !== DEVICE_VA
 export function lockVault(): void {
   session?.db.close();
   session = null;
+  try {
+    sessionStorage.removeItem(OPEN_CHAT_KEY);
+  } catch {
+    // ignore
+  }
 }
 
 function current(): Session {
@@ -167,6 +279,8 @@ async function openRecords<T>(store: "messages" | "memories"): Promise<T[]> {
       // Unreadable row (corrupt or from another key): skip it.
     }
   }
+  // Saved messages that all fail to open mean the wrong key: say so instead of looking empty.
+  if (rows.length > 0 && out.length === 0) throw new UnreadableChatError();
   return out;
 }
 

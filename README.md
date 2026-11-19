@@ -35,7 +35,11 @@ Use only AI-generated images of adults that you have the rights to, never photos
 
 ## How it works
 
-- **Main chat**: opens automatically with no pattern. Its key is random and stored on the device.
+- **Main chat**: opens automatically with no pattern. Its key is random and stored on the device
+  twice (localStorage and a separate IndexedDB database), so one being cleared doesn't lose the
+  history. If saved messages ever can't be opened, the app says so and offers "Restore a backup"
+  or "Start a new chat"; it never silently starts over. Chats are only deleted with the
+  **Delete this chat** button (trash icon).
 - **Pattern-locked chats** (optional; `src/lib/pattern.ts`, `src/lib/vault.ts`, `src/components/PatternLock.tsx`):
   - A pattern must connect at least 4 dots. Dots crossed on a straight line are added automatically.
   - The pattern is run through PBKDF2 (310,000 rounds, with a random per-device salt). The result
@@ -43,8 +47,8 @@ Use only AI-generated images of adults that you have the rights to, never photos
   - A pattern the device hasn't seen asks to be drawn twice, then starts a new chat. There is no
     "wrong pattern" message: an unknown pattern simply offers to start a new chat. (Someone
     inspecting the browser's storage could count the chats, but not open them.)
-  - The key is kept only in memory: reloading the page or tapping the lock icon locks that chat and
-    returns to the main chat.
+  - The open chat survives reloads in the same tab (its key is kept in sessionStorage for that tab).
+    Closing the tab or tapping the lock icon locks it and returns to the main chat.
   - **A forgotten pattern can't be recovered.** Nothing on the device or server can open that chat.
 - **Device storage** (`src/lib/device.ts`): the 18+ confirmation is in `localStorage`. Each chat is its own
   IndexedDB database with encrypted messages, photos, memories, summary and name. From the memory
