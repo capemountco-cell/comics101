@@ -49,6 +49,13 @@ describe("persona in prompts", () => {
     age: "31-35",
   });
 
+  it("gives each ethnicity its own skin tone instead of the default freckles", () => {
+    expect(personaAppearance(parsePersona({ ethnicity: "black" }))).toMatch(/deep brown skin/);
+    expect(personaAppearance(parsePersona({ ethnicity: "black" }))).not.toMatch(/freckles/);
+    expect(personaAppearance(mia)).toMatch(/golden-tan Latina skin/);
+    expect(personaAppearance(DEFAULT_PERSONA)).toMatch(/fair Nordic skin with a few freckles/);
+  });
+
   it("describes her chosen look", () => {
     const a = personaAppearance(mia);
     expect(a).toMatch(/33-year-old Latina woman/);
