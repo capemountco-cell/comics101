@@ -3,6 +3,7 @@ import { ArrowRight, Brain, Camera, Download, Lock, Trash2, Upload } from "lucid
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { GlassSheet } from "@/components/GlassSheet";
+import { PhotoViewer } from "@/components/PhotoViewer";
 import { character } from "@/lib/character";
 import { drainSSE, type ChatEvent, type ChatRequest } from "@/lib/companion";
 import {
@@ -66,6 +67,8 @@ function ChatPage() {
   const [error, setError] = useState<string | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   const [memOpen, setMemOpen] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const closeViewer = useCallback(() => setViewing(null), []);
   const [memories, setMemories] = useState<StoredMemory[]>([]);
   const [ready, setReady] = useState(false);
   const messagesRef = useRef<StoredMessage[]>([]);
@@ -361,6 +364,7 @@ function ChatPage() {
               key={m.id}
               msg={m}
               photoUrl={m.photoId ? photoUrls.get(m.photoId) : undefined}
+              onOpenPhoto={setViewing}
             />
           ))}
           {draft && (
@@ -511,22 +515,37 @@ function ChatPage() {
           Delete this chat
         </button>
       </GlassSheet>
+
+      <PhotoViewer
+        src={viewing}
+        alt={`Photo from ${character.name}`}
+        fileName={`${character.name.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.jpg`}
+        onClose={closeViewer}
+      />
     </div>
   );
 }
 
-function Bubble({ msg, photoUrl }: { msg: StoredMessage; photoUrl?: string | undefined }) {
+function Bubble({
+  msg,
+  photoUrl,
+  onOpenPhoto,
+}: {
+  msg: StoredMessage;
+  photoUrl?: string | undefined;
+  onOpenPhoto?: (url: string) => void;
+}) {
   if (msg.photoId) {
     if (!photoUrl) return null;
     return (
-      <a
-        href={photoUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="block w-56 overflow-hidden rounded-[20px] rounded-bl-md border border-white/[0.08]"
+      <button
+        type="button"
+        aria-label={`Open photo from ${character.name}`}
+        onClick={() => onOpenPhoto?.(photoUrl)}
+        className="block w-56 overflow-hidden rounded-[20px] rounded-bl-md border border-white/[0.08] text-left active:scale-[0.98]"
       >
         <img src={photoUrl} alt={`Photo from ${character.name}`} className="h-auto w-full" />
-      </a>
+      </button>
     );
   }
   const mine = msg.role === "user";
