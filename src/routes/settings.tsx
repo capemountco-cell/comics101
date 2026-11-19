@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, RotateCcw, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ImagePlus, RotateCcw, Sparkles, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PhotoProgress } from "@/components/PhotoProgress";
 import { character } from "@/lib/character";
@@ -68,6 +68,33 @@ const SWATCHES: Partial<Record<PersonaKey, Record<string, string>>> = {
 };
 
 const DEFAULT_PORTRAITS = ["/elena/ref/1.jpg", "/elena/ref/2.jpg", "/elena/ref/3.jpg"];
+// The photo service uses at most 3 reference images.
+const MAX_PORTRAITS = 3;
+const MAX_SIDE = 1024;
+
+/** Loads an image (file or URL), shrinks it to at most 1024px and returns base64 JPEG. */
+async function toPortrait(source: Blob | string): Promise<string> {
+  const url = typeof source === "string" ? source : URL.createObjectURL(source);
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("no canvas");
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.86).replace(/^data:image\/jpeg;base64,/, "");
+  } finally {
+    if (typeof source !== "string") URL.revokeObjectURL(url);
+  }
+}
+
+const samePortraits = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((x, i) => x === b[i]);
 
 function Settings() {
   const navigate = useNavigate();
@@ -80,6 +107,10 @@ function Settings() {
   const [creating, setCreating] = useState<ProgressState | null>(null);
   const [preview, setPreview] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Her reference portraits as edited here (empty = the original photos).
+  const [portraits, setPortraits] = useState<string[]>([]);
+  const [adding, setAdding] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!ageConfirmed()) {
@@ -92,6 +123,7 @@ function Settings() {
       const s = { persona: c?.persona ?? DEFAULT_PERSONA, portraits: c?.portraits ?? [] };
       setSaved(s);
       setDraft(s.persona);
+      setPortraits(s.portraits);
       setReady(true);
     })().catch(() => setError("This browser blocked on-device storage."));
   }, [navigate]);
@@ -104,11 +136,51 @@ function Settings() {
     () => (Object.keys(draft) as (keyof Persona)[]).some((k) => draft[k] !== saved.persona[k]),
     [draft, saved.persona],
   );
+  const portraitsChanged = !samePortraits(portraits, saved.portraits);
   const shownPortraits = preview
     ? preview.map((b) => `data:image/jpeg;base64,${b}`)
-    : saved.portraits.length
-      ? saved.portraits.map((b) => `data:image/jpeg;base64,${b}`)
+    : portraits.length
+      ? portraits.map((b) => `data:image/jpeg;base64,${b}`)
       : DEFAULT_PORTRAITS;
+
+  // Editing starts from what's shown: a new look's preview, her custom photos, or the originals.
+  async function editablePortraits(): Promise<string[]> {
+    if (preview) return preview;
+    if (portraits.length) return portraits;
+    return Promise.all(DEFAULT_PORTRAITS.map((u) => toPortrait(u)));
+  }
+
+  async function removePortrait(index: number) {
+    setError(null);
+    const list = await editablePortraits();
+    setPreview(null);
+    setPortraits(list.filter((_, i) => i !== index));
+  }
+
+  async function addPortraits(files: FileList | null) {
+    if (!files?.length) return;
+    setError(null);
+    setAdding(true);
+    try {
+      const list = await editablePortraits();
+      const room = MAX_PORTRAITS - list.length;
+      const picked = [...files].filter((f) => f.type.startsWith("image/") || !f.type);
+      if (room <= 0) {
+        setError(`She can have up to ${MAX_PORTRAITS} photos. Remove one first.`);
+        return;
+      }
+      const added = await Promise.all(picked.slice(0, room).map((f) => toPortrait(f)));
+      setPreview(null);
+      setPortraits([...list, ...added]);
+      if (picked.length > room)
+        setError(`Only ${MAX_PORTRAITS} photos fit, so some were left out.`);
+    } catch {
+      setError("Couldn't read that photo. Try a JPEG or PNG.");
+    } finally {
+      setAdding(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
 
   async function createLook() {
     setError(null);
@@ -118,7 +190,7 @@ function Settings() {
       const res = await fetch("/api/portrait", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ persona: draft, references: saved.portraits }),
+        body: JSON.stringify({ persona: draft, references: portraits }),
       });
       if (!res.ok || !res.body) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
@@ -184,19 +256,49 @@ function Settings() {
       <main className="mx-auto flex max-w-xl flex-col gap-8 px-4 pb-40 pt-6">
         <section aria-label="Her reference portraits">
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {shownPortraits.map((src) => (
-              <img
-                key={src.slice(-40)}
-                src={src}
-                alt="Her reference portrait"
-                className="h-44 w-36 shrink-0 rounded-2xl object-cover"
-              />
+            {shownPortraits.map((src, i) => (
+              <div key={`${i}-${src.slice(-40)}`} className="relative h-44 w-36 shrink-0">
+                <img
+                  src={src}
+                  alt={`Her reference portrait ${i + 1}`}
+                  className="size-full rounded-2xl object-cover"
+                />
+                {!creating && (
+                  <button
+                    type="button"
+                    aria-label={`Remove portrait ${i + 1}`}
+                    onClick={() => void removePortrait(i)}
+                    className="absolute right-1.5 top-1.5 grid size-8 place-items-center rounded-full bg-black/65 text-white backdrop-blur-md transition hover:bg-black/85"
+                  >
+                    <X className="size-4" strokeWidth={2.25} />
+                  </button>
+                )}
+              </div>
             ))}
+            {shownPortraits.length < MAX_PORTRAITS && !creating && (
+              <button
+                type="button"
+                disabled={!ready || adding}
+                onClick={() => fileRef.current?.click()}
+                className="flex h-44 w-36 shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/25 bg-white/[0.03] text-sm font-semibold text-white/80 transition hover:bg-white/[0.07] disabled:opacity-50"
+              >
+                <ImagePlus className="size-6" strokeWidth={1.75} />
+                {adding ? "Adding…" : "Add photo"}
+              </button>
+            )}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => void addPortraits(e.target.files)}
+            />
           </div>
           <p className="mt-2 text-xs leading-relaxed text-white/55">
             {preview
               ? "Her new look. Use it, or try again for different portraits."
-              : "Every photo she sends is based on these reference portraits."}
+              : `Every photo she sends is based on these portraits. Remove any, or add your own (up to ${MAX_PORTRAITS}). A clear face and upper body work best. Use AI-generated images only, not photos of real people. Set her look below to match.`}
           </p>
         </section>
 
@@ -292,6 +394,15 @@ function Settings() {
                 Use this look
               </button>
             </div>
+          ) : portraitsChanged ? (
+            <button
+              type="button"
+              disabled={!ready || adding}
+              onClick={() => void save(portraits)}
+              className="h-14 rounded-full bg-white text-base font-semibold text-black disabled:opacity-40"
+            >
+              Save her photos
+            </button>
           ) : lookChanged ? (
             <button
               type="button"
