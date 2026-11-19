@@ -136,8 +136,9 @@ switched off, and everything is free, until all of this is set up:
 
 1. **Supabase**: the owner's Supabase project holds the wallets in a private `omegle` schema
    (tables `wallets` and `coin_purchases`), changed only through the `public.omegle_*`
-   functions, which only the service role may call. The server reads `SUPABASE_URL` and
-   `SUPABASE_SERVICE_ROLE_KEY` (set both as secrets in Lovable).
+   functions, which only the service role may call. The server reads `WALLET_DB_URL` (the project
+   URL) and `WALLET_DB_SERVICE_KEY` (its service_role key), set as secrets in Lovable.
+   Lovable reserves the `SUPABASE_` prefix, so never name a secret `SUPABASE_…`.
 2. **Secrets** in Lovable: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
 3. **A Stripe webhook** to `https://<your site>/api/stripe-webhook` for the
    `checkout.session.completed` event (its signing secret is `STRIPE_WEBHOOK_SECRET`).

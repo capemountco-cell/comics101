@@ -1,14 +1,15 @@
 // Coin wallets, kept in the owner's Supabase project (tables in the private `omegle` schema)
 // and changed only through the database functions omegle_create_wallet, omegle_wallet_balance,
 // omegle_spend_coins, omegle_refund_coins, omegle_use_message and omegle_credit_purchase,
-// called with the service role from the server. Until SUPABASE_URL and
-// SUPABASE_SERVICE_ROLE_KEY are set, coins are switched off and everything stays free.
+// called with the service role from the server. Until WALLET_DB_URL and
+// WALLET_DB_SERVICE_KEY are set, coins are switched off and everything stays free.
+// (Lovable reserves the SUPABASE_ prefix for its own secrets, hence these names.)
 import { COIN_PRICES, FREE_MESSAGES_PER_DAY, isWalletId, STARTER_COINS } from "@/lib/coins";
 
 import { env } from "./openai";
 
-const url = () => env("SUPABASE_URL");
-const serviceKey = () => env("SUPABASE_SERVICE_ROLE_KEY");
+const url = () => env("WALLET_DB_URL")?.replace(/\/+$/, "");
+const serviceKey = () => env("WALLET_DB_SERVICE_KEY");
 
 /** Coins are charged only once the database is connected. */
 export const coinsEnabled = () => !!(url() && serviceKey());
