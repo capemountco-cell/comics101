@@ -36,7 +36,7 @@ function Landing() {
         className="absolute inset-x-0 bottom-0 h-[68%] bg-gradient-to-t from-black from-30% via-black/80 to-transparent"
       />
 
-      <header className="absolute inset-x-5 top-6 flex items-center justify-between">
+      <header className="absolute inset-x-5 top-[max(1.5rem,env(safe-area-inset-top))] flex items-center justify-between">
         <span className="bg-white px-2 pb-0.5 pt-px font-display text-[22px] leading-tight tracking-wide text-black">
           {character.name.toUpperCase()}
         </span>

@@ -277,7 +277,7 @@ function ChatPage() {
     <div className="relative flex h-dvh flex-col overflow-hidden bg-black font-sans text-white">
       <PhotoBackdrop src={backdrop} blurred />
 
-      <header className="relative z-10 flex items-center gap-2 px-3 pt-4">
+      <header className="relative z-10 flex items-center gap-2 px-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-white/[0.08] bg-black/45 pl-1.5 pr-4 backdrop-blur-2xl">
           <span aria-hidden className="relative size-9 shrink-0">
             <span className="grid size-9 place-items-center overflow-hidden rounded-full bg-[#5a4034] text-sm font-bold">
