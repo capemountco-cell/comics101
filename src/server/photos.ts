@@ -85,6 +85,34 @@ const REWRITE_COLOURS = [
   "champagne satin",
 ];
 
+/** Swaps a repeated outfit (and spot) for a clearly different one, keeping the request's theme. */
+export async function varyRepeatedPhoto(
+  req: PhotoRequest,
+  recent: string[],
+): Promise<PhotoRequest> {
+  const colour = REWRITE_COLOURS[Math.floor(Math.random() * REWRITE_COLOURS.length)]!;
+  try {
+    const r = await chatJSON<Partial<PhotoRequest>>(
+      `This photo request repeats an outfit from her recent photos. Change the outfit to something clearly different (different garment types and colours, main colour ${colour} unless a costume needs its own colours) and move her to a different spot, keeping the request's theme, mood and how revealing it is. Keep a low neckline that shows cleavage.
+Recent photos to avoid: ${recent.join("; ")}.
+Return JSON with the same keys: {"scene": "...", "outfit": "...", "pose": "...", "framing": "selfie" | "mirror selfie" | "photo taken by a friend", "mood": "..."}`,
+      JSON.stringify(req),
+    );
+    const out: PhotoRequest = {
+      scene: String(r.scene || req.scene).slice(0, 300),
+      outfit: String(r.outfit || req.outfit).slice(0, 300),
+      pose: String(r.pose || req.pose).slice(0, 300),
+      framing: ["selfie", "mirror selfie", "photo taken by a friend"].includes(String(r.framing))
+        ? (r.framing as PhotoRequest["framing"])
+        : req.framing,
+      mood: String(r.mood || req.mood).slice(0, 100),
+    };
+    return photoRequestAllowed(out) ? out : req;
+  } catch {
+    return req;
+  }
+}
+
 type Step = {
   step: string;
   /** Builds the request and says what the photo will show (for her memory of it). */

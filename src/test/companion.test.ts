@@ -6,6 +6,7 @@ import {
   drainSSE,
   photoRequestAllowed,
   recentPhotoCaptions,
+  repeatsRecentPhoto,
   type PhotoRequest,
 } from "@/lib/companion";
 
@@ -123,7 +124,31 @@ describe("photo variety", () => {
     expect(prompt).toMatch(/clearly different from her recent photos/);
     expect(prompt).toMatch(/black lace camisole/);
   });
-  it("uses the references only for her face", () => {
-    expect(buildImagePrompt(base, { withReference: true })).toMatch(/ONLY for her face/);
+  it("uses the references for her face and figure, not her outfit", () => {
+    const p = buildImagePrompt(base, { withReference: true });
+    expect(p).toMatch(/large, full bust/);
+    expect(p).toMatch(/not from the references/);
+  });
+});
+
+describe("repeat detection", () => {
+  const recent = [
+    "selfie, thin white tank top with a deep scoop neckline, no bra, and soft striped pajama shorts, my kitchen, early morning light",
+  ];
+  it("flags the same outfit described slightly differently", () => {
+    expect(
+      repeatsRecentPhoto(
+        "thin white tank top with a deep scoop neckline (no bra), soft striped pajama shorts",
+        recent,
+      ),
+    ).toBe(true);
+  });
+  it("lets clearly different outfits through", () => {
+    expect(repeatsRecentPhoto("deep crimson lace camisole with a silky wrap skirt", recent)).toBe(
+      false,
+    );
+    expect(repeatsRecentPhoto("emerald green lace lingerie set with garter belt", recent)).toBe(
+      false,
+    );
   });
 });
