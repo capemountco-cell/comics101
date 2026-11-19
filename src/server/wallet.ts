@@ -1,7 +1,8 @@
-// Coin wallets, kept in Lovable Cloud (Supabase) and changed only through the database
-// functions create_wallet, wallet_balance, spend_coins, refund_coins, use_message and
-// credit_purchase, called with the service role from the server. Until Lovable Cloud and its
-// keys exist, coins are switched off and everything stays free.
+// Coin wallets, kept in the owner's Supabase project (tables in the private `omegle` schema)
+// and changed only through the database functions omegle_create_wallet, omegle_wallet_balance,
+// omegle_spend_coins, omegle_refund_coins, omegle_use_message and omegle_credit_purchase,
+// called with the service role from the server. Until SUPABASE_URL and
+// SUPABASE_SERVICE_ROLE_KEY are set, coins are switched off and everything stays free.
 import { COIN_PRICES, FREE_MESSAGES_PER_DAY, isWalletId, STARTER_COINS } from "@/lib/coins";
 
 import { env } from "./openai";
@@ -13,7 +14,8 @@ const serviceKey = () => env("SUPABASE_SERVICE_ROLE_KEY");
 export const coinsEnabled = () => !!(url() && serviceKey());
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const res = await fetch(`${url()}/rest/v1/rpc/${fn}`, {
+  // The functions are prefixed so they sit alongside other apps' in a shared project.
+  const res = await fetch(`${url()}/rest/v1/rpc/omegle_${fn}`, {
     method: "POST",
     headers: {
       apikey: serviceKey() ?? "",
