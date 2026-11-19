@@ -62,11 +62,15 @@ Use only AI-generated images of adults that you have the rights to, never photos
   messages pile up beyond the recent 30, they're folded into a diary-style summary so long chats
   keep their context.
 - **Photos** (`src/server/photos.ts`): she calls a `send_photo` tool with a scene, outfit and pose.
-  The server tries, stopping at the first image that works:
-  1. her reference photos + the full prompt (best likeness),
-  2. the full prompt from her written description,
-  3. a toned-down outfit and scene,
-  4. the toned-down prompt on a fallback model (`OPENAI_IMAGE_FALLBACK_MODEL`, default `dall-e-3`).
+  If she wrote nothing herself, she first sends a short teaser line. The server then tries, stopping
+  at the first image that works (order tuned against the live API in Nov 2026):
+  1. main model (`OPENAI_IMAGE_MODEL`, default `gpt-image-2.6-sunburst`) + her reference photos,
+  2. second model (`OPENAI_IMAGE_FALLBACK_MODEL`, default `gpt-image-2`) with the full prompt and no
+     references (it allows some lingerie the main model refuses),
+  3. main model + references, with the request rewritten by the chat model into the flirtiest
+     version the safety filter accepts (e.g. lingerie becomes a lace slip, costumes stay costumes),
+  4. main model + references with a simple toned-down outfit,
+  5. second model with the toned-down prompt.
 
   If every attempt fails she writes a fresh in-character line (never one she just used), and the
   real reason is logged on the server and in the browser console.
@@ -92,8 +96,10 @@ Use only AI-generated images of adults that you have the rights to, never photos
 ## Models
 
 Override through environment variables: `OPENAI_CHAT_MODEL` (default `gpt-4.1`),
-`OPENAI_MEMORY_MODEL` (`gpt-4.1-mini`), `OPENAI_IMAGE_MODEL` (`gpt-image-1`) and
-`OPENAI_IMAGE_FALLBACK_MODEL` (`dall-e-3`; set to `none` to turn the fallback off).
+`OPENAI_MEMORY_MODEL` (`gpt-4.1-mini`), `OPENAI_IMAGE_MODEL` (`gpt-image-2.6-sunburst`) and
+`OPENAI_IMAGE_FALLBACK_MODEL` (`gpt-image-2`; set to `none` to use only the main model).
+OpenAI retires models regularly (`gpt-image-1` was shut down in October 2026): if photos stop
+working, open `/api/image-check` and check the model list in your OpenAI dashboard.
 `OPENAI_BASE_URL` points requests at a different OpenAI-compatible endpoint (used for testing).
 
 ## Lovable

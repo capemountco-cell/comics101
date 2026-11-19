@@ -17,7 +17,7 @@ import {
 } from "@/lib/companion";
 
 import { chatJSON, streamChat, type ChatMessage } from "./openai";
-import { failureLine, failureReason, loadReferences, makePhoto } from "./photos";
+import { failureLine, failureReason, loadReferences, makePhoto, photoTeaser } from "./photos";
 
 const SEND_PHOTO_TOOL = {
   type: "function",
@@ -160,6 +160,11 @@ export async function handleChat(request: Request): Promise<Response> {
 
         let photoNote = "";
         if (toolName === "send_photo") {
+          // Never send a silent photo: if she wrote nothing, add a short teaser first.
+          if (!reply.trim()) {
+            reply = await photoTeaser(req.message, req.history);
+            send({ type: "text", delta: reply });
+          }
           send({ type: "photo_pending" });
           photoNote = await sendPhoto(toolArgs, send, new URL(request.url).origin, req.history);
         }
