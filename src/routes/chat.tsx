@@ -56,8 +56,6 @@ import {
   type StoredMessage,
 } from "@/lib/device";
 
-import { PhotoBackdrop } from "./index";
-
 export const Route = createFileRoute("/chat")({
   head: () => ({
     meta: [
@@ -505,8 +503,6 @@ function ChatPage() {
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-black font-sans text-white">
-      <PhotoBackdrop src={backdrop} blurred />
-
       <header className="relative z-10 flex items-center gap-2 px-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <Link
           to="/settings"
