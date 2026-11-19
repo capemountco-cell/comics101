@@ -1,0 +1,420 @@
+// Everything the app remembers lives on this device, split into vaults.
+// - The one-tap 18+ confirmation is per device (localStorage).
+// - Everyone starts in the device vault: no pattern needed. Its key is random and kept on
+//   the device, so it opens automatically.
+// - Optionally, each drawn pattern opens its own private vault: a separate IndexedDB
+//   database whose records (messages, photos, memories, summary, name) are encrypted with
+//   a key made from the pattern. That key lives only in memory.
+import type { Memory, Turn } from "./companion";
+import { open, openBytes, seal, sealBytes, type Sealed, type VaultKey } from "./vault";
+
+export type StoredMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  photoId?: string;
+  createdAt: number;
+  summarized?: boolean;
+};
+export type StoredPhoto = { id: string; blob: Blob; caption: string; createdAt: number };
+export type StoredMemory = Memory & { id: string; createdAt: number };
+
+const AGE_KEY = "elena.adult";
+const DEVICE_KEY = "elena.deviceKey";
+const DEVICE_VAULT_ID = "device";
+const VAULTS_KEY = "elena.vaults";
+const DB_PREFIX = "elena-v-";
+
+// ---------- age check (per device) ----------
+
+export function ageConfirmed(): boolean {
+  try {
+    return localStorage.getItem(AGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function confirmAge(): void {
+  try {
+    localStorage.setItem(AGE_KEY, new Date().toISOString());
+  } catch {
+    // Storage blocked: they'll be asked again next visit.
+  }
+}
+
+// ---------- vault registry and session ----------
+
+function knownVaults(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(VAULTS_KEY) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+
+function setKnownVaults(ids: string[]): void {
+  try {
+    localStorage.setItem(VAULTS_KEY, JSON.stringify(ids));
+  } catch {
+    // ignore
+  }
+}
+
+export const vaultExists = (id: string) => knownVaults().includes(id);
+
+type Session = { id: string; key: CryptoKey; db: IDBDatabase };
+let session: Session | null = null;
+
+export const isUnlocked = () => session !== null;
+
+function openDb(id: string): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_PREFIX + id, 1);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      for (const s of ["messages", "photos", "memories"]) d.createObjectStore(s, { keyPath: "id" });
+      d.createObjectStore("meta", { keyPath: "key" });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/** Opens (and with `create`, registers) the vault for a derived pattern key. */
+export async function unlockVault(vault: VaultKey, opts: { create: boolean }): Promise<void> {
+  lockVault();
+  const db = await openDb(vault.id);
+  session = { id: vault.id, key: vault.key, db };
+  if (opts.create && !vaultExists(vault.id)) {
+    setKnownVaults([...knownVaults(), vault.id]);
+    await putMeta("createdAt", Date.now());
+  }
+}
+
+/** Opens the everyday vault that needs no pattern. */
+export async function openDeviceVault(): Promise<void> {
+  let raw: Uint8Array<ArrayBuffer> | null = null;
+  try {
+    const stored = localStorage.getItem(DEVICE_KEY);
+    if (stored) raw = Uint8Array.from(atob(stored), (c) => c.charCodeAt(0));
+  } catch {
+    // fall through to a fresh key
+  }
+  if (!raw) {
+    raw = crypto.getRandomValues(new Uint8Array(32));
+    try {
+      localStorage.setItem(DEVICE_KEY, btoa(String.fromCharCode(...raw)));
+    } catch {
+      // Storage blocked: this session still works.
+    }
+  }
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+  await unlockVault({ id: DEVICE_VAULT_ID, key }, { create: false });
+}
+
+/** True when a pattern vault (not the everyday device vault) is open. */
+export const inPatternVault = () => session !== null && session.id !== DEVICE_VAULT_ID;
+
+export function lockVault(): void {
+  session?.db.close();
+  session = null;
+}
+
+function current(): Session {
+  if (!session) throw new Error("Vault is locked");
+  return session;
+}
+
+// ---------- low-level encrypted records ----------
+
+type StoreName = "messages" | "photos" | "memories" | "meta";
+type Row = { id: string; createdAt: number } & Sealed;
+
+function done<T>(req: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function putRows(store: StoreName, rows: unknown[]): Promise<void> {
+  if (!rows.length) return;
+  const tx = current().db.transaction(store, "readwrite");
+  for (const r of rows) tx.objectStore(store).put(r);
+  await new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function getRows<T>(store: StoreName): Promise<T[]> {
+  return done(current().db.transaction(store).objectStore(store).getAll() as IDBRequest<T[]>);
+}
+
+async function sealRecord<T extends { id: string; createdAt: number }>(value: T): Promise<Row> {
+  return { id: value.id, createdAt: value.createdAt, ...(await seal(current().key, value)) };
+}
+
+async function openRecords<T>(store: "messages" | "memories"): Promise<T[]> {
+  const { key } = current();
+  const rows = await getRows<Row>(store);
+  const out: T[] = [];
+  for (const r of rows) {
+    try {
+      out.push(await open<T>(key, r));
+    } catch {
+      // Unreadable row (corrupt or from another key): skip it.
+    }
+  }
+  return out;
+}
+
+async function putMeta(key: string, value: unknown): Promise<void> {
+  await putRows("meta", [{ key, ...(await seal(current().key, value)) }]);
+}
+
+async function getMeta<T>(key: string): Promise<T | undefined> {
+  const s = current();
+  const row = await done(
+    s.db.transaction("meta").objectStore("meta").get(key) as IDBRequest<
+      (Sealed & { key: string }) | undefined
+    >,
+  );
+  if (!row) return undefined;
+  try {
+    return await open<T>(s.key, row);
+  } catch {
+    return undefined;
+  }
+}
+
+export const newId = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+/** Asks the browser not to clear this site's storage when space runs low. */
+export async function requestPersistence(): Promise<void> {
+  try {
+    await navigator.storage?.persist?.();
+  } catch {
+    // Not supported: fine.
+  }
+}
+
+// ---------- name ----------
+
+export const loadName = async () => (await getMeta<string | null>("name")) ?? null;
+export const saveName = (name: string | null) => putMeta("name", name);
+
+// ---------- messages ----------
+
+export async function loadMessages(): Promise<StoredMessage[]> {
+  return (await openRecords<StoredMessage>("messages")).sort((a, b) => a.createdAt - b.createdAt);
+}
+
+export async function addMessage(
+  m: Omit<StoredMessage, "id" | "createdAt">,
+): Promise<StoredMessage> {
+  const row: StoredMessage = { ...m, id: newId(), createdAt: Date.now() };
+  await putRows("messages", [await sealRecord(row)]);
+  return row;
+}
+
+/** Saves her first message once, even if called twice (e.g. React strict mode). */
+export async function ensureOpener(text: string): Promise<StoredMessage> {
+  const row: StoredMessage = { id: "opener", role: "assistant", content: text, createdAt: 0 };
+  await putRows("messages", [await sealRecord(row)]);
+  return row;
+}
+
+// ---------- photos ----------
+
+type PhotoRow = Row & { mime: string; captionSealed: Sealed };
+
+export async function addPhoto(blob: Blob, caption: string): Promise<StoredPhoto> {
+  const { key } = current();
+  const id = newId();
+  const createdAt = Date.now();
+  const sealedImage = await sealBytes(key, new Uint8Array(await blob.arrayBuffer()));
+  const row: PhotoRow = {
+    id,
+    createdAt,
+    ...sealedImage,
+    mime: blob.type || "image/jpeg",
+    captionSealed: await seal(key, caption),
+  };
+  await putRows("photos", [row]);
+  return { id, blob, caption, createdAt };
+}
+
+export async function loadPhotos(): Promise<Map<string, StoredPhoto>> {
+  const { key } = current();
+  const out = new Map<string, StoredPhoto>();
+  for (const r of await getRows<PhotoRow>("photos")) {
+    try {
+      const bytes = await openBytes(key, r);
+      out.set(r.id, {
+        id: r.id,
+        createdAt: r.createdAt,
+        blob: new Blob([bytes], { type: r.mime }),
+        caption: await open<string>(key, r.captionSealed),
+      });
+    } catch {
+      // skip unreadable photo
+    }
+  }
+  return out;
+}
+
+// ---------- memories ----------
+
+export async function loadMemories(): Promise<StoredMemory[]> {
+  return (await openRecords<StoredMemory>("memories")).sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function addMemories(items: Memory[]): Promise<void> {
+  const now = Date.now();
+  await putRows(
+    "memories",
+    await Promise.all(items.map((m, i) => sealRecord({ ...m, id: newId(), createdAt: now + i }))),
+  );
+}
+
+export async function forgetMemory(id: string): Promise<void> {
+  await done(current().db.transaction("memories", "readwrite").objectStore("memories").delete(id));
+}
+
+// ---------- summary ----------
+
+export const loadSummary = async () => (await getMeta<string>("summary")) ?? "";
+
+export async function saveSummary(text: string, summarizedIds: string[]): Promise<void> {
+  await putMeta("summary", text);
+  const ids = new Set(summarizedIds);
+  const updated = (await loadMessages())
+    .filter((m) => ids.has(m.id))
+    .map((m) => ({ ...m, summarized: true }));
+  await putRows("messages", await Promise.all(updated.map(sealRecord)));
+}
+
+// ---------- context for the next request ----------
+
+/** Messages always sent word for word. Older ones get folded into the summary. */
+export const RECENT_WINDOW = 30;
+const SUMMARIZE_AT = 20;
+
+export function toTurn(m: StoredMessage): Turn {
+  return { role: m.role, content: m.content };
+}
+
+/** Picks the recent history to send and any older messages due for summarizing. */
+export function buildContext(messages: StoredMessage[]): {
+  history: Turn[];
+  toSummarize: StoredMessage[];
+} {
+  const recent = messages.slice(-RECENT_WINDOW);
+  const older = messages.slice(0, -RECENT_WINDOW).filter((m) => !m.summarized);
+  return {
+    history: recent.map(toTurn),
+    toSummarize: older.length >= SUMMARIZE_AT ? older.slice(0, 60) : [],
+  };
+}
+
+// ---------- backup, restore, erase ----------
+
+type Backup = {
+  app: "elena";
+  version: 2;
+  name: string | null;
+  summary: string;
+  messages: StoredMessage[];
+  memories: StoredMemory[];
+  photos: { id: string; caption: string; createdAt: number; dataUrl: string }[];
+};
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+/** Exports the open vault as a readable (unencrypted) file. */
+export async function exportBackup(): Promise<Blob> {
+  const photos = [...(await loadPhotos()).values()];
+  const backup: Backup = {
+    app: "elena",
+    version: 2,
+    name: await loadName(),
+    summary: await loadSummary(),
+    messages: await loadMessages(),
+    memories: await loadMemories(),
+    photos: await Promise.all(
+      photos.map(async (p) => ({
+        id: p.id,
+        caption: p.caption,
+        createdAt: p.createdAt,
+        dataUrl: await blobToDataUrl(p.blob),
+      })),
+    ),
+  };
+  return new Blob([JSON.stringify(backup)], { type: "application/json" });
+}
+
+/** Replaces the open vault's contents with a backup file. */
+export async function importBackup(file: File): Promise<void> {
+  const data = JSON.parse(await file.text()) as Backup;
+  if (data.app !== "elena" || data.version !== 2)
+    throw new Error("That isn't an Elena backup file.");
+  await clearVault();
+  await saveName(data.name ?? null);
+  await putMeta("summary", data.summary ?? "");
+  await putRows("messages", await Promise.all(data.messages.map(sealRecord)));
+  await putRows("memories", await Promise.all(data.memories.map(sealRecord)));
+  const { key } = current();
+  for (const p of data.photos) {
+    const blob = await (await fetch(p.dataUrl)).blob();
+    const row: PhotoRow = {
+      id: p.id,
+      createdAt: p.createdAt,
+      ...(await sealBytes(key, new Uint8Array(await blob.arrayBuffer()))),
+      mime: blob.type || "image/jpeg",
+      captionSealed: await seal(key, p.caption),
+    };
+    await putRows("photos", [row]);
+  }
+  await putMeta("createdAt", Date.now());
+}
+
+async function clearVault(): Promise<void> {
+  const stores: StoreName[] = ["messages", "photos", "memories", "meta"];
+  const tx = current().db.transaction(stores, "readwrite");
+  for (const s of stores) tx.objectStore(s).clear();
+  await new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/** Permanently deletes the open vault and locks. */
+export async function eraseVault(): Promise<void> {
+  const { id } = current();
+  lockVault();
+  if (id === DEVICE_VAULT_ID) {
+    try {
+      localStorage.removeItem(DEVICE_KEY);
+    } catch {
+      // ignore
+    }
+  } else {
+    setKnownVaults(knownVaults().filter((v) => v !== id));
+  }
+  await new Promise<void>((resolve) => {
+    const req = indexedDB.deleteDatabase(DB_PREFIX + id);
+    req.onsuccess = req.onerror = req.onblocked = () => resolve();
+  });
+}

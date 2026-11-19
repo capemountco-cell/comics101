@@ -30,3 +30,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local secrets (OpenAI key etc.)
+.env
+.env.*
+!.env.example
