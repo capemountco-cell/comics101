@@ -5,7 +5,10 @@ import { LIMITS, type ChatEvent, type PhotoRequest, type Turn } from "@/lib/comp
 
 import { parsePersona, type Persona } from "@/lib/persona";
 
+import { COIN_PRICES } from "@/lib/coins";
+
 import { decodeReferences, deliverPhoto } from "./photos";
+import { coinsEnabled, refund, spend } from "./wallet";
 
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 6;
@@ -18,15 +21,20 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-function parse(
-  body: unknown,
-): { req: PhotoRequest; history: Turn[]; persona: Persona; references: Blob[] | null } | null {
+function parse(body: unknown): {
+  req: PhotoRequest;
+  history: Turn[];
+  persona: Persona;
+  references: Blob[] | null;
+  walletId: unknown;
+} | null {
   if (!body || typeof body !== "object") return null;
   const b = body as {
     request?: Record<string, unknown>;
     history?: unknown;
     persona?: unknown;
     references?: unknown;
+    walletId?: unknown;
   };
   const r = b.request;
   if (!r || typeof r !== "object") return null;
@@ -61,6 +69,7 @@ function parse(
     history,
     persona: parsePersona(b.persona),
     references: decodeReferences(b.references),
+    walletId: b.walletId,
   };
 }
 
@@ -92,9 +101,28 @@ export async function handlePhoto(request: Request): Promise<Response> {
       const write = (text: string) => {
         if (!closed) controller.enqueue(encoder.encode(text));
       };
-      const send = (e: ChatEvent) => write(`data: ${JSON.stringify(e)}\n\n`);
+      let delivered = false;
+      const send = (e: ChatEvent) => {
+        if (e.type === "photo") delivered = true;
+        write(`data: ${JSON.stringify(e)}\n\n`);
+      };
       const keepAlive = setInterval(() => write(": keep-alive\n\n"), 5000);
+      // Coins: paid up front, given back if no photo arrives.
+      let paid: string | null = null;
       try {
+        if (coinsEnabled()) {
+          try {
+            const c = await spend(parsed.walletId, COIN_PRICES.photo);
+            if (!c.ok) {
+              send({ type: "need_coins", cost: COIN_PRICES.photo, balance: c.balance });
+              send({ type: "done" });
+              return;
+            }
+            paid = parsed.walletId as string;
+          } catch (err) {
+            console.error(err); // the wallet being down shouldn't block the photo
+          }
+        }
         await deliverPhoto(
           parsed.req,
           send,
@@ -108,6 +136,7 @@ export async function handlePhoto(request: Request): Promise<Response> {
         console.error(err);
         send({ type: "error", message: "The photo didn't come through. Try again." });
       } finally {
+        if (paid && !delivered) await refund(paid, COIN_PRICES.photo);
         clearInterval(keepAlive);
         closed = true;
         controller.close();

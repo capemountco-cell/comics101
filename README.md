@@ -127,3 +127,20 @@ working, open `/api/image-check` and check the model list in your OpenAI dashboa
 
 This repo is connected to [Lovable](https://lovable.dev/projects/42c0da62-4f32-41f4-bbac-9c47718a3db8).
 It doesn't use Lovable Cloud or the Lovable AI gateway.
+
+## Coins (wallet and Stripe)
+
+People get 30 free coins and 20 free messages a day. A photo costs 5 coins, a new look 10,
+and each message after the free ones 1 (prices and packs: `src/lib/coins.ts`). Coins stay
+switched off, and everything is free, until all of this is set up:
+
+1. **Lovable Cloud** with the wallet tables and functions (`wallets`, `coin_purchases`,
+   `create_wallet`, `wallet_balance`, `spend_coins`, `refund_coins`, `use_message`,
+   `credit_purchase`), created through Lovable. The server reads `SUPABASE_URL` and
+   `SUPABASE_SERVICE_ROLE_KEY`.
+2. **Secrets** in Lovable: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
+3. **A Stripe webhook** to `https://<your site>/api/stripe-webhook` for the
+   `checkout.session.completed` event (its signing secret is `STRIPE_WEBHOOK_SECRET`).
+
+Coins are also added when the buyer returns from checkout, so a slow webhook doesn't delay
+them. Coins for a photo or new look are refunded if it fails.

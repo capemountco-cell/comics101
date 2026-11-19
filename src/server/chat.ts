@@ -20,8 +20,10 @@ import {
   type PhotoRequest,
   type Turn,
 } from "@/lib/companion";
+import { COIN_PRICES } from "@/lib/coins";
 
 import { chatJSON, streamChat, type ChatMessage } from "./openai";
+import { chargeMessage, coinsEnabled, needCoinsResponse, refund } from "./wallet";
 import { photoTeaser, varyRepeatedPhoto } from "./photos";
 
 const SEND_PHOTO_TOOL = {
@@ -91,6 +93,18 @@ export async function handleChat(request: Request): Promise<Response> {
   const req = parseChatRequest(raw);
   if (!req) return json(400, { error: "Message must be 1-4000 characters." });
 
+  // Coins: today's free messages first, then one coin a message.
+  let charged = 0;
+  if (coinsEnabled()) {
+    try {
+      const c = await chargeMessage(req.walletId);
+      if (!c.ok) return needCoinsResponse(COIN_PRICES.message, c.balance);
+      charged = c.charged;
+    } catch (err) {
+      console.error(err); // the wallet being down shouldn't stop the chat
+    }
+  }
+
   const system = buildSystemPrompt({
     userName: req.userName,
     memories: req.memories,
@@ -110,7 +124,11 @@ export async function handleChat(request: Request): Promise<Response> {
     upstream = await streamChat({ messages, tools: [SEND_PHOTO_TOOL] });
   } catch (err) {
     console.error(err);
-    if (isOutOfCredits(String(err))) return json(402, { error: OUT_OF_CREDITS });
+    if (charged && req.walletId) await refund(req.walletId, charged);
+    if (isOutOfCredits(String(err))) {
+      console.error("OPENAI ACCOUNT OUT OF CREDITS: add credits at platform.openai.com");
+      return json(503, { error: OUT_OF_CREDITS });
+    }
     return json(502, { error: "She can't reply right now. Check the OpenAI key and try again." });
   }
 
