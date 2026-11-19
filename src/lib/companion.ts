@@ -216,6 +216,7 @@ export const PHOTO_REFUSED_LINES = [
 export type ChatEvent =
   | { type: "text"; delta: string }
   | { type: "photo_pending" }
+  | { type: "photo_progress"; attempt: number; expectMs: number }
   | { type: "photo"; base64: string; mime: string; caption: string }
   | { type: "photo_failed"; text: string; reason?: string }
   | { type: "done" }

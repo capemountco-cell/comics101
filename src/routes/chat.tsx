@@ -3,6 +3,8 @@ import { ArrowRight, Brain, Camera, Download, Lock, Trash2, Upload } from "lucid
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { GlassSheet } from "@/components/GlassSheet";
+import { PhotoProgress } from "@/components/PhotoProgress";
+import { newProgress, nextAttempt, type ProgressState } from "@/lib/progress";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { character } from "@/lib/character";
 import { drainSSE, type ChatEvent, type ChatRequest } from "@/lib/companion";
@@ -62,6 +64,7 @@ function ChatPage() {
   const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(new Map());
   const [draft, setDraft] = useState("");
   const [photoPending, setPhotoPending] = useState(false);
+  const [progress, setProgress] = useState<ProgressState | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -181,16 +184,23 @@ function ChatPage() {
             setDraft(reply);
           } else if (e.type === "photo_pending") {
             await saveReply();
+            setProgress(newProgress());
             setPhotoPending(true);
+          } else if (e.type === "photo_progress") {
+            setProgress((p) => nextAttempt(p, e.attempt, e.expectMs));
           } else if (e.type === "photo") {
+            setProgress((p) => (p ? { ...p, done: true } : p));
+            await new Promise((r) => setTimeout(r, 400));
             const photo = await addPhoto(base64ToBlob(e.base64, e.mime), e.caption);
             setPhotoUrls((m) => new Map(m).set(photo.id, URL.createObjectURL(photo.blob)));
             push(await addMessage({ role: "assistant", content: e.caption, photoId: photo.id }));
             setPhotoPending(false);
+            setProgress(null);
           } else if (e.type === "photo_failed") {
             if (e.reason) console.warn(`Photo failed: ${e.reason}`);
             push(await addMessage({ role: "assistant", content: e.text }));
             setPhotoPending(false);
+            setProgress(null);
           } else if (e.type === "done") {
             await saveReply();
             setSending(false);
@@ -213,6 +223,7 @@ function ChatPage() {
     } finally {
       setDraft("");
       setPhotoPending(false);
+      setProgress(null);
       setSending(false);
     }
   }
@@ -370,11 +381,7 @@ function ChatPage() {
           {draft && (
             <Bubble msg={{ id: "draft", role: "assistant", content: draft, createdAt: 0 }} />
           )}
-          {photoPending && (
-            <div className="flex h-72 w-52 animate-pulse items-end rounded-[20px] rounded-bl-md border border-white/[0.08] bg-white/[0.08] p-3 text-xs text-white/60">
-              {character.name} is taking a photo…
-            </div>
-          )}
+          {photoPending && <PhotoProgress state={progress ?? newProgress()} />}
           {typing && (
             <div
               aria-label={`${character.name} is typing`}
