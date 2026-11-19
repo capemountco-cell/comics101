@@ -13,12 +13,20 @@ import {
   type ChatRequest,
   type Memory,
   recentPhotoCaptions,
+  repeatsRecentPhoto,
   type PhotoRequest,
   type Turn,
 } from "@/lib/companion";
 
 import { chatJSON, streamChat, type ChatMessage } from "./openai";
-import { failureLine, failureReason, loadReferences, makePhoto, photoTeaser } from "./photos";
+import {
+  failureLine,
+  failureReason,
+  loadReferences,
+  makePhoto,
+  photoTeaser,
+  varyRepeatedPhoto,
+} from "./photos";
 
 const SEND_PHOTO_TOOL = {
   type: "function",
@@ -229,12 +237,16 @@ async function sendPhoto(
   }
   if (!photoRequestAllowed(req)) return fail("Blocked: the request hinted at a minor.");
 
+  // If she picked an outfit she just wore, swap it for something clearly different first.
+  const recent = recentPhotoCaptions(history);
+  if (repeatsRecentPhoto(req.outfit, recent)) req = await varyRepeatedPhoto(req, recent);
+
   const { bytes, attempts, sentAs } = await makePhoto(
     req,
     await loadReferences(origin),
     "medium",
     (attempt, expectMs) => send({ type: "photo_progress", attempt, expectMs }),
-    recentPhotoCaptions(history),
+    recent,
   );
   if (!bytes) return fail(failureReason(attempts));
 

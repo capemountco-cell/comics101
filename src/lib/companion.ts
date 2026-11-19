@@ -199,6 +199,34 @@ export function pickLook(random: () => number = Math.random): PhotoLook {
   };
 }
 
+const STOP_WORDS = new Set(
+  "a an and the with of in on at my her to for over under into from by low deep neckline top selfie mirror photo taken friend".split(
+    " ",
+  ),
+);
+
+function words(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .replace(/[^a-z\s-]/g, " ")
+      .split(/\s+/)
+      .filter((w) => w.length > 2 && !STOP_WORDS.has(w)),
+  );
+}
+
+/** True when an outfit is close enough to one of her recent photos to look like a repeat. */
+export function repeatsRecentPhoto(outfit: string, recent: string[]): boolean {
+  const mine = words(outfit);
+  if (mine.size === 0) return false;
+  return recent.some((caption) => {
+    const theirs = words(caption);
+    let shared = 0;
+    for (const w of mine) if (theirs.has(w)) shared++;
+    return shared / mine.size >= 0.5;
+  });
+}
+
 /** What her recent photos showed, read from the "[photo: ...]" notes in the chat history. */
 export function recentPhotoCaptions(history: Turn[], max = 4): string[] {
   return history
@@ -218,7 +246,7 @@ export function buildImagePrompt(
   opts: { withReference?: boolean; soft?: boolean; avoid?: string[]; look?: PhotoLook } = {},
 ): string {
   const who = opts.withReference
-    ? `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos ONLY for her face, eyes, freckles, hair and gold earrings so she is clearly the same person; her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${character.appearance}.`
+    ? `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos for her face, eyes, freckles, hair, gold earrings and her figure, including her large, full bust, so she is clearly the same person; her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${character.appearance}.`
     : `A ${req.framing} of the same adult woman every time: ${character.appearance}.`;
   const look = opts.look ? `Camera: ${opts.look.angle}. Lighting: ${opts.look.light}.` : "";
   const avoid = opts.avoid?.length
@@ -227,7 +255,7 @@ export function buildImagePrompt(
 
   if (opts.soft) {
     return [
-      who.replace(", curvy figure with a full bust", ", curvy figure"),
+      who,
       `She is clearly an adult in her late twenties.`,
       `Setting: ${softenScene(req.scene)}.`,
       `Wearing: a flattering fitted V-neck top in a bright colour with jeans or a skirt.`,

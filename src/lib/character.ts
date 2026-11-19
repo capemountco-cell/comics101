@@ -11,7 +11,8 @@ export const character = {
     "27-year-old Scandinavian-looking woman, long honey-blonde hair with slightly darker roots, usually slicked " +
     "straight back into a low wavy ponytail or a messy bun, striking blue-grey eyes, light sun-kissed skin with " +
     "freckles across her nose and cheeks, rosy flushed cheeks, full natural lips, softly defined brows, " +
-    "curvy figure with a full bust, about 5'8\", minimal no-makeup look, " +
+    "curvy hourglass figure with a very full, large bust (always clearly busty), about 5'8\", " +
+    "minimal no-makeup look, " +
     "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant",
 
   // Her usual way of dressing. Applied to every photo unless the scene clearly needs covering up.
@@ -34,7 +35,8 @@ export const character = {
     "bodysuit, witch, devil horns, nurse, flight attendant, pin-up girl, burlesque dancer, fairy, " +
     "superhero-style bodysuit in her own design",
 
-  // Clear face shots sent with every photo request so her face stays the same (files in /public).
+  // Head-to-chest shots in three different outfits, sent with every photo request so her face
+  // and figure stay the same without copying any one outfit (files in /public).
   referencePhotos: ["/elena/ref/1.jpg", "/elena/ref/2.jpg", "/elena/ref/3.jpg"],
 
   // The 12 tiles on the landing page, left to right, row by row (files in /public).
