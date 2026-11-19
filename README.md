@@ -30,7 +30,8 @@ backstory and texting style. The age must stay 21 or older.
   - The pattern is run through PBKDF2 (310,000 rounds, with a random per-device salt). The result
     gives an AES-GCM encryption key and the id of that vault's database.
   - A pattern the device hasn't seen asks to be drawn twice, then creates a new vault. There is no
-    "wrong pattern" message, so nobody can tell how many vaults exist.
+    "wrong pattern" message: an unknown pattern simply offers to start a new vault. (Someone
+    inspecting the browser's storage could count the vaults, but not open them.)
   - The key is kept only in memory: reloading the page or tapping the lock icon locks the vault.
   - **A forgotten pattern can't be recovered.** Nothing on the device or server can open that vault.
 - **Device storage** (`src/lib/device.ts`): the age check is in `localStorage`. Each vault is its own
