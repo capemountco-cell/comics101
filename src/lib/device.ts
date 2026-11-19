@@ -555,19 +555,26 @@ async function clearVault(): Promise<void> {
 
 /** Permanently deletes the open vault and locks. */
 export async function eraseVault(): Promise<void> {
-  const { id } = current();
-  lockVault();
-  if (id === DEVICE_VAULT_ID) {
-    try {
-      localStorage.removeItem(DEVICE_KEY);
-    } catch {
-      // ignore
-    }
-  } else {
-    setKnownVaults(knownVaults().filter((v) => v !== id));
+  const { id, db } = current();
+  // Empty every store first: Safari can leave deleteDatabase waiting forever while any
+  // connection is open, so the delete below is only a clean-up, not what erases the chat.
+  const names = [...db.objectStoreNames];
+  if (names.length) {
+    const tx = db.transaction(names, "readwrite");
+    for (const n of names) tx.objectStore(n).clear();
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = tx.onabort = () => reject(tx.error ?? new Error("Couldn't delete this chat."));
+    });
   }
+  lockVault();
+  // The main chat is reopened under the same name right away, and Safari would queue that
+  // behind a pending delete: emptying it is enough.
+  if (id === DEVICE_VAULT_ID) return;
+  setKnownVaults(knownVaults().filter((v) => v !== id));
   await new Promise<void>((resolve) => {
     const req = indexedDB.deleteDatabase(DB_PREFIX + id);
     req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    setTimeout(resolve, 1500);
   });
 }
