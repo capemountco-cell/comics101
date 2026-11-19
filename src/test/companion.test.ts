@@ -198,3 +198,12 @@ describe("memories shown to the user", () => {
     expect(isAboutUser({ content: "The user likes her lace", about: "her" }, names)).toBe(false);
   });
 });
+
+describe("out of OpenAI credits", () => {
+  it("recognises OpenAI's no-credit errors", async () => {
+    const { isOutOfCredits } = await import("@/lib/companion");
+    expect(isOutOfCredits("You have no credits remaining. Add credits to continue")).toBe(true);
+    expect(isOutOfCredits('{"code":"insufficient_quota"}')).toBe(true);
+    expect(isOutOfCredits("Your request was rejected by the safety system")).toBe(false);
+  });
+});

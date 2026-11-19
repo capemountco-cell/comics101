@@ -5,6 +5,8 @@ import {
   buildImagePrompt,
   photoRequestAllowed,
   findProp,
+  isOutOfCredits,
+  OUT_OF_CREDITS,
   lighterLingerie,
   pickFaceless,
   pickLook,
@@ -427,7 +429,15 @@ export async function deliverPhoto(
     recentPhotoCaptions(history),
     persona,
   );
-  if (!bytes) return fail(failureReason(attempts));
+  if (!bytes) {
+    // Out of credits: tell the person what to fix rather than having her blame the camera.
+    if (attempts.length && attempts.every((a) => a.ok || isOutOfCredits(a.error ?? ""))) {
+      console.warn(`No photo sent: ${failureReason(attempts)}`);
+      send({ type: "photo_failed", text: "", reason: "out of credits", notice: OUT_OF_CREDITS });
+      return `${character.name} tried to send a photo but it didn't work.`;
+    }
+    return fail(failureReason(attempts));
+  }
 
   // The caption is saved with the photo so she remembers what she sent.
   const caption = `[photo: ${sentAs.framing}, ${sentAs.outfit}, ${sentAs.scene}]`;

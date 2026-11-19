@@ -4,6 +4,7 @@
 // starts over from the description. The browser stores
 // the result and sends it as the references for every later photo.
 import { character } from "@/lib/character";
+import { isOutOfCredits, OUT_OF_CREDITS } from "@/lib/companion";
 import {
   parsePersona,
   personaAge,
@@ -24,6 +25,8 @@ const SHOTS: [string, string] = [
 const WINDOW_MS = 10 * 60_000;
 const MAX_CALLS = 4;
 const calls = new Map<string, number[]>();
+
+class OutOfCredits extends Error {}
 
 type Start = "fresh" | "change" | "keep" | "blend" | "nudge" | "same";
 
@@ -79,6 +82,8 @@ async function onePortrait(
     const r = await requestImage(t);
     if (r.ok) return r.bytes;
     console.warn(`Portrait attempt failed (${r.status}): ${r.message}`);
+    // No credits: every other attempt would fail the same way.
+    if (isOutOfCredits(r.message)) throw new OutOfCredits();
   }
   return null;
 }
@@ -166,9 +171,9 @@ export async function handlePortrait(request: Request): Promise<Response> {
         );
       } catch (err) {
         console.error(err);
-        write(
-          `data: ${JSON.stringify({ type: "error", message: "Couldn't create her new look. Try again." })}\n\n`,
-        );
+        const message =
+          err instanceof OutOfCredits ? OUT_OF_CREDITS : "Couldn't create her new look. Try again.";
+        write(`data: ${JSON.stringify({ type: "error", message })}\n\n`);
       } finally {
         clearInterval(keepAlive);
         closed = true;

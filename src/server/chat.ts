@@ -5,6 +5,8 @@ import { character } from "@/lib/character";
 import {
   MEMORY_EXTRACTION_PROMPT,
   isAboutUser,
+  isOutOfCredits,
+  OUT_OF_CREDITS,
   MEMORY_KINDS,
   SUMMARY_PROMPT,
   buildSystemPrompt,
@@ -108,6 +110,7 @@ export async function handleChat(request: Request): Promise<Response> {
     upstream = await streamChat({ messages, tools: [SEND_PHOTO_TOOL] });
   } catch (err) {
     console.error(err);
+    if (isOutOfCredits(String(err))) return json(402, { error: OUT_OF_CREDITS });
     return json(502, { error: "She can't reply right now. Check the OpenAI key and try again." });
   }
 
@@ -183,7 +186,12 @@ export async function handleChat(request: Request): Promise<Response> {
         if (sum.status === "fulfilled" && sum.value) send({ type: "summary", text: sum.value });
       } catch (err) {
         console.error(err);
-        send({ type: "error", message: "She lost signal for a second. Try again." });
+        send({
+          type: "error",
+          message: isOutOfCredits(String(err))
+            ? OUT_OF_CREDITS
+            : "She lost signal for a second. Try again.",
+        });
       } finally {
         clearInterval(keepAlive);
         closed = true;

@@ -402,7 +402,8 @@ export type ChatEvent =
   | { type: "photo_pending"; request?: PhotoRequest }
   | { type: "photo_progress"; attempt: number; expectMs: number }
   | { type: "photo"; base64: string; mime: string; caption: string }
-  | { type: "photo_failed"; text: string; reason?: string }
+  // notice: a problem for the person to fix (e.g. no OpenAI credits), shown instead of her line.
+  | { type: "photo_failed"; text: string; reason?: string; notice?: string }
   | { type: "done" }
   | { type: "memories"; items: Memory[] }
   | { type: "summary"; text: string }
@@ -426,3 +427,13 @@ export function drainSSE(buffer: string): { events: string[]; rest: string } {
   }
   return { events, rest };
 }
+
+/** Shown when the OpenAI account has run out of credits, instead of a vague "try again". */
+export const OUT_OF_CREDITS =
+  "Your OpenAI account is out of credits. Add credits at platform.openai.com (Settings → Billing), then try again.";
+
+/** True when an OpenAI error means the account has no credits or quota left. */
+export const isOutOfCredits = (text: string) =>
+  /no credits remaining|insufficient_quota|exceeded your current quota|billing hard limit/i.test(
+    text,
+  );
