@@ -185,12 +185,18 @@ function Settings() {
   async function createLook() {
     setError(null);
     setPreview(null);
-    setCreating({ ...newProgress(), expectMs: 30000 });
+    // A new ethnicity makes the two portraits one after the other, so it takes longer.
+    const fresh = draft.ethnicity !== saved.persona.ethnicity;
+    setCreating({ ...newProgress(), expectMs: fresh ? 60000 : 30000 });
     try {
       const res = await fetch("/api/portrait", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ persona: draft, references: portraits }),
+        body: JSON.stringify({
+          persona: draft,
+          references: portraits,
+          basePersona: saved.persona,
+        }),
       });
       if (!res.ok || !res.body) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };

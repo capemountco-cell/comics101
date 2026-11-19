@@ -176,12 +176,26 @@ export function personaAppearance(p: Persona): string {
     `${pick("age", p.age).prompt} ${pick("ethnicity", p.ethnicity).prompt} woman`,
     `${pick("hairColor", p.hairColor).prompt}, ${pick("hairStyle", p.hairStyle).prompt}`,
     pick("eyes", p.eyes).prompt,
-    "natural skin with a few freckles, rosy cheeks, full natural lips, softly defined brows",
+    SKIN[p.ethnicity] ?? SKIN["nordic"],
+    "full natural lips, softly defined brows",
     `${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt} and ${pick("butt", p.butt).prompt}`,
     "minimal no-makeup look",
     "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant",
   ].join(", ");
 }
+
+/** Skin tone and features for each ethnicity, so the image model doesn't drift to a default. */
+const SKIN: Record<string, string> = {
+  nordic: "fair Nordic skin with a few freckles and rosy cheeks, Scandinavian facial features",
+  european: "light olive European skin, Southern European facial features",
+  latina: "warm golden-tan Latina skin, Latin American facial features",
+  black: "deep brown skin, Black African facial features",
+  "east-asian":
+    "light golden East Asian skin, East Asian facial features with monolid or soft double-lid eyes",
+  "south-asian": "warm brown South Asian skin, South Asian facial features",
+  "middle-eastern": "olive-tan Middle Eastern skin, Middle Eastern facial features",
+  mixed: "light-brown skin from a Black and white mixed heritage, mixed-race facial features",
+};
 
 /** The visible features that identify her when her face is hidden. */
 export function personaIdentifiers(p: Persona): string {
