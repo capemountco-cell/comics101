@@ -1,4 +1,6 @@
-# Elena: adult-themed AI companion chat (18+)
+# Omegle: adult-themed AI companion chat (18+)
+
+The companion is called Elena.
 
 A live chat with a fictional adult character who texts naturally, remembers you across
 conversations, and sends flirty photos of herself on request.

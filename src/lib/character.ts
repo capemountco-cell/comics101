@@ -1,6 +1,9 @@
 // Edit this file to change who she is. Everything else in the app reads from here.
 // Keep `age` 21 or older: the app refuses to run with an under-age character.
 
+/** The app's name (the companion herself is `character.name`). */
+export const APP_NAME = "Omegle";
+
 export const character = {
   name: "Elena",
   age: 27,

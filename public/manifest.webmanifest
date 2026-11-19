@@ -1,6 +1,6 @@
 {
-  "name": "Elena",
-  "short_name": "Elena",
+  "name": "Omegle",
+  "short_name": "Omegle",
   "description": "Adult-themed AI companion chat. 18+.",
   "start_url": "/",
   "display": "standalone",

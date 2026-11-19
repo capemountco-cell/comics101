@@ -3,7 +3,7 @@ import { KeyRound, UserRound } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { PatternLock } from "@/components/PatternLock";
-import { character } from "@/lib/character";
+import { APP_NAME, character } from "@/lib/character";
 import {
   ageConfirmed,
   openDeviceVault,
@@ -18,7 +18,7 @@ import { deriveVault } from "@/lib/vault";
 export const Route = createFileRoute("/unlock")({
   head: () => ({
     meta: [
-      { title: `Log in · ${character.name}` },
+      { title: `Log in · ${APP_NAME}` },
       { name: "description", content: "Draw your pattern to log in to your private chat." },
       { name: "robots", content: "noindex" },
     ],
