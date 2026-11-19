@@ -73,6 +73,27 @@ function ChatPage() {
   const [memOpen, setMemOpen] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const closeViewer = useCallback(() => setViewing(null), []);
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyMessage = useCallback(async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Older browsers or no permission: fall back to a hidden text field.
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      document.execCommand("copy");
+      field.remove();
+    }
+    setCopied(true);
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopied(false), 1400);
+  }, []);
   const [memories, setMemories] = useState<StoredMemory[]>([]);
   const [ready, setReady] = useState(false);
   const messagesRef = useRef<StoredMessage[]>([]);
@@ -392,6 +413,7 @@ function ChatPage() {
               msg={m}
               photoUrl={m.photoId ? photoUrls.get(m.photoId) : undefined}
               onOpenPhoto={setViewing}
+              onCopy={copyMessage}
             />
           ))}
           {draft && (
@@ -552,6 +574,17 @@ function ChatPage() {
         </button>
       </GlassSheet>
 
+      {copied && (
+        <div
+          role="status"
+          className="pointer-events-none fixed inset-x-0 top-[max(5rem,calc(env(safe-area-inset-top)+4rem))] z-50 flex justify-center"
+        >
+          <span className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black shadow-lg">
+            Copied
+          </span>
+        </div>
+      )}
+
       <PhotoViewer
         src={viewing}
         alt={`Photo from ${character.name}`}
@@ -566,10 +599,12 @@ function Bubble({
   msg,
   photoUrl,
   onOpenPhoto,
+  onCopy,
 }: {
   msg: StoredMessage;
   photoUrl?: string | undefined;
   onOpenPhoto?: (url: string) => void;
+  onCopy?: (text: string) => void;
 }) {
   if (msg.photoId) {
     if (!photoUrl) return null;
@@ -585,15 +620,21 @@ function Bubble({
     );
   }
   const mine = msg.role === "user";
+  const className = `max-w-[78%] whitespace-pre-wrap px-3.5 py-2.5 text-left text-[15px] leading-snug ${
+    mine
+      ? "self-end rounded-[20px] rounded-br-md bg-white text-black"
+      : "rounded-[20px] rounded-bl-md border border-white/[0.08] bg-white/[0.08] backdrop-blur-2xl"
+  }`;
+  if (!onCopy) return <div className={className}>{msg.content}</div>;
+  // One tap copies the message.
   return (
-    <div
-      className={`max-w-[78%] whitespace-pre-wrap px-3.5 py-2.5 text-[15px] leading-snug ${
-        mine
-          ? "self-end rounded-[20px] rounded-br-md bg-white text-black"
-          : "rounded-[20px] rounded-bl-md border border-white/[0.08] bg-white/[0.08] backdrop-blur-2xl"
-      }`}
+    <button
+      type="button"
+      title="Tap to copy"
+      onClick={() => onCopy(msg.content)}
+      className={`${className} transition active:scale-[0.98] active:opacity-80`}
     >
       {msg.content}
-    </div>
+    </button>
   );
 }
