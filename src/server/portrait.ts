@@ -4,6 +4,7 @@
 // starts over from the description. The browser stores
 // the result and sends it as the references for every later photo.
 import { character } from "@/lib/character";
+import { COIN_PRICES } from "@/lib/coins";
 import { isOutOfCredits, OUT_OF_CREDITS } from "@/lib/companion";
 import {
   parsePersona,
@@ -16,6 +17,7 @@ import {
 
 import { models, requestImage, type ImageRequest } from "./openai";
 import { decodeReferences, loadReferences, toBase64 } from "./photos";
+import { coinsEnabled, needCoinsResponse, refund, spend } from "./wallet";
 
 const SHOTS: [string, string] = [
   "a head-to-chest selfie at a sunny café terrace, wearing a fitted low-cut tank top, natural confident smile, looking straight at the camera",
@@ -135,6 +137,7 @@ export async function handlePortrait(request: Request): Promise<Response> {
     references?: unknown;
     basePersona?: unknown;
     closeness?: unknown;
+    walletId?: unknown;
   };
   try {
     raw = (await request.json()) as typeof raw;
@@ -149,6 +152,18 @@ export async function handlePortrait(request: Request): Promise<Response> {
   // Start from her current portraits if she has custom ones, else from the default photos.
   const references =
     decodeReferences(raw.references) ?? (await loadReferences(origin).catch(() => []));
+
+  // Coins: paid up front, given back if no portraits come back.
+  let paid: string | null = null;
+  if (coinsEnabled()) {
+    try {
+      const c = await spend(raw.walletId, COIN_PRICES.look);
+      if (!c.ok) return needCoinsResponse(COIN_PRICES.look, c.balance);
+      paid = raw.walletId as string;
+    } catch (err) {
+      console.error(err);
+    }
+  }
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -171,6 +186,7 @@ export async function handlePortrait(request: Request): Promise<Response> {
         );
       } catch (err) {
         console.error(err);
+        if (paid) await refund(paid, COIN_PRICES.look);
         const message =
           err instanceof OutOfCredits ? OUT_OF_CREDITS : "Couldn't create her new look. Try again.";
         write(`data: ${JSON.stringify({ type: "error", message })}\n\n`);

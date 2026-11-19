@@ -2,6 +2,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
   Brain,
+  Coins,
   Camera,
   Download,
   KeyRound,
@@ -17,12 +18,22 @@ import {
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { GlassSheet } from "@/components/GlassSheet";
+import { WalletSheet } from "@/components/WalletSheet";
 import { PhotoProgress } from "@/components/PhotoProgress";
 import { newProgress, nextAttempt, type ProgressState } from "@/lib/progress";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { APP_NAME, character } from "@/lib/character";
 import { drainSSE, isAboutUser, type ChatEvent, type ChatRequest } from "@/lib/companion";
 import { DEFAULT_PERSONA } from "@/lib/persona";
+import {
+  clearJustAdded,
+  handleNeedCoins,
+  openWalletSheet,
+  refreshWallet,
+  setBalance,
+  useWallet,
+  walletId,
+} from "@/lib/wallet-client";
 import {
   addMemories,
   addMessage,
@@ -111,6 +122,9 @@ function ChatPage() {
   // Logged in = a pattern chat is open. The main chat needs no login.
   const [loggedIn, setLoggedIn] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const wallet = useWallet();
+  // A photo waiting for coins: don't keep retrying it until coins are added.
+  const coinBlocked = useRef(false);
   const [loginTip, setLoginTip] = useState(false);
   const copyMessage = useCallback(
     async (text: string) => {
@@ -177,6 +191,14 @@ function ChatPage() {
     (async () => {
       // Reopen whatever chat was open in this tab (a pattern chat survives reloads until the tab
       // closes or it's locked); otherwise open the main chat.
+      // Back from Stripe Checkout: add the coins before anything (like a waiting photo) runs.
+      const paid = new URLSearchParams(window.location.search).get("paid");
+      if (paid) {
+        window.history.replaceState(null, "", "/chat");
+        await refreshWallet(paid);
+      } else {
+        void refreshWallet();
+      }
       await openCurrentChat();
       await loadAll();
       let justLoggedIn = false;
@@ -236,6 +258,15 @@ function ChatPage() {
       await clearPendingPhoto();
       setPhotoPending(false);
       setProgress(null);
+      void refreshWallet();
+      return true;
+    } else if (e.type === "need_coins") {
+      // Not enough coins: keep the photo waiting and open the wallet.
+      coinBlocked.current = true;
+      setBalance(e.balance);
+      openWalletSheet("photo", e.cost);
+      setPhotoPending(false);
+      setProgress(null);
       return true;
     } else if (e.type === "photo_failed") {
       if (e.reason) console.warn(`Photo failed: ${e.reason}`);
@@ -256,10 +287,14 @@ function ChatPage() {
    * the connection dropped). Retries a few times before offering a button.
    */
   const resumePhoto = useCallback(async () => {
+    // Claimed before any await, so two triggers at once can't both send (and pay for) it.
     if (resuming.current) return;
-    const pending = await loadPendingPhoto();
-    if (!pending) return;
     resuming.current = true;
+    const pending = await loadPendingPhoto().catch(() => null);
+    if (!pending) {
+      resuming.current = false;
+      return;
+    }
     setError(null);
     setRetryText(null);
     setPhotoPending(true);
@@ -275,6 +310,7 @@ function ChatPage() {
               history: pending.history,
               persona: customRef.current?.persona ?? DEFAULT_PERSONA,
               references: customRef.current?.portraits ?? [],
+              walletId: walletId(),
             }),
           });
           if (!res.ok || !res.body) throw new TypeError(`Photo request failed (${res.status})`);
@@ -305,12 +341,21 @@ function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Coins arrived (a purchase): thank them and send the photo that was waiting.
+  useEffect(() => {
+    if (!wallet.justAdded || !ready) return;
+    showToast(`${wallet.justAdded} coins added`, 2400);
+    clearJustAdded();
+    coinBlocked.current = false;
+    void resumePhoto();
+  }, [wallet.justAdded, ready, showToast, resumePhoto]);
+
   // Coming back to the app (or reopening it) finishes any photo that was still being made.
   useEffect(() => {
     if (!ready) return;
-    void resumePhoto();
+    if (!coinBlocked.current) void resumePhoto();
     const onVisible = () => {
-      if (document.visibilityState === "visible") void resumePhoto();
+      if (document.visibilityState === "visible" && !coinBlocked.current) void resumePhoto();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -356,12 +401,18 @@ function ChatPage() {
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         toSummarize: toSummarize.map(({ role, content }) => ({ role, content })),
         persona: custom?.persona ?? DEFAULT_PERSONA,
+        ...(walletId() ? { walletId: walletId()! } : {}),
       };
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
       });
+      if (await handleNeedCoins(res, "message")) {
+        setError("You're out of coins for today's messages.");
+        setRetryText(trimmed);
+        return;
+      }
       if (!res.ok || !res.body) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(body.error ?? `Request failed (${res.status})`);
@@ -413,6 +464,7 @@ function ChatPage() {
         }
       }
       await saveReply();
+      if (wallet.enabled) void refreshWallet();
       if (await loadPendingPhoto()) setTimeout(() => void resumePhoto(), 0);
     } catch (err) {
       await saveReply();
@@ -873,6 +925,19 @@ function ChatPage() {
           >
             <Brain className="size-5 text-white/75" strokeWidth={1.75} /> What {name} remembers
           </button>
+          {wallet.enabled && (
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                openWalletSheet("browse");
+              }}
+              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
+            >
+              <Coins className="size-5 text-[#e9c46a]" strokeWidth={1.75} /> Coins
+              <span className="ml-auto text-sm font-semibold text-white/60">{wallet.balance}</span>
+            </button>
+          )}
           <Link
             to="/settings"
             className="flex h-12 items-center gap-3 rounded-2xl px-3 font-semibold text-white no-underline hover:bg-white/[0.06]"
@@ -917,6 +982,8 @@ function ChatPage() {
           </span>
         </div>
       )}
+
+      <WalletSheet name={name} />
 
       <PhotoViewer
         src={viewing}

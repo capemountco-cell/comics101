@@ -44,6 +44,8 @@ export type ChatRequest = {
   toSummarize: Turn[];
   /** Her look and personality from the "Customize her" screen (validated). */
   persona: Persona;
+  /** The browser's coin wallet (charged once coins are switched on). */
+  walletId?: string;
 };
 
 export const LIMITS = {
@@ -97,6 +99,7 @@ export function parseChatRequest(body: unknown): ChatRequest | null {
     timeZone: str(b["timeZone"], 60) || null,
     toSummarize: turns(b["toSummarize"], LIMITS.toSummarize),
     persona: parsePersona(b["persona"]),
+    ...(typeof b["walletId"] === "string" ? { walletId: b["walletId"].slice(0, 40) } : {}),
   };
 }
 
@@ -404,6 +407,8 @@ export type ChatEvent =
   | { type: "photo"; base64: string; mime: string; caption: string }
   // notice: a problem for the person to fix (e.g. no OpenAI credits), shown instead of her line.
   | { type: "photo_failed"; text: string; reason?: string; notice?: string }
+  // Not enough coins for the photo: the browser opens the wallet and keeps the photo pending.
+  | { type: "need_coins"; cost: number; balance: number | null }
   | { type: "done" }
   | { type: "memories"; items: Memory[] }
   | { type: "summary"; text: string }
@@ -428,9 +433,10 @@ export function drainSSE(buffer: string): { events: string[]; rest: string } {
   return { events, rest };
 }
 
-/** Shown when the OpenAI account has run out of credits, instead of a vague "try again". */
-export const OUT_OF_CREDITS =
-  "Your OpenAI account is out of credits. Add credits at platform.openai.com (Settings → Billing), then try again.";
+/** Shown when the app's OpenAI account has run out of credits. */
+// It's the app's own OpenAI account, so people see a neutral message (buying coins wouldn't fix
+// it); the server log says what's wrong.
+export const OUT_OF_CREDITS = "She's unavailable right now. Try again in a little while.";
 
 /** True when an OpenAI error means the account has no credits or quota left. */
 export const isOutOfCredits = (text: string) =>

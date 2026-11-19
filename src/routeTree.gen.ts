@@ -14,9 +14,12 @@ import { Route as ChatRouteImport } from './routes/chat'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as UnlockRouteImport } from './routes/unlock'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as ApiCheckoutRouteImport } from './routes/api/checkout'
 import { Route as ApiImageCheckRouteImport } from './routes/api/image-check'
 import { Route as ApiPhotoRouteImport } from './routes/api/photo'
 import { Route as ApiPortraitRouteImport } from './routes/api/portrait'
+import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe-webhook'
+import { Route as ApiWalletRouteImport } from './routes/api/wallet'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -43,6 +46,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCheckoutRoute = ApiCheckoutRouteImport.update({
+  id: '/api/checkout',
+  path: '/api/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiImageCheckRoute = ApiImageCheckRouteImport.update({
   id: '/api/image-check',
   path: '/api/image-check',
@@ -58,6 +66,16 @@ const ApiPortraitRoute = ApiPortraitRouteImport.update({
   path: '/api/portrait',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
+  id: '/api/stripe-webhook',
+  path: '/api/stripe-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWalletRoute = ApiWalletRouteImport.update({
+  id: '/api/wallet',
+  path: '/api/wallet',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -65,9 +83,12 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/checkout': typeof ApiCheckoutRoute
   '/api/image-check': typeof ApiImageCheckRoute
   '/api/photo': typeof ApiPhotoRoute
   '/api/portrait': typeof ApiPortraitRoute
+  '/api/stripe-webhook': typeof ApiStripeWebhookRoute
+  '/api/wallet': typeof ApiWalletRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -75,9 +96,12 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/checkout': typeof ApiCheckoutRoute
   '/api/image-check': typeof ApiImageCheckRoute
   '/api/photo': typeof ApiPhotoRoute
   '/api/portrait': typeof ApiPortraitRoute
+  '/api/stripe-webhook': typeof ApiStripeWebhookRoute
+  '/api/wallet': typeof ApiWalletRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -86,9 +110,12 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/checkout': typeof ApiCheckoutRoute
   '/api/image-check': typeof ApiImageCheckRoute
   '/api/photo': typeof ApiPhotoRoute
   '/api/portrait': typeof ApiPortraitRoute
+  '/api/stripe-webhook': typeof ApiStripeWebhookRoute
+  '/api/wallet': typeof ApiWalletRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -98,9 +125,12 @@ export interface FileRouteTypes {
     | '/settings'
     | '/unlock'
     | '/api/chat'
+    | '/api/checkout'
     | '/api/image-check'
     | '/api/photo'
     | '/api/portrait'
+    | '/api/stripe-webhook'
+    | '/api/wallet'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -108,9 +138,12 @@ export interface FileRouteTypes {
     | '/settings'
     | '/unlock'
     | '/api/chat'
+    | '/api/checkout'
     | '/api/image-check'
     | '/api/photo'
     | '/api/portrait'
+    | '/api/stripe-webhook'
+    | '/api/wallet'
   id:
     | '__root__'
     | '/'
@@ -118,9 +151,12 @@ export interface FileRouteTypes {
     | '/settings'
     | '/unlock'
     | '/api/chat'
+    | '/api/checkout'
     | '/api/image-check'
     | '/api/photo'
     | '/api/portrait'
+    | '/api/stripe-webhook'
+    | '/api/wallet'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -129,9 +165,12 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   UnlockRoute: typeof UnlockRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiCheckoutRoute: typeof ApiCheckoutRoute
   ApiImageCheckRoute: typeof ApiImageCheckRoute
   ApiPhotoRoute: typeof ApiPhotoRoute
   ApiPortraitRoute: typeof ApiPortraitRoute
+  ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
+  ApiWalletRoute: typeof ApiWalletRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -171,6 +210,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/checkout': {
+      id: '/api/checkout'
+      path: '/api/checkout'
+      fullPath: '/api/checkout'
+      preLoaderRoute: typeof ApiCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/image-check': {
       id: '/api/image-check'
       path: '/api/image-check'
@@ -192,6 +238,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPortraitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/stripe-webhook': {
+      id: '/api/stripe-webhook'
+      path: '/api/stripe-webhook'
+      fullPath: '/api/stripe-webhook'
+      preLoaderRoute: typeof ApiStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wallet': {
+      id: '/api/wallet'
+      path: '/api/wallet'
+      fullPath: '/api/wallet'
+      preLoaderRoute: typeof ApiWalletRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -201,9 +261,12 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   UnlockRoute: UnlockRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiCheckoutRoute: ApiCheckoutRoute,
   ApiImageCheckRoute: ApiImageCheckRoute,
   ApiPhotoRoute: ApiPhotoRoute,
   ApiPortraitRoute: ApiPortraitRoute,
+  ApiStripeWebhookRoute: ApiStripeWebhookRoute,
+  ApiWalletRoute: ApiWalletRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

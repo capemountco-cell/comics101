@@ -207,3 +207,38 @@ describe("out of OpenAI credits", () => {
     expect(isOutOfCredits("Your request was rejected by the safety system")).toBe(false);
   });
 });
+
+describe("coins", () => {
+  it("checks Stripe webhook signatures", async () => {
+    const { verifyStripeSignature } = await import("@/server/stripe");
+    const secret = "whsec_test";
+    const body = '{"type":"checkout.session.completed"}';
+    const t = Math.floor(Date.now() / 1000);
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const sig = [
+      ...new Uint8Array(
+        await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${t}.${body}`)),
+      ),
+    ]
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    expect(await verifyStripeSignature(body, `t=${t},v1=${sig}`, secret)).toBe(true);
+    expect(await verifyStripeSignature(body + " ", `t=${t},v1=${sig}`, secret)).toBe(false);
+    expect(await verifyStripeSignature(body, `t=${t - 3600},v1=${sig}`, secret)).toBe(false);
+    expect(await verifyStripeSignature(body, null, secret)).toBe(false);
+  });
+
+  it("only accepts known packs and real wallet ids", async () => {
+    const { findPack, isWalletId } = await import("@/lib/coins");
+    expect(findPack("popular")?.coins).toBe(150);
+    expect(findPack("free")).toBeNull();
+    expect(isWalletId("8c7e2f2a-1b2c-4d5e-8f90-1234567890ab")).toBe(true);
+    expect(isWalletId("1 or 1=1")).toBe(false);
+  });
+});

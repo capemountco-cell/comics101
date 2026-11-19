@@ -14,6 +14,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { GlassSheet } from "@/components/GlassSheet";
+import { WalletSheet } from "@/components/WalletSheet";
 import { PhotoProgress } from "@/components/PhotoProgress";
 import { character } from "@/lib/character";
 import { drainSSE } from "@/lib/companion";
@@ -32,6 +33,7 @@ import {
   type PersonaKey,
 } from "@/lib/persona";
 import { newProgress, type ProgressState } from "@/lib/progress";
+import { handleNeedCoins, refreshWallet, useWallet, walletId } from "@/lib/wallet-client";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -147,6 +149,8 @@ function Settings() {
   // Her reference portraits as edited here (empty = the original photos).
   const [portraits, setPortraits] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
+  const wallet = useWallet();
+  useEffect(() => void refreshWallet(), []);
   const libraryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   // Which photo the next picked file replaces (null = add, or replace from the first when full).
@@ -297,8 +301,10 @@ function Settings() {
           references: portraits,
           basePersona: saved.persona,
           closeness,
+          walletId: walletId(),
         }),
       });
+      if (await handleNeedCoins(res, "look")) return;
       if (!res.ok || !res.body) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(body.error ?? "Couldn't create her new look. Try again.");
@@ -326,6 +332,7 @@ function Settings() {
       );
     } finally {
       setCreating(null);
+      if (wallet.enabled) void refreshWallet();
     }
   }
 
@@ -670,6 +677,11 @@ function Settings() {
               className="flex h-14 items-center justify-center gap-2 rounded-full bg-white text-base font-semibold text-black disabled:opacity-50"
             >
               <Sparkles className="size-5" /> Create her new look
+              {wallet.enabled && (
+                <span className="text-sm font-medium text-black/55">
+                  · {wallet.prices.look} coins
+                </span>
+              )}
             </button>
           ) : (
             <button
@@ -683,6 +695,8 @@ function Settings() {
           )}
         </div>
       </footer>
+
+      <WalletSheet name={draft.name || character.name} />
     </div>
   );
 }

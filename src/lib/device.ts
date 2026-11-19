@@ -141,6 +141,49 @@ async function writeBackupKey(value: string): Promise<void> {
   }
 }
 
+// ---------- coin wallet ----------
+// The wallet id is a random UUID the server issues; it is the only thing that ties coins to
+// this device, so it lives in localStorage with a backup in IndexedDB (like the device key).
+const WALLET_KEY = "omegle.wallet";
+
+export async function loadWalletId(): Promise<string | null> {
+  try {
+    const v = localStorage.getItem(WALLET_KEY);
+    if (v) return v;
+  } catch {
+    // fall through
+  }
+  try {
+    const db = await keysDb();
+    const row = await done(
+      db.transaction("keys").objectStore("keys").get(WALLET_KEY) as IDBRequest<
+        { name: string; value: string } | undefined
+      >,
+    );
+    db.close();
+    return row?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveWalletId(id: string): Promise<void> {
+  try {
+    localStorage.setItem(WALLET_KEY, id);
+  } catch {
+    // the IndexedDB copy still works
+  }
+  try {
+    const db = await keysDb();
+    await done(
+      db.transaction("keys", "readwrite").objectStore("keys").put({ name: WALLET_KEY, value: id }),
+    );
+    db.close();
+  } catch {
+    // ignore
+  }
+}
+
 /** Opens the main chat, which needs no pattern. */
 export async function openDeviceVault(): Promise<void> {
   let stored: string | null = null;
