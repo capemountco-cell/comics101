@@ -220,11 +220,11 @@ async function sendPhoto(
   }
   if (!photoRequestAllowed(req)) return fail("Blocked: the request hinted at a minor.");
 
-  const { bytes, attempts } = await makePhoto(req, await loadReferences(origin));
+  const { bytes, attempts, sentAs } = await makePhoto(req, await loadReferences(origin));
   if (!bytes) return fail(failureReason(attempts));
 
   // The caption is saved with the photo so she remembers what she sent.
-  const caption = `[photo: ${req.framing}, ${req.outfit}, ${req.scene}]`;
+  const caption = `[photo: ${sentAs.framing}, ${sentAs.outfit}, ${sentAs.scene}]`;
   send({ type: "photo", base64: toBase64(bytes), mime: "image/jpeg", caption });
   return `${character.name} sent a photo: ${caption}`;
 }

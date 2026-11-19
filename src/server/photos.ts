@@ -79,8 +79,11 @@ export async function makePhoto(
   req: PhotoRequest,
   references: Blob[],
   quality: ImageRequest["quality"] = "medium",
-): Promise<{ bytes: Uint8Array | null; attempts: Attempt[] }> {
+): Promise<{ bytes: Uint8Array | null; attempts: Attempt[]; sentAs: PhotoRequest }> {
   const main = models.image();
+  // What the photo actually shows, so her memory of it is accurate even after a retry.
+  let sentAs: PhotoRequest = req;
+  const softAs: PhotoRequest = { ...req, outfit: "a fitted V-neck top with jeans or a skirt" };
   const second = models.imageFallback() ?? main;
   const hasRefs = references.length > 0;
   const refs = hasRefs ? { references } : {};
@@ -103,6 +106,7 @@ export async function makePhoto(
       step: `${main} + reference photos, rewritten to pass the filter`,
       build: async () => {
         const rewritten = await rewriteForSafety(req);
+        if (rewritten) sentAs = rewritten;
         return rewritten
           ? {
               model: main,
@@ -115,20 +119,22 @@ export async function makePhoto(
     },
     {
       step: `${main} + reference photos, toned-down`,
-      build: async () => ({
-        model: main,
-        quality,
-        prompt: buildImagePrompt(req, { soft: true, withReference: hasRefs }),
-        ...refs,
-      }),
+      build: async () => {
+        sentAs = softAs;
+        return {
+          model: main,
+          quality,
+          prompt: buildImagePrompt(req, { soft: true, withReference: hasRefs }),
+          ...refs,
+        };
+      },
     },
     {
       step: `${second}, toned-down`,
-      build: async () => ({
-        model: second,
-        quality,
-        prompt: buildImagePrompt(req, { soft: true }),
-      }),
+      build: async () => {
+        sentAs = softAs;
+        return { model: second, quality, prompt: buildImagePrompt(req, { soft: true }) };
+      },
     },
   ];
 
@@ -149,7 +155,7 @@ export async function makePhoto(
     const ms = Date.now() - started;
     if (result.ok) {
       attempts.push({ step, ok: true, ms });
-      return { bytes: result.bytes, attempts };
+      return { bytes: result.bytes, attempts, sentAs };
     }
     attempts.push({
       step,
@@ -163,7 +169,7 @@ export async function makePhoto(
     // A bad key or missing access fails every step the same way: stop early.
     if (result.status === 401 || result.status === 429) break;
   }
-  return { bytes: null, attempts };
+  return { bytes: null, attempts, sentAs };
 }
 
 /** A short in-character teaser to send before a photo when she wrote nothing herself. */
