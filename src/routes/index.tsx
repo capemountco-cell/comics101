@@ -30,10 +30,10 @@ function Landing() {
 
   return (
     <main className="relative h-dvh overflow-hidden bg-black font-sans text-white">
-      <PhotoBackdrop />
+      <Collage />
       <div
         aria-hidden
-        className="absolute inset-x-0 bottom-0 h-[70%] bg-gradient-to-t from-black from-20% via-black/70 to-transparent"
+        className="absolute inset-x-0 bottom-0 h-[68%] bg-gradient-to-t from-black from-30% via-black/80 to-transparent"
       />
 
       <header className="absolute inset-x-5 top-6 flex items-center justify-between">
@@ -47,7 +47,9 @@ function Landing() {
 
       <div className="absolute inset-x-5 bottom-8 mx-auto flex max-w-xl flex-col gap-8 sm:inset-x-10">
         <section className="flex flex-col gap-3.5">
-          <span className="text-[11px] tracking-[0.25em] text-white/60">FICTIONAL · 18+</span>
+          <span className="text-[11px] font-semibold tracking-[0.25em] text-white/65">
+            FICTIONAL · ON-DEVICE · NO ACCOUNT
+          </span>
           <h1 className="text-[40px] font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
             Someone who actually
             <br />
@@ -75,6 +77,27 @@ function Landing() {
         </div>
       </div>
     </main>
+  );
+}
+
+/** Tilted grid of her 12 photos behind the landing page. */
+function Collage() {
+  return (
+    <div aria-hidden className="absolute inset-0 overflow-hidden bg-[#0a0a0a]">
+      <div className="absolute left-1/2 top-[-18%] grid w-[160%] max-w-[1100px] -translate-x-1/2 -rotate-[8deg] grid-cols-3 gap-3.5 sm:w-[120%] sm:grid-cols-4">
+        {character.collage.map((src, i) => (
+          <div key={src} className="aspect-[3/4] overflow-hidden rounded-[28px] bg-[#2a2420]">
+            <img
+              src={src}
+              alt=""
+              loading={i < 6 ? "eager" : "lazy"}
+              decoding="async"
+              className="size-full object-cover object-[50%_25%]"
+            />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

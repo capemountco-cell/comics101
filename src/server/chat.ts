@@ -17,7 +17,7 @@ import {
   type PhotoRequest,
 } from "@/lib/companion";
 
-import { chatJSON, generateImage, streamChat, type ChatMessage } from "./openai";
+import { chatJSON, generateImageWithReferences, streamChat, type ChatMessage } from "./openai";
 
 const SEND_PHOTO_TOOL = {
   type: "function",
@@ -161,7 +161,7 @@ export async function handleChat(request: Request): Promise<Response> {
         let photoNote = "";
         if (toolName === "send_photo") {
           send({ type: "photo_pending" });
-          photoNote = await sendPhoto(toolArgs, send);
+          photoNote = await sendPhoto(toolArgs, send, new URL(request.url).origin);
         }
 
         send({ type: "done" });
@@ -194,7 +194,29 @@ export async function handleChat(request: Request): Promise<Response> {
 }
 
 /** Generates a photo and streams it to the browser. Returns a line for memory. */
-async function sendPhoto(rawArgs: string, send: (e: ChatEvent) => void): Promise<string> {
+// Her reference photos, fetched once per server instance from the app's own public files.
+let referenceCache: Promise<Blob[]> | null = null;
+
+function loadReferences(origin: string): Promise<Blob[]> {
+  referenceCache ??= Promise.all(
+    character.referencePhotos.map(async (path) => {
+      const res = await fetch(new URL(path, origin));
+      if (!res.ok) throw new Error(`Reference photo ${path} returned ${res.status}`);
+      return res.blob();
+    }),
+  ).catch((err) => {
+    console.warn("Couldn't load reference photos; using the written description only.", err);
+    referenceCache = null;
+    return [];
+  });
+  return referenceCache;
+}
+
+async function sendPhoto(
+  rawArgs: string,
+  send: (e: ChatEvent) => void,
+  origin: string,
+): Promise<string> {
   const refuse = () => {
     send({ type: "photo_failed", text: pick(PHOTO_REFUSED_LINES) });
     return `${character.name} tried to send a photo but it didn't work.`;
@@ -208,7 +230,11 @@ async function sendPhoto(rawArgs: string, send: (e: ChatEvent) => void): Promise
   }
   if (!photoRequestAllowed(req)) return refuse();
 
-  const image = await generateImage(buildImagePrompt(req));
+  const references = await loadReferences(origin);
+  const image = await generateImageWithReferences(
+    buildImagePrompt(req, { withReference: references.length > 0 }),
+    references,
+  );
   if (!image.ok) {
     console.warn(image.message);
     return refuse();

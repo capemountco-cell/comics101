@@ -14,6 +14,15 @@ export const character = {
     "curvy figure with a full bust, about 5'8\", minimal no-makeup look, " +
     "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant",
 
+  // Clear face shots sent with every photo request so her face stays the same (files in /public).
+  referencePhotos: ["/elena/ref/1.jpg", "/elena/ref/2.jpg", "/elena/ref/3.jpg"],
+
+  // The 12 tiles on the landing page, left to right, row by row (files in /public).
+  collage: Array.from(
+    { length: 12 },
+    (_, i) => `/elena/collage/${String(i + 1).padStart(2, "0")}.jpg`,
+  ),
+
   // The style every photo is rendered in.
   photoStyle:
     "candid iPhone photo, warm natural daylight or cosy lamp light, slight grain, realistic skin texture " +

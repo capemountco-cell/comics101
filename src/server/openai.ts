@@ -80,6 +80,52 @@ export async function chatJSON<T>(system: string, user: string): Promise<T> {
   return JSON.parse(data.choices[0]?.message.content ?? "{}") as T;
 }
 
+/**
+ * Makes a new photo that keeps the face from the reference images (OpenAI image edits with
+ * high input fidelity). Falls back to a description-only image if the request fails for any
+ * reason other than a content refusal.
+ */
+export async function generateImageWithReferences(
+  prompt: string,
+  references: Blob[],
+): Promise<ImageResult> {
+  if (references.length === 0) return generateImage(prompt);
+  const form = new FormData();
+  form.append("model", models.image());
+  form.append("prompt", prompt);
+  form.append("size", "1024x1536");
+  form.append("quality", "medium");
+  form.append("input_fidelity", "high");
+  form.append("output_format", "jpeg");
+  form.append("output_compression", "85");
+  references.forEach((blob, i) => form.append("image[]", blob, `reference-${i + 1}.jpg`));
+
+  const res = await fetch(`${BASE}/images/edits`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${requireEnv("OPENAI_API_KEY")}` },
+    body: form,
+  });
+  const result = await readImageResponse(res);
+  if (result.ok || result.refused) return result;
+  console.warn(`${result.message}; falling back to description-only photo`);
+  return generateImage(prompt);
+}
+
+async function readImageResponse(res: Response): Promise<ImageResult> {
+  if (!res.ok) {
+    const text = await res.text();
+    const refused = res.status === 400 && /moderation|safety|content_policy|blocked/i.test(text);
+    return { ok: false, refused, message: `OpenAI image failed (${res.status}): ${text}` };
+  }
+  const data = (await res.json()) as { data: { b64_json?: string }[] };
+  const b64 = data.data[0]?.b64_json;
+  if (!b64) return { ok: false, refused: false, message: "OpenAI returned no image data" };
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return { ok: true, bytes };
+}
+
 export type ImageResult =
   { ok: true; bytes: Uint8Array } | { ok: false; refused: boolean; message: string };
 
@@ -97,16 +143,5 @@ export async function generateImage(prompt: string): Promise<ImageResult> {
       n: 1,
     }),
   });
-  if (!res.ok) {
-    const text = await res.text();
-    const refused = res.status === 400 && /moderation|safety|content_policy|blocked/i.test(text);
-    return { ok: false, refused, message: `OpenAI image failed (${res.status}): ${text}` };
-  }
-  const data = (await res.json()) as { data: { b64_json?: string }[] };
-  const b64 = data.data[0]?.b64_json;
-  if (!b64) return { ok: false, refused: false, message: "OpenAI returned no image data" };
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return { ok: true, bytes };
+  return readImageResponse(res);
 }

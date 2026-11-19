@@ -162,9 +162,14 @@ export function photoRequestAllowed(req: PhotoRequest): boolean {
   return true;
 }
 
-export function buildImagePrompt(req: PhotoRequest): string {
+export function buildImagePrompt(
+  req: PhotoRequest,
+  opts: { withReference?: boolean } = {},
+): string {
   return [
-    `A ${req.framing} of the same adult woman every time: ${character.appearance}.`,
+    opts.withReference
+      ? `A brand-new ${req.framing} of the woman in the reference photos. Keep her exact face, blue-grey eyes, freckles, hair and gold jewelry so she is clearly the same person. Do not copy the reference photos' backgrounds, outfits or poses. Her look: ${character.appearance}.`
+      : `A ${req.framing} of the same adult woman every time: ${character.appearance}.`,
     `She is clearly an adult in her late twenties.`,
     `Setting: ${req.scene}.`,
     `Wearing: ${req.outfit}.`,
