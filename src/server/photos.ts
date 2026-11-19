@@ -4,12 +4,15 @@ import {
   PHOTO_REFUSED_LINES,
   buildImagePrompt,
   photoRequestAllowed,
+  findProp,
   pickLook,
+  recentPhotoCaptions,
   type PhotoRequest,
   type Turn,
 } from "@/lib/companion";
 
 import { chatJSON, models, requestImage, type ImageRequest } from "./openai";
+import type { ChatEvent } from "@/lib/companion";
 
 export type Attempt = {
   step: string;
@@ -53,7 +56,7 @@ export async function rewriteForSafety(
 Keep: low necklines and cleavage, lace, fitted tops, short skirts, the costume or dress-up theme (as a tasteful costume dress or outfit), the mood, and the setting unless it is a bed, bath or shower (then pick a specific, different spot: kitchen counter, balcony, hallway mirror, window seat, café, rooftop bar).
 If the request is a costume or inspired by a character, keep that look's signature colours (for example an orange sweater and red skirt for a cartoon detective) so it is instantly recognisable. Otherwise make the outfit's main colour ${colour}, and don't default to black.
 ${avoid.length ? `It must look clearly different from her recent photos: ${avoid.join("; ")}.` : ""}
-Remove: lingerie-only outfits (swap for a lace camisole or low-cut top with a skirt), garter belts, anything sheer or see-through, suggestive poses on beds, any sexual act or anything that mimics one (replace with a flirty, confident pose), and named characters from films, shows or games (replace with an original costume inspired by their colours and vibe, without naming them).
+Remove: lingerie-only outfits (swap for a lace camisole or low-cut top with a skirt), garter belts, anything sheer or see-through, suggestive poses on beds, any sexual act or anything that mimics one (replace it with a flirty, confident pose, but keep any props from the request in the photo, used innocently and playfully, e.g. holding a banana with a teasing smile or taking a cheeky bite), and named characters from films, shows or games (replace with an original costume inspired by their colours and vibe, without naming them).
 Return JSON with the same keys: {"scene": "...", "outfit": "...", "pose": "...", "framing": "selfie" | "mirror selfie" | "photo taken by a friend", "mood": "..."}`,
       JSON.stringify(req),
     );
@@ -148,7 +151,11 @@ export async function makePhoto(
   // One camera angle and light per photo, shared by every attempt.
   const look = pickLook();
   const vary = { avoid, look };
-  const softAs: PhotoRequest = { ...req, outfit: "a fitted V-neck top with jeans or a skirt" };
+  const prop = findProp(`${req.outfit} ${req.pose} ${req.scene}`);
+  const softAs: PhotoRequest = {
+    ...req,
+    outfit: `a fitted V-neck top with jeans or a skirt${prop ? `, holding a ${prop}` : ""}`,
+  };
 
   const rounds: Step[][] = [
     [
@@ -337,4 +344,45 @@ It must be clearly different in wording from every message listed by the user. R
   const unused = PHOTO_REFUSED_LINES.filter((l) => !recent.includes(l));
   const pool = unused.length ? unused : PHOTO_REFUSED_LINES;
   return pool[Math.floor(Math.random() * pool.length)]!;
+}
+
+export function toBase64(bytes: Uint8Array): string {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+/**
+ * Makes the photo for an already-announced request and sends the result (or a fresh
+ * in-character line if no photo could be made). Shared by /api/chat and /api/photo.
+ */
+export async function deliverPhoto(
+  req: PhotoRequest | null,
+  send: (e: ChatEvent) => void,
+  origin: string,
+  history: Turn[],
+): Promise<string> {
+  const fail = async (reason: string) => {
+    console.warn(`No photo sent: ${reason}`);
+    send({ type: "photo_failed", text: await failureLine(history), reason });
+    return `${character.name} tried to send a photo but it didn't work.`;
+  };
+  if (!req) return fail("The photo request was malformed.");
+  if (!photoRequestAllowed(req)) return fail("Blocked: the request hinted at a minor.");
+
+  const { bytes, attempts, sentAs } = await makePhoto(
+    req,
+    await loadReferences(origin),
+    "medium",
+    (attempt, expectMs) => send({ type: "photo_progress", attempt, expectMs }),
+    recentPhotoCaptions(history),
+  );
+  if (!bytes) return fail(failureReason(attempts));
+
+  // The caption is saved with the photo so she remembers what she sent.
+  const caption = `[photo: ${sentAs.framing}, ${sentAs.outfit}, ${sentAs.scene}]`;
+  send({ type: "photo", base64: toBase64(bytes), mime: "image/jpeg", caption });
+  return `${character.name} sent a photo: ${caption}`;
 }

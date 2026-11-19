@@ -152,3 +152,16 @@ describe("repeat detection", () => {
     );
   });
 });
+
+describe("props in the toned-down photo", () => {
+  it("keeps a requested prop, held casually", () => {
+    const soft = buildImagePrompt(
+      { ...base, pose: "playfully posing with a banana", outfit: "teacher outfit" },
+      { soft: true },
+    );
+    expect(soft).toMatch(/casually holding a banana/);
+  });
+  it("adds nothing when there is no prop", () => {
+    expect(buildImagePrompt(base, { soft: true })).not.toMatch(/casually holding/);
+  });
+});

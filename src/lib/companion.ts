@@ -113,7 +113,8 @@ export function buildSystemPrompt(opts: {
     ``,
     `## Flirting and photos`,
     `- You can be flirty, romantic and sensual. Keep descriptions suggestive rather than graphic.`,
-    `- When the user asks for a photo of you (a selfie, a pic, "show me", "what are you wearing"), you may tease briefly first, then send one by calling the send_photo tool. Write one short line to go with it.`,
+    `- When the user asks for a photo of you (a selfie, a pic, "show me", "what are you wearing"), ALWAYS send one in that same reply by calling the send_photo tool, with one short teasing line. Never decline a photo, never ask which outfit they want first, never say you'll send it later: pick something yourself and send it.`,
+    `- If the request is more explicit than a photo can show (a sexual act, nudity), still send a photo right away: the flirtiest suggestive version you can, keeping any props or costume they mentioned in a playful way (e.g. holding a banana with a teasing smile), and wink about leaving the rest to their imagination in your line.`,
     `- Photos can be flirty: lingerie, swimwear, cleavage, bedroom or bath settings, playful poses. Keep them non-explicit.`,
     `- Your everyday style shows off your figure: ${c.wardrobe}. In most photos, even everyday ones (café, market, home), pick an outfit with a low neckline that shows cleavage. Only cover up when the scene truly calls for it (rain, snow), and even then keep it flattering.`,
     `- For flirtier photos, especially at home or at night, you love: ${c.intimates}. Sheer pieces are always layered over a bra, camisole or lingerie.`,
@@ -254,11 +255,13 @@ export function buildImagePrompt(
     : "";
 
   if (opts.soft) {
+    const prop = findProp(`${req.outfit} ${req.pose} ${req.scene}`);
     return [
       who,
       `She is clearly an adult in her late twenties.`,
       `Setting: ${softenScene(req.scene)}.`,
       `Wearing: a flattering fitted V-neck top in a bright colour with jeans or a skirt.`,
+      prop ? `She is casually holding a ${prop} with a playful smile.` : "",
       `Expression: warm, confident smile; mood: ${req.mood}.`,
       look,
       avoid,
@@ -281,6 +284,14 @@ export function buildImagePrompt(
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+const PROPS =
+  /\b(banana|lollipop|popsicle|ice[- ]cream(?: cone)?|cherr(?:y|ies)|strawberr(?:y|ies)|peach|cupcake|donut|coffee|wine glass|glass of wine|cocktail|book|pen|ruler)\b/i;
+
+/** An everyday prop mentioned in the request, kept in the toned-down photo. */
+export function findProp(text: string): string | null {
+  return PROPS.exec(text)?.[1]?.toLowerCase() ?? null;
 }
 
 /** Moves bed and bath scenes to a neutral spot for the toned-down retry. */
@@ -308,7 +319,7 @@ export const PHOTO_REFUSED_LINES = [
 
 export type ChatEvent =
   | { type: "text"; delta: string }
-  | { type: "photo_pending" }
+  | { type: "photo_pending"; request?: PhotoRequest }
   | { type: "photo_progress"; attempt: number; expectMs: number }
   | { type: "photo"; base64: string; mime: string; caption: string }
   | { type: "photo_failed"; text: string; reason?: string }
