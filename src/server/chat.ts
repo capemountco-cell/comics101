@@ -12,6 +12,7 @@ import {
   type ChatEvent,
   type ChatRequest,
   type Memory,
+  recentPhotoCaptions,
   type PhotoRequest,
   type Turn,
 } from "@/lib/companion";
@@ -37,7 +38,7 @@ const SEND_PHOTO_TOOL = {
         outfit: {
           type: "string",
           description:
-            "What you're wearing, specific: fabric, cut and colour. Usually a low-cut or tight top that shows cleavage; lace, stockings, garter belts, sheer layers and skirts for flirtier shots; a playful adult costume when dressing up.",
+            "What you're wearing, specific: fabric, cut and colour, and different from your recent photos. Usually a low-cut or tight top that shows cleavage; lace, stockings, garter belts, sheer layers and skirts for flirtier shots; a playful adult costume when dressing up.",
         },
         pose: { type: "string", description: "Pose and facial expression" },
         framing: { type: "string", enum: ["selfie", "mirror selfie", "photo taken by a friend"] },
@@ -225,6 +226,7 @@ async function sendPhoto(
     await loadReferences(origin),
     "medium",
     (attempt, expectMs) => send({ type: "photo_progress", attempt, expectMs }),
+    recentPhotoCaptions(history),
   );
   if (!bytes) return fail(failureReason(attempts));
 

@@ -5,6 +5,7 @@ import {
   buildSystemPrompt,
   drainSSE,
   photoRequestAllowed,
+  recentPhotoCaptions,
   type PhotoRequest,
 } from "@/lib/companion";
 
@@ -94,12 +95,35 @@ describe("toned-down photo retry", () => {
   it("drops the lingerie and bed scene but keeps her look", () => {
     const soft = buildImagePrompt(spicy, { soft: true });
     expect(soft).not.toMatch(/garter|bralette|stockings|revealing|lying on the bed/);
-    expect(soft).toMatch(/living room/);
+    expect(soft).not.toMatch(/bedroom/);
     expect(soft).toMatch(/honey-blonde/);
   });
   it("keeps everyday scenes as they are", () => {
     expect(buildImagePrompt({ ...spicy, scene: "a café terrace" }, { soft: true })).toMatch(
       /café terrace/,
     );
+  });
+});
+
+describe("photo variety", () => {
+  it("reads her recent photos from the chat history", () => {
+    const history = [
+      { role: "assistant" as const, content: "[photo: selfie, black lace camisole, living room]" },
+      { role: "user" as const, content: "cute" },
+      { role: "assistant" as const, content: "[photo: mirror selfie, red slip dress, hallway]" },
+      { role: "assistant" as const, content: "not a photo" },
+    ];
+    expect(recentPhotoCaptions(history)).toEqual([
+      "selfie, black lace camisole, living room",
+      "mirror selfie, red slip dress, hallway",
+    ]);
+  });
+  it("tells the image model to avoid repeating them", () => {
+    const prompt = buildImagePrompt(base, { avoid: ["selfie, black lace camisole, living room"] });
+    expect(prompt).toMatch(/clearly different from her recent photos/);
+    expect(prompt).toMatch(/black lace camisole/);
+  });
+  it("uses the references only for her face", () => {
+    expect(buildImagePrompt(base, { withReference: true })).toMatch(/ONLY for her face/);
   });
 });

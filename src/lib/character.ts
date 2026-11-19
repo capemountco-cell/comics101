@@ -19,7 +19,9 @@ export const character = {
     "low-cut, fitted tops that show cleavage: deep V-necks, tight fitted tops and bodysuits, lace tank tops " +
     "with a deep scoop neckline, soft knit cardigans worn open over a thin low-cut camisole, striped " +
     "button-down shirts left unbuttoned low, sheer blouses layered over a lace bra or camisole; " +
-    "paired with short or flowing skirts, relaxed jeans or black trousers. She is rarely fully covered up",
+    "paired with short or flowing skirts, relaxed jeans or tailored trousers. She wears a wide range of " +
+    "colours and prints (crimson, emerald, cobalt, blush pink, cream, white, chocolate, baby blue, " +
+    "leopard, polka dot), not mostly black or grey. She is rarely fully covered up",
 
   // What she likes wearing for flirtier photos, especially at home or in the evening.
   intimates:
