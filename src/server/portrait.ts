@@ -1,9 +1,16 @@
 // POST /api/portrait: creates two head-to-chest reference portraits for her customized look.
 // Starts from her current reference photos (so small changes keep her face); a new ethnicity
-// starts from a fresh portrait instead, since editing keeps the old face. The browser stores
+// reimagines her as that ethnicity while keeping her face shape, smile and vibe. The browser stores
 // the result and sends it as the references for every later photo.
 import { character } from "@/lib/character";
-import { parsePersona, personaAge, personaAppearance, type Persona } from "@/lib/persona";
+import {
+  parsePersona,
+  personaAge,
+  personaAppearance,
+  personaLabel,
+  personaSkin,
+  type Persona,
+} from "@/lib/persona";
 
 import { models, requestImage, type ImageRequest } from "./openai";
 import { decodeReferences, loadReferences, toBase64 } from "./photos";
@@ -17,7 +24,7 @@ const WINDOW_MS = 10 * 60_000;
 const MAX_CALLS = 4;
 const calls = new Map<string, number[]>();
 
-type Start = "fresh" | "change" | "same";
+type Start = "fresh" | "change" | "blend" | "same";
 
 function portraitPrompt(p: Persona, shot: string, start: Start): string {
   const look = personaAppearance(p);
@@ -26,6 +33,8 @@ function portraitPrompt(p: Persona, shot: string, start: Start): string {
     fresh: `A photo of an adult woman: ${look}.`,
     // Her current photos with small changes (hair, eyes, body).
     change: `A new photo of the woman in the reference photos, changed wherever needed so she matches this description exactly (skin tone, age, hair, eyes and body follow the description, not the references): ${look}.`,
+    // A new ethnicity: clearly the new ethnicity, but still recognisably shaped by her photos.
+    blend: `A new photo of a woman who closely resembles the woman in the reference photos, reimagined as ${personaLabel("ethnicity", p.ethnicity)}. Keep her face shape, bone structure, smile, expression, eyebrow shape and overall vibe from the references so she is recognisably similar, but change her skin tone and facial features so she is naturally and convincingly ${personaLabel("ethnicity", p.ethnicity)}: ${personaSkin(p)}. Her hair, eyes and body follow this description, not the references: ${look}.`,
     // The second portrait of a new look: the same woman as the first.
     same: `A new photo of the same woman as in the reference photo: same face, same features, same skin tone, same hair. She looks like this: ${look}.`,
   }[start];
@@ -43,23 +52,19 @@ async function onePortrait(
   references: Blob[],
   start: Start,
 ): Promise<Uint8Array | null> {
+  const second = models.imageFallback();
   const tries: ImageRequest[] = [];
   if (references.length && start !== "fresh") {
-    tries.push({
-      model: models.image(),
-      quality: "medium",
-      references,
-      prompt: portraitPrompt(p, shot, start),
-    });
+    const prompt = portraitPrompt(p, shot, start);
+    tries.push({ model: models.image(), quality: "medium", references, prompt });
+    if (second) tries.push({ model: second, quality: "medium", references, prompt });
   }
-  tries.push({
-    model: models.image(),
-    quality: "medium",
-    prompt: portraitPrompt(p, shot, "fresh"),
-  });
-  const second = models.imageFallback();
-  if (second)
-    tries.push({ model: second, quality: "medium", prompt: portraitPrompt(p, shot, "fresh") });
+  // A copy of the first portrait must be the same woman: no fresh stranger as a fallback.
+  if (start !== "same") {
+    const prompt = portraitPrompt(p, shot, "fresh");
+    tries.push({ model: models.image(), quality: "medium", prompt });
+    if (second) tries.push({ model: second, quality: "medium", prompt });
+  }
   for (const t of tries) {
     const r = await requestImage(t);
     if (r.ok) return r.bytes;
@@ -69,9 +74,9 @@ async function onePortrait(
 }
 
 /**
- * Two portraits of her look. A new ethnicity can't be edited out of her old face, so then the
- * first portrait starts fresh from the description and the second copies the first; otherwise
- * both start from her current photos.
+ * Two portraits of her look. For a new ethnicity the first portrait reimagines her photos as
+ * that ethnicity (plain edits barely change the face) and the second copies the first, so both
+ * show the same woman. Otherwise both start from her current photos.
  */
 async function makePortraits(
   persona: Persona,
@@ -82,7 +87,7 @@ async function makePortraits(
     const both = await Promise.all(SHOTS.map((s) => onePortrait(persona, s, references, "change")));
     return both.filter((b): b is Uint8Array => b !== null);
   }
-  const first = await onePortrait(persona, SHOTS[0], [], "fresh");
+  const first = await onePortrait(persona, SHOTS[0], references, "blend");
   if (!first) return [];
   const ref = new Blob([first as BlobPart], { type: "image/png" });
   const second = await onePortrait(persona, SHOTS[1], [ref], "same");
@@ -111,7 +116,7 @@ export async function handlePortrait(request: Request): Promise<Response> {
     return Response.json({ error: "Invalid JSON" }, { status: 400 });
   }
   const persona = parsePersona(raw.persona);
-  // The look her current photos show; a different ethnicity means starting from a new face.
+  // The look her current photos show; a different ethnicity reimagines her rather than editing.
   const fresh = parsePersona(raw.basePersona).ethnicity !== persona.ethnicity;
   const origin = new URL(request.url).origin;
   // Start from her current portraits if she has custom ones, else from the default photos.

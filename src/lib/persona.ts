@@ -202,6 +202,7 @@ export function personaIdentifiers(p: Persona): string {
   return `${pick("hairColor", p.hairColor).prompt} (${pick("hairStyle", p.hairStyle).label.toLowerCase()}), chunky gold teardrop hoop earrings, gold fish necklace, ${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt}`;
 }
 
+export const personaSkin = (p: Persona) => SKIN[p.ethnicity] ?? SKIN["nordic"];
 export const personaPersonality = (p: Persona) => pick("personality", p.personality).prompt;
 export const personaRelationship = (p: Persona) => pick("relationship", p.relationship).prompt;
 export const personaLabel = (key: PersonaKey, id: string) => pick(key, id).label;
