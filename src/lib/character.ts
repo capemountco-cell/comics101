@@ -11,9 +11,9 @@ export const character = {
 
   // Used for every photo so she looks like the same person each time. Be specific.
   appearance:
-    "27-year-old Scandinavian-looking woman, long honey-blonde hair with slightly darker roots, usually slicked " +
-    "straight back into a low wavy ponytail or a messy bun, striking blue-grey eyes, light sun-kissed skin with " +
-    "freckles across her nose and cheeks, rosy flushed cheeks, full natural lips, softly defined brows, " +
+    "27-year-old Southern European (Portuguese) woman, long, loose, wavy brunette hair with sun-kissed honey " +
+    "balayage highlights, warm hazel eyes, sun-kissed olive skin with light freckles across her nose and " +
+    "cheeks, rosy cheeks, full natural lips, softly defined brows, no tattoos, " +
     "curvy hourglass figure with a very full, large bust (always clearly busty), about 5'8\", " +
     "minimal no-makeup look, " +
     "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant",
@@ -38,9 +38,9 @@ export const character = {
     "bodysuit, witch, devil horns, nurse, flight attendant, pin-up girl, burlesque dancer, fairy, " +
     "superhero-style bodysuit in her own design",
 
-  // Head-to-chest shots in three different outfits, sent with every photo request so her face
+  // Head-to-chest shots in two different outfits, sent with every photo request so her face
   // and figure stay the same without copying any one outfit (files in /public).
-  referencePhotos: ["/elena/ref/1.jpg", "/elena/ref/2.jpg", "/elena/ref/3.jpg"],
+  referencePhotos: ["/elena/ref/1.jpg", "/elena/ref/2.jpg"],
 
   // The 12 tiles on the landing page, left to right, row by row (files in /public).
   collage: Array.from(

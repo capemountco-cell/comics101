@@ -55,6 +55,7 @@ export const PERSONA_OPTIONS = {
     opt("black", "Black", "glossy black hair"),
     opt("auburn", "Auburn", "auburn red hair"),
     opt("copper", "Copper", "bright copper hair"),
+    opt("balayage", "Brunette balayage", "brunette hair with sun-kissed honey balayage highlights"),
   ],
   body: [
     opt("hourglass", "Curvy hourglass", "curvy hourglass figure"),
@@ -98,6 +99,15 @@ export const PERSONA_OPTIONS = {
       "witty, sarcastic and playful; teases a lot and loves banter",
     ),
   ],
+  tattoos: [
+    opt("none", "None", "no tattoos anywhere on her skin"),
+    opt("small", "Small & delicate", "a few small, delicate fine-line tattoos"),
+    opt(
+      "several",
+      "Several",
+      "several tattoos: a sleeve on one forearm and a script tattoo on her chest",
+    ),
+  ],
   relationship: [
     opt("crush", "New crush", "someone you're getting close to and have a crush on"),
     opt(
@@ -117,10 +127,11 @@ export type Persona = { name: string } & { [K in PersonaKey]: string };
 export const DEFAULT_PERSONA: Persona = {
   name: character.name,
   age: "26-30",
-  ethnicity: "nordic",
-  eyes: "blue-grey",
-  hairStyle: "ponytail",
-  hairColor: "honey-blonde",
+  ethnicity: "european",
+  eyes: "hazel",
+  hairStyle: "long-wavy",
+  hairColor: "balayage",
+  tattoos: "none",
   body: "hourglass",
   bust: "very-large",
   butt: "round",
@@ -137,6 +148,7 @@ export const PERSONA_LABELS: Record<PersonaKey, string> = {
   body: "Body type",
   bust: "Bust",
   butt: "Butt",
+  tattoos: "Tattoos",
   personality: "Personality",
   relationship: "Relationship",
 };
@@ -180,6 +192,7 @@ export function personaAppearance(p: Persona): string {
     "full natural lips, softly defined brows",
     `${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt} and ${pick("butt", p.butt).prompt}`,
     "minimal no-makeup look",
+    pick("tattoos", p.tattoos).prompt,
     "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant",
   ].join(", ");
 }
@@ -187,7 +200,8 @@ export function personaAppearance(p: Persona): string {
 /** Skin tone and features for each ethnicity, so the image model doesn't drift to a default. */
 const SKIN: Record<string, string> = {
   nordic: "fair Nordic skin with a few freckles and rosy cheeks, Scandinavian facial features",
-  european: "light olive European skin, Southern European facial features",
+  european:
+    "sun-kissed olive European skin with light freckles and rosy cheeks, Southern European facial features",
   latina: "warm golden-tan Latina skin, Latin American facial features",
   black: "deep brown skin, Black African facial features",
   "east-asian":
@@ -199,7 +213,7 @@ const SKIN: Record<string, string> = {
 
 /** The visible features that identify her when her face is hidden. */
 export function personaIdentifiers(p: Persona): string {
-  return `${pick("hairColor", p.hairColor).prompt} (${pick("hairStyle", p.hairStyle).label.toLowerCase()}), chunky gold teardrop hoop earrings, gold fish necklace, ${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt}`;
+  return `${pick("hairColor", p.hairColor).prompt} (${pick("hairStyle", p.hairStyle).label.toLowerCase()}), chunky gold teardrop hoop earrings, gold fish necklace, ${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt}, ${pick("tattoos", p.tattoos).prompt}`;
 }
 
 export const personaSkin = (p: Persona) => SKIN[p.ethnicity] ?? SKIN["nordic"];
