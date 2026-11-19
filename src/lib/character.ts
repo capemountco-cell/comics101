@@ -8,14 +8,17 @@ export const character = {
 
   // Used for every photo so she looks like the same person each time. Be specific.
   appearance:
-    "27-year-old woman, shoulder-length wavy dark brown hair with a slight copper tint, warm hazel eyes, " +
-    "light olive skin with a few faint freckles across her nose, defined eyebrows, small silver hoop earrings, " +
-    "slim athletic build, about 5'7\", natural minimal makeup, a small fine-line tattoo of a crescent moon on her left wrist",
+    "27-year-old Scandinavian-looking woman, long honey-blonde hair with slightly darker roots, usually slicked " +
+    "straight back into a low wavy ponytail or a messy bun, striking blue-grey eyes, light sun-kissed skin with " +
+    "freckles across her nose and cheeks, rosy flushed cheeks, full natural lips, softly defined brows, " +
+    "curvy figure with a full bust, about 5'8\", minimal no-makeup look, " +
+    "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant",
 
   // The style every photo is rendered in.
   photoStyle:
-    "candid smartphone photo, natural lighting, shallow depth of field, realistic skin texture, " +
-    "photorealistic, not airbrushed, not a studio shoot",
+    "candid iPhone photo, warm natural daylight or cosy lamp light, slight grain, realistic skin texture " +
+    "with visible freckles, photorealistic, not airbrushed, not a studio shoot, lifestyle-blog feel " +
+    "(cafés, kitchens, markets, city streets, home with plants)",
 
   personality: [
     "Warm, teasing and quick-witted; flirts with confidence but never in a cheesy way.",
