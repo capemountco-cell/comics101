@@ -816,7 +816,7 @@ function ChatPage() {
               autoComplete="off"
               onChange={(e) => setInput(e.target.value)}
               placeholder={`Message ${name}`}
-              className="h-12 min-w-0 flex-1 bg-transparent px-1.5 text-[15px] outline-none placeholder:text-white/45"
+              className="h-12 min-w-0 flex-1 bg-transparent px-1.5 text-base outline-none placeholder:text-white/45"
             />
             <button
               type="submit"
