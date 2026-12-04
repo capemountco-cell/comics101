@@ -130,6 +130,13 @@ No customer photos are used, only her own reference portraits. `/api/personal` c
 front, and refunds everything if the photo fails, or the voice part if only the voice fails. Coins
 are bought with the existing Stripe packs. Voice notes are kept on the device with the photos.
 
+## Her contact photo
+
+Any photo she has sent can be her contact photo: tap her picture on the call screen (the camera
+badge) and pick one, or open a photo and tap **Contact photo**. It shows on calls and in the chat
+header, and is kept on the device (encrypted with the rest of the chat). "Use her default picture"
+goes back to her custom portrait or latest photo.
+
 ## Live voice calls
 
 The green phone button opens a call with her: the customer picks one of three voices (Velvet,
