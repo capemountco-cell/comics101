@@ -182,7 +182,7 @@ function Settings() {
 
   useEffect(() => {
     if (!ageConfirmed()) {
-      navigate({ to: "/" });
+      navigate({ to: "/welcome" });
       return;
     }
     (async () => {
@@ -339,13 +339,13 @@ function Settings() {
   async function save(portraits: string[]) {
     setAdded(new Set());
     await saveCustomization({ persona: draft, portraits });
-    navigate({ to: "/chat" });
+    navigate({ to: "/" });
   }
 
   async function resetToDefault() {
     if (!window.confirm(`Reset her to the original ${character.name}?`)) return;
     await clearCustomization();
-    navigate({ to: "/chat" });
+    navigate({ to: "/" });
   }
 
   const chip = (on: boolean) =>
@@ -359,7 +359,7 @@ function Settings() {
     <div className="min-h-dvh bg-black font-sans text-white">
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/[0.06] bg-black/80 px-3 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-2xl">
         <Link
-          to="/chat"
+          to="/"
           aria-label="Back to chat"
           className="grid size-11 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-white"
         >

@@ -46,7 +46,7 @@ function Unlock() {
   const [name, setName] = useState("");
 
   useEffect(() => {
-    if (!ageConfirmed()) navigate({ to: "/" });
+    if (!ageConfirmed()) navigate({ to: "/welcome" });
   }, [navigate]);
 
   async function onPattern(pattern: number[]) {
@@ -76,7 +76,7 @@ function Unlock() {
     if (vaultExists(vault.id)) {
       await unlockVault(vault, { create: false });
       markJustLoggedIn();
-      navigate({ to: "/chat" });
+      navigate({ to: "/" });
       return;
     }
     setBusy(false);
@@ -88,7 +88,7 @@ function Unlock() {
     e?.preventDefault();
     await saveName(name.trim() || null);
     markJustLoggedIn();
-    navigate({ to: "/chat" });
+    navigate({ to: "/" });
   }
 
   const copy = {
@@ -187,7 +187,7 @@ function Unlock() {
                 type="button"
                 onClick={async () => {
                   await openDeviceVault();
-                  navigate({ to: "/chat" });
+                  navigate({ to: "/" });
                 }}
                 className="h-12 rounded-full border border-white/10 bg-white/[0.06] px-6 text-sm font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-white/10"
               >
