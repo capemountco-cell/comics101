@@ -3,6 +3,14 @@
 import { Captions, Mic, MicOff, Pause, Phone, PhoneOff, Play, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+export type CallContextInput = {
+  herName: string;
+  userName: string;
+  memories: string[];
+  summary: string;
+  recent: string[];
+};
+
 export type CallVoice = { id: string; name: string; desc: string; preview: string | null };
 
 export const CALL_VOICES: CallVoice[] = [
@@ -22,8 +30,11 @@ type Props = {
   name: string;
   avatarUrl?: string | null | undefined;
   walletId: string | null;
-  /** What she knows, passed to the call so she sounds like the girl from the texts. */
-  context: () => Promise<Record<string, string>>;
+  /**
+   * What she knows from the texts: `context` goes to the server (her greeting is written from it),
+   * `variables` (her look and personality) go straight to the call.
+   */
+  context: () => Promise<{ context: CallContextInput; variables: Record<string, string> }>;
   /** Called once a call ends, with its length in seconds. */
   onEnded?: (seconds: number, voice: CallVoice) => void;
 };
@@ -157,24 +168,31 @@ export function CallScreen({ open, onClose, name, avatarUrl, walletId, context, 
       return;
     }
     try {
+      const known = await context();
       const res = await fetch("/api/call", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "session", walletId, voice }),
+        body: JSON.stringify({ action: "session", walletId, voice, context: known.context }),
       });
       const body = (await res.json().catch(() => ({}))) as {
         signedUrl?: string;
         voiceId?: string;
+        firstMessage?: string;
+        variables?: Record<string, string>;
         error?: string;
       };
       if (!res.ok || !body.signedUrl) throw new Error(body.error ?? "She can't pick up right now.");
-      const vars = await context();
+      const vars = { ...known.variables, ...body.variables };
       const { Conversation } = await import("@elevenlabs/client");
       const conv = await Conversation.startSession({
         signedUrl: body.signedUrl,
         connectionType: "websocket",
         dynamicVariables: vars,
-        ...(body.voiceId ? { overrides: { tts: { voiceId: body.voiceId } } } : {}),
+        overrides: {
+          ...(body.voiceId ? { tts: { voiceId: body.voiceId } } : {}),
+          // Her opening line, written for him: his name and something she remembers.
+          ...(body.firstMessage ? { agent: { firstMessage: body.firstMessage } } : {}),
+        },
         onConnect: () => {
           if (ending.current) return;
           startedAt.current = Date.now();

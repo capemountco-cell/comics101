@@ -145,6 +145,10 @@ the chat.
 - `/api/call` forwards to it using `WALLET_DB_URL`. The browser connects with `@elevenlabs/client`
   and passes only her look, the customer's name, memories and summary as dynamic variables, plus
   the chosen voice.
+- Personal from the first word: the browser sends his name, up to 20 memories about him, the
+  running summary and the last 12 texts. `/api/call` has gpt-4.1-mini write her opening line (his
+  name, found in memories if it isn't set, plus one thing she remembers; flirty, never explicit)
+  and passes it as the call's first message; the agent's prompt gets the same context.
 - Setup: add the ElevenLabs key as the Edge Function secret `ELEVENLABS_API_KEY` in the kazaa
   project (Supabase → Edge Functions → Secrets). `POST …/functions/v1/omegle-voice?status=1`
   reports which secret it found (its name only).
