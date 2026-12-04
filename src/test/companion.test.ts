@@ -4,6 +4,7 @@ import {
   buildImagePrompt,
   buildSystemPrompt,
   compositionRisk,
+  createUndasher,
   drainSSE,
   photoRequestAllowed,
   lighterLingerie,
@@ -11,6 +12,7 @@ import {
   recentPhotoCaptions,
   repeatsRecentPhoto,
   type PhotoRequest,
+  undash,
 } from "@/lib/companion";
 
 const now = new Date(2026, 10, 19); // 19 Nov 2026
@@ -278,5 +280,26 @@ describe("composition risk", () => {
     expect(compositionRisk({ ...cafe, pose: "standing with her back to the mirror" }).level).toBe(
       "likeness",
     );
+  });
+});
+
+describe("no dashes in her texts", () => {
+  it("turns em dashes, en dashes and -- into commas", () => {
+    expect(undash("look scandalous for you—even without trying")).toBe(
+      "look scandalous for you, even without trying",
+    );
+    expect(undash("wait -- what")).toBe("wait, what");
+    expect(undash("oh – hi")).toBe("oh, hi");
+    expect(undash("you're bad—!")).toBe("you're bad!");
+  });
+  it("keeps hyphenated words and number ranges", () => {
+    expect(undash("a self-care day, 3–4 hours")).toBe("a self-care day, 3–4 hours");
+  });
+  it("catches a dash split across streamed deltas", () => {
+    const u = createUndasher();
+    const out = ["for you", " -", "- even", " with", "out a self", "-care day—"]
+      .map(u.push)
+      .join("");
+    expect(out + u.flush()).toBe("for you, even without a self-care day,");
   });
 });
