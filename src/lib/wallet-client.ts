@@ -19,6 +19,7 @@ export type WalletState = {
     message: number;
     personalQuick: number;
     personalFull: number;
+    callPerMinute: number;
   };
   freeMessagesPerDay: number;
   /** The wallet sheet is open, and why. */
@@ -33,7 +34,7 @@ let state: WalletState = {
   walletId: null,
   balance: 0,
   packs: [],
-  prices: { photo: 0, look: 0, message: 0, personalQuick: 0, personalFull: 0 },
+  prices: { photo: 0, look: 0, message: 0, personalQuick: 0, personalFull: 0, callPerMinute: 0 },
   freeMessagesPerDay: 0,
   open: null,
   justAdded: 0,

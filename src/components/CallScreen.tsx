@@ -1,7 +1,9 @@
 // Live voice call with her (ElevenLabs Agents): pick one of three voices, call, talk.
-// Free while in preview; per-minute coins come later.
-import { Captions, Mic, MicOff, Pause, Phone, PhoneOff, Play, X } from "lucide-react";
+// Paid in coins per started minute (free while in preview: the meter shows what it would cost).
+import { Captions, Coins, Mic, MicOff, Pause, Phone, PhoneOff, Play, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+
+import { CALLS_FREE, COIN_PRICES, callCost } from "@/lib/coins";
 
 export type CallContextInput = {
   herName: string;
@@ -37,9 +39,24 @@ type Props = {
   context: () => Promise<{ context: CallContextInput; variables: Record<string, string> }>;
   /** Called once a call ends, with its length in seconds. */
   onEnded?: (seconds: number, voice: CallVoice) => void;
+  /** Coins a minute, and the wallet balance for the meter. */
+  perMinute?: number | undefined;
+  balance?: number | null | undefined;
 };
 
-export function CallScreen({ open, onClose, name, avatarUrl, walletId, context, onEnded }: Props) {
+export function CallScreen({
+  open,
+  onClose,
+  name,
+  avatarUrl,
+  walletId,
+  context,
+  onEnded,
+  perMinute: perMinuteProp,
+  balance: balanceProp,
+}: Props) {
+  const perMinute = perMinuteProp ?? COIN_PRICES.callPerMinute;
+  const balance = balanceProp ?? null;
   const [voices, setVoices] = useState<CallVoice[]>(CALL_VOICES);
   const [voice, setVoice] = useState<string>(() => {
     try {
@@ -224,6 +241,7 @@ export function CallScreen({ open, onClose, name, avatarUrl, walletId, context, 
 
   if (!open) return null;
   const chosen = voices.find((v) => v.id === voice) ?? voices[0]!;
+  const used = stage === "live" ? callCost(Math.max(secs, 1), perMinute) : 0;
   const time = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
 
   const avatar = (size: string, text: string) =>
@@ -321,14 +339,28 @@ export function CallScreen({ open, onClose, name, avatarUrl, walletId, context, 
               <Phone className="size-5" fill="currentColor" strokeWidth={0} />
               Call {name}
             </button>
-            <p className="text-center text-xs text-white/60">Free while in preview · 18+</p>
+            <p className="text-center text-xs text-white/60">
+              {perMinute} coins a minute
+              {CALLS_FREE ? " · free while in preview" : ""} · 18+
+            </p>
           </div>
         </div>
       ) : (
         <div className="mx-auto flex h-full w-full max-w-md flex-col items-center px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(3.5rem,calc(env(safe-area-inset-top)+2.5rem))]">
-          <p className="text-[17px] font-medium text-white/70" aria-live="polite">
-            {stage === "connecting" ? "Calling…" : time}
-          </p>
+          {stage === "connecting" ? (
+            <p className="text-[17px] font-medium text-white/70">Calling…</p>
+          ) : (
+            <div className="flex items-center gap-2.5" aria-live="off">
+              <span className="text-[17px] font-medium tabular-nums text-white/70">{time}</span>
+              <span
+                className="flex h-7 items-center gap-1.5 rounded-full border border-[#e9c46a]/30 bg-[#e9c46a]/10 px-2.5 text-[13px] font-semibold tabular-nums text-[#e9c46a]"
+                aria-label={`${used} coins${CALLS_FREE ? ", free during preview" : ""}`}
+              >
+                <Coins className="size-3.5" strokeWidth={2.25} />
+                {used} coins
+              </span>
+            </div>
+          )}
           <h2 className="mt-1 text-5xl font-bold tracking-tight">{name}</h2>
           <p className="mt-1.5 text-[13px] text-white/60">{chosen.name} voice</p>
 
@@ -410,7 +442,14 @@ export function CallScreen({ open, onClose, name, avatarUrl, walletId, context, 
             </button>
             <div />
           </div>
-          <p className="mt-5 text-xs text-white/55">Free during preview</p>
+          <p className="mt-5 text-center text-xs text-white/55">
+            {perMinute} coins a minute
+            {CALLS_FREE
+              ? " · free during preview"
+              : balance !== null
+                ? ` · ${Math.max(0, balance - used)} left`
+                : ""}
+          </p>
         </div>
       )}
     </div>

@@ -29,6 +29,7 @@ import { CallScreen } from "@/components/CallScreen";
 import { newProgress, nextAttempt, type ProgressState } from "@/lib/progress";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { APP_NAME, character } from "@/lib/character";
+import { CALLS_FREE, callCost } from "@/lib/coins";
 import { drainSSE, isAboutUser, type ChatEvent, type ChatRequest } from "@/lib/companion";
 import { DEFAULT_PERSONA, personaAge, personaAppearance, personaPersonality } from "@/lib/persona";
 import {
@@ -419,7 +420,7 @@ function ChatPage() {
     push(
       await addMessage({
         role: "assistant",
-        content: `📞 Voice call · ${m}:${s} (${voiceName} voice)`,
+        content: `📞 Voice call · ${m}:${s} · ${callCost(seconds, wallet.prices.callPerMinute || undefined)} coins${CALLS_FREE ? " (free in preview)" : ""} (${voiceName} voice)`,
       }),
     );
   }
@@ -1183,6 +1184,8 @@ function ChatPage() {
         walletId={wallet.walletId}
         context={callContext}
         onEnded={(seconds, voice) => void saveCall(seconds, voice.name)}
+        perMinute={wallet.prices.callPerMinute || undefined}
+        balance={wallet.enabled ? wallet.balance : null}
       />
 
       <PersonalSheet
