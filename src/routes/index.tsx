@@ -758,7 +758,7 @@ function ChatPage() {
                 <Lock className="size-2.5 text-black" strokeWidth={3.5} />
               </span>
             ) : (
-              <span className="absolute -bottom-px -right-px size-[13px] rounded-full border-[2.5px] border-black bg-[#34c759]" />
+              <span className="absolute bottom-px right-px size-2 rounded-full bg-[#2fa36b] ring-2 ring-black" />
             )}
           </span>
           <span className="flex min-w-0 flex-col leading-tight [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">
