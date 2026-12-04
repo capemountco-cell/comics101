@@ -137,8 +137,22 @@ export function CallScreen({
       body: JSON.stringify({ action: "voices" }),
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((b: { voices?: CallVoice[] } | null) => {
-        if (!cancelled && b?.voices?.length) setVoices(b.voices);
+      .then((b: { voices?: CallVoice[]; defaultId?: string | null } | null) => {
+        if (cancelled || !b?.voices?.length) return;
+        const list = b.voices;
+        setVoices(list);
+        // A voice picked before that's gone (or none picked): start on the default one.
+        setVoice((cur) => {
+          let saved: string | null = null;
+          try {
+            saved = localStorage.getItem(VOICE_KEY);
+          } catch {
+            // ignore
+          }
+          if (saved && list.some((v) => v.id === saved)) return saved;
+          if (list.some((v) => v.id === cur) && saved) return cur;
+          return b.defaultId && list.some((v) => v.id === b.defaultId) ? b.defaultId : list[0]!.id;
+        });
       })
       .catch(() => {});
     return () => {

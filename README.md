@@ -160,7 +160,8 @@ the chat.
   with a fixed flirty, non-explicit prompt, and hands out short-lived signed URLs (a wallet id is
   checked when coins are on; calls are rate-limited per caller IP).
 - Her voices come from the ElevenLabs account: all of its own voices (up to 12) ("My Voices": made,
-  cloned or added from the Voice Library), newest first, or exactly the ones listed in `PINNED`
+  cloned or added from the Voice Library), newest first, or exactly the ones listed in `PINNED`;
+  new callers start on `DEFAULT_VOICE` (Hope, "Your conversational bestie")
   in the function (voice ids or names). With none of its own, three premade voices are used.
   Each voice has its own agent (`omegle-elena-v3-<voice id>`, created on its first call) and her
   opening line is the `{{first_message}}` dynamic variable: calls use no overrides, which
