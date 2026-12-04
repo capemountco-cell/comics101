@@ -17,6 +17,7 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiCheckoutRouteImport } from './routes/api/checkout'
 import { Route as ApiImageCheckRouteImport } from './routes/api/image-check'
+import { Route as ApiPersonalRouteImport } from './routes/api/personal'
 import { Route as ApiPhotoRouteImport } from './routes/api/photo'
 import { Route as ApiPortraitRouteImport } from './routes/api/portrait'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe-webhook'
@@ -62,6 +63,11 @@ const ApiImageCheckRoute = ApiImageCheckRouteImport.update({
   path: '/api/image-check',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPersonalRoute = ApiPersonalRouteImport.update({
+  id: '/api/personal',
+  path: '/api/personal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPhotoRoute = ApiPhotoRouteImport.update({
   id: '/api/photo',
   path: '/api/photo',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/image-check': typeof ApiImageCheckRoute
+  '/api/personal': typeof ApiPersonalRoute
   '/api/photo': typeof ApiPhotoRoute
   '/api/portrait': typeof ApiPortraitRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/image-check': typeof ApiImageCheckRoute
+  '/api/personal': typeof ApiPersonalRoute
   '/api/photo': typeof ApiPhotoRoute
   '/api/portrait': typeof ApiPortraitRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/image-check': typeof ApiImageCheckRoute
+  '/api/personal': typeof ApiPersonalRoute
   '/api/photo': typeof ApiPhotoRoute
   '/api/portrait': typeof ApiPortraitRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
@@ -137,6 +146,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/checkout'
     | '/api/image-check'
+    | '/api/personal'
     | '/api/photo'
     | '/api/portrait'
     | '/api/stripe-webhook'
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/checkout'
     | '/api/image-check'
+    | '/api/personal'
     | '/api/photo'
     | '/api/portrait'
     | '/api/stripe-webhook'
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/checkout'
     | '/api/image-check'
+    | '/api/personal'
     | '/api/photo'
     | '/api/portrait'
     | '/api/stripe-webhook'
@@ -180,6 +192,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRoute
   ApiCheckoutRoute: typeof ApiCheckoutRoute
   ApiImageCheckRoute: typeof ApiImageCheckRoute
+  ApiPersonalRoute: typeof ApiPersonalRoute
   ApiPhotoRoute: typeof ApiPhotoRoute
   ApiPortraitRoute: typeof ApiPortraitRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
@@ -244,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiImageCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/personal': {
+      id: '/api/personal'
+      path: '/api/personal'
+      fullPath: '/api/personal'
+      preLoaderRoute: typeof ApiPersonalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/photo': {
       id: '/api/photo'
       path: '/api/photo'
@@ -284,6 +304,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRoute,
   ApiCheckoutRoute: ApiCheckoutRoute,
   ApiImageCheckRoute: ApiImageCheckRoute,
+  ApiPersonalRoute: ApiPersonalRoute,
   ApiPhotoRoute: ApiPhotoRoute,
   ApiPortraitRoute: ApiPortraitRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,

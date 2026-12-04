@@ -9,6 +9,9 @@ import {
   Lock,
   LogOut,
   MoreHorizontal,
+  PenLine,
+  Pause,
+  Play,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -20,6 +23,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { GlassSheet } from "@/components/GlassSheet";
 import { WalletSheet } from "@/components/WalletSheet";
 import { PhotoProgress } from "@/components/PhotoProgress";
+import { PersonalSheet, type PersonalOrderInput } from "@/components/PersonalSheet";
 import { newProgress, nextAttempt, type ProgressState } from "@/lib/progress";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { APP_NAME, character } from "@/lib/character";
@@ -111,6 +115,8 @@ function ChatPage() {
   const name = custom?.persona.name ?? character.name;
   const [memOpen, setMemOpen] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
+  const [personalOpen, setPersonalOpen] = useState(false);
+  const [ordering, setOrdering] = useState(false);
   const closeViewer = useCallback(() => setViewing(null), []);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -282,6 +288,99 @@ function ChatPage() {
       return true;
     }
     return false;
+  }
+
+  /** A personal order: her photo holding a note with their name, plus a voice note (full tier). */
+  async function orderPersonal(order: PersonalOrderInput) {
+    if (ordering) return;
+    setOrdering(true);
+    setError(null);
+    setPersonalOpen(false);
+    push(
+      await addMessage({
+        role: "user",
+        content: `✍️ Personal ${order.tier === "full" ? "photo + voice note" : "photo"} for ${order.name} · ${order.sceneLabel}${order.message ? ` · "${order.message}"` : ""}`,
+      }),
+    );
+    setPhotoPending(true);
+    setProgress(newProgress());
+    let gotPhoto = false;
+    try {
+      const res = await fetch("/api/personal", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          tier: order.tier,
+          name: order.name,
+          sceneId: order.sceneId,
+          customScene: order.customScene,
+          message: order.message,
+          persona: customRef.current?.persona ?? DEFAULT_PERSONA,
+          references: customRef.current?.portraits ?? [],
+          walletId: walletId(),
+        }),
+      });
+      if (!res.ok || !res.body) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(body.error ?? "Your order didn't go through. Try again.");
+        return;
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const { events, rest } = drainSSE(buf + decoder.decode(value, { stream: true }));
+        buf = rest;
+        for (const raw of events) {
+          const e = JSON.parse(raw) as ChatEvent;
+          if (e.type === "photo_progress") {
+            setProgress((p) => nextAttempt(p, e.attempt, e.expectMs));
+          } else if (e.type === "photo") {
+            gotPhoto = true;
+            setProgress((p) => (p ? { ...p, done: true } : p));
+            await new Promise((r) => setTimeout(r, 400));
+            const photo = await addPhoto(base64ToBlob(e.base64, e.mime), e.caption);
+            setPhotoUrls((m) => new Map(m).set(photo.id, URL.createObjectURL(photo.blob)));
+            push(await addMessage({ role: "assistant", content: e.caption, photoId: photo.id }));
+            setPhotoPending(false);
+            setProgress(null);
+          } else if (e.type === "voice") {
+            const audio = await addPhoto(base64ToBlob(e.base64, e.mime), e.transcript);
+            setPhotoUrls((m) => new Map(m).set(audio.id, URL.createObjectURL(audio.blob)));
+            push(
+              await addMessage({
+                role: "assistant",
+                content: `[voice note] ${e.transcript}`,
+                audioId: audio.id,
+              }),
+            );
+          } else if (e.type === "photo_note") {
+            push(await addMessage({ role: "assistant", content: e.text }));
+          } else if (e.type === "need_coins") {
+            setBalance(e.balance);
+            openWalletSheet("personal", e.cost);
+          } else if (e.type === "photo_failed") {
+            if (e.reason) console.warn(`Personal photo failed: ${e.reason}`);
+            setError(e.notice ?? "Her personal photo didn't come out. Your coins are back.");
+          } else if (e.type === "error") {
+            setError(e.message);
+          }
+        }
+      }
+    } catch {
+      setError(
+        gotPhoto
+          ? "The connection dropped before everything arrived."
+          : "Your order didn't go through. Check your connection; unused coins come back.",
+      );
+    } finally {
+      setOrdering(false);
+      setPhotoPending(false);
+      setProgress(null);
+      void refreshWallet();
+    }
   }
 
   const resuming = useRef(false);
@@ -547,7 +646,7 @@ function ChatPage() {
     await loadAll();
   }
 
-  const visible = messages.filter((m) => m.photoId || m.content);
+  const visible = messages.filter((m) => m.photoId || m.audioId || m.content);
   // Every photo she has sent in this chat, oldest first, for the viewer's previous / next.
   const sentPhotos = visible
     .map((m) => (m.photoId ? photoUrls.get(m.photoId) : undefined))
@@ -716,6 +815,7 @@ function ChatPage() {
               key={m.id}
               msg={m}
               photoUrl={m.photoId ? photoUrls.get(m.photoId) : undefined}
+              audioUrl={m.audioId ? photoUrls.get(m.audioId) : undefined}
               onOpenPhoto={setViewing}
               onCopy={copyMessage}
             />
@@ -809,6 +909,17 @@ function ChatPage() {
               )}
             </div>
           )}
+          <div className="mb-2 flex px-1">
+            <button
+              type="button"
+              disabled={!ready || ordering}
+              onClick={() => setPersonalOpen(true)}
+              className="flex h-9 items-center gap-1.5 rounded-full border border-white/[0.1] bg-black/45 px-3.5 text-[13px] font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-black/60 active:scale-[0.97] disabled:opacity-50"
+            >
+              <PenLine className="size-3.5" strokeWidth={2} />
+              Personal photo &amp; voice note
+            </button>
+          </div>
           <form
             onSubmit={onSubmit}
             className="flex items-center gap-1.5 rounded-[28px] border border-white/[0.08] bg-black/55 p-2 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
@@ -941,6 +1052,17 @@ function ChatPage() {
           >
             <Brain className="size-5 text-white/75" strokeWidth={1.75} /> What {name} remembers
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              setPersonalOpen(true);
+            }}
+            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
+          >
+            <PenLine className="size-5 text-white/75" strokeWidth={1.75} /> Personal photo &amp;
+            voice note
+          </button>
           {wallet.enabled && (
             <button
               type="button"
@@ -1001,6 +1123,17 @@ function ChatPage() {
 
       <WalletSheet name={name} />
 
+      <PersonalSheet
+        open={personalOpen}
+        onClose={() => setPersonalOpen(false)}
+        name={name}
+        defaultName={userName}
+        balance={wallet.balance}
+        coinsEnabled={wallet.enabled}
+        busy={ordering}
+        onOrder={(o) => void orderPersonal(o)}
+      />
+
       <PhotoViewer
         src={viewing}
         photos={sentPhotos}
@@ -1016,14 +1149,20 @@ function ChatPage() {
 function Bubble({
   msg,
   photoUrl,
+  audioUrl,
   onOpenPhoto,
   onCopy,
 }: {
   msg: StoredMessage;
   photoUrl?: string | undefined;
+  audioUrl?: string | undefined;
   onOpenPhoto?: (url: string) => void;
   onCopy?: (text: string) => void;
 }) {
+  if (msg.audioId) {
+    if (!audioUrl) return null;
+    return <VoiceNote src={audioUrl} transcript={msg.content.replace(/^\[voice note\]\s*/, "")} />;
+  }
   if (msg.photoId) {
     if (!photoUrl) return null;
     return (
@@ -1054,5 +1193,62 @@ function Bubble({
     >
       {msg.content}
     </button>
+  );
+}
+
+/** Her voice note: a play button, a progress bar and what she says. */
+function VoiceNote({ src, transcript }: { src: string; transcript: string }) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const toggle = () => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (a.paused) void a.play();
+    else a.pause();
+  };
+  const secs = Math.round(duration);
+  return (
+    <div className="flex w-64 max-w-[78%] flex-col gap-2 rounded-[20px] rounded-bl-md border border-white/[0.08] bg-white/[0.08] px-3 py-2.5 backdrop-blur-2xl">
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          aria-label={playing ? "Pause voice note" : "Play voice note"}
+          onClick={toggle}
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-black active:scale-[0.94]"
+        >
+          {playing ? (
+            <Pause className="size-4" fill="currentColor" />
+          ) : (
+            <Play className="size-4 translate-x-px" fill="currentColor" />
+          )}
+        </button>
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
+          <div className="h-full rounded-full bg-white" style={{ width: `${progress * 100}%` }} />
+        </div>
+        <span className="w-9 text-right text-xs tabular-nums text-white/60">
+          {secs ? `0:${String(secs).padStart(2, "0")}` : "…"}
+        </span>
+      </div>
+      <p className="text-[13px] leading-snug text-white/70">{transcript}</p>
+      <audio
+        ref={audioRef}
+        src={src}
+        preload="metadata"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => {
+          setPlaying(false);
+          setProgress(0);
+        }}
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+        onTimeUpdate={(e) =>
+          setProgress(
+            e.currentTarget.duration ? e.currentTarget.currentTime / e.currentTarget.duration : 0,
+          )
+        }
+      />
+    </div>
   );
 }

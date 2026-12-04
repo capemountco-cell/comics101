@@ -22,6 +22,9 @@ export const models = {
     const v = env("OPENAI_IMAGE_FALLBACK_MODEL") || "gpt-image-2";
     return v === "none" ? null : v;
   },
+  /** Text-to-speech for her personal voice notes. */
+  voice: () => env("OPENAI_TTS_MODEL") || "gpt-4o-mini-tts",
+  voiceName: () => env("OPENAI_TTS_VOICE") || "shimmer",
 };
 
 const BASE = env("OPENAI_BASE_URL") || "https://api.openai.com/v1";
@@ -182,4 +185,39 @@ async function readImageResponse(res: Response): Promise<ImageResult> {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return { ok: true, bytes };
+}
+
+/** OpenAI moderation for customer-written text. Returns the flagged categories (empty: fine). */
+export async function moderateText(text: string): Promise<string[]> {
+  const res = await fetch(`${BASE}/moderations`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ model: "omni-moderation-latest", input: text }),
+  });
+  if (!res.ok) throw new Error(`OpenAI moderation failed (${res.status}): ${await res.text()}`);
+  const data = (await res.json()) as {
+    results: { flagged: boolean; categories: Record<string, boolean> }[];
+  };
+  const r = data.results[0];
+  if (!r?.flagged) return [];
+  return Object.entries(r.categories)
+    .filter(([, on]) => on)
+    .map(([k]) => k);
+}
+
+/** Speaks `text` in her voice. Returns mp3 bytes. */
+export async function speak(text: string, instructions: string): Promise<Uint8Array> {
+  const res = await fetch(`${BASE}/audio/speech`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({
+      model: models.voice(),
+      voice: models.voiceName(),
+      input: text,
+      instructions,
+      response_format: "mp3",
+    }),
+  });
+  if (!res.ok) throw new Error(`OpenAI speech failed (${res.status}): ${await res.text()}`);
+  return new Uint8Array(await res.arrayBuffer());
 }

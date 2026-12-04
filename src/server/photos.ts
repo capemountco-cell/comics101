@@ -161,6 +161,8 @@ export async function makePhoto(
   avoid: string[] = [],
   /** Her look from the "Customize her" screen. */
   persona: Persona = DEFAULT_PERSONA,
+  /** Words on a handwritten card she holds up (personal photos). */
+  note?: string,
 ): Promise<{ bytes: Uint8Array | null; attempts: Attempt[]; sentAs: PhotoRequest }> {
   // Requests with something no model accepts are rewritten before the first try instead of
   // spending a round on attempts that are always refused.
@@ -176,9 +178,9 @@ export async function makePhoto(
   const refs = hasRefs ? { references } : {};
   // One camera angle and light per photo, shared by every attempt.
   const look = pickLook();
-  const vary = { avoid, look, persona };
+  const vary = { avoid, look, persona, ...(note ? { note } : {}) };
   // The second model can't take her reference photos, so its photos keep her face out of frame.
-  const facelessVary = { avoid, look, persona, faceless: pickFaceless() };
+  const facelessVary = { ...vary, faceless: pickFaceless() };
   const prop = findProp(`${req.outfit} ${req.pose} ${req.scene}`);
   const softAs: PhotoRequest = {
     ...req,
