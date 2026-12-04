@@ -29,8 +29,9 @@ backstory and texting style. The age must stay 21 or older.
 Her pictures live in `public/elena/` (served publicly, so anyone can open them):
 
 - `collage/01.jpg`–`12.jpg`: the tilted photo grid on the landing page, left to right, row by row.
-- `ref/1.jpg`–`3.jpg`: clear face shots sent to OpenAI with every photo request (image edits with
-  high input fidelity), so the photos she sends keep the same face. If that request fails for any
+- `ref/3.jpg`, `ref/4.jpg`: clothed head-and-shoulders portraits sent to OpenAI with every photo
+  request (image edits), so the photos she sends keep the same face. Keep them neutral: suggestive
+  references make the image filter refuse everyday requests. If that request fails for any
   reason other than a content refusal, the app falls back to her written description.
 
 Use only AI-generated images of adults that you have the rights to, never photos of real people.
