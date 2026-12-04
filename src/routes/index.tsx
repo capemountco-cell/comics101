@@ -752,7 +752,7 @@ function ChatPage() {
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-black font-sans text-white">
-      <header className="relative z-10 flex items-center gap-2.5 px-3.5 pt-[max(1rem,env(safe-area-inset-top))]">
+      <header className="relative z-10 flex items-center gap-2 px-3.5 pt-[max(1rem,env(safe-area-inset-top))]">
         <Link
           to="/settings"
           aria-label={`Customize ${name}`}
@@ -785,46 +785,23 @@ function ChatPage() {
             </span>
           </span>
         </Link>
-        <div className="flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-black/45 p-1 backdrop-blur-2xl">
-          {loggedIn ? (
-            <button
-              type="button"
-              aria-label="Log out"
-              title="Log out"
-              onClick={() => void logOut()}
-              className="grid size-11 place-items-center rounded-full text-white transition hover:bg-white/10 active:scale-[0.94]"
-            >
-              <LogOut className="size-5" strokeWidth={2} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              aria-label="Log in"
-              title="Log in"
-              onClick={logIn}
-              className="grid size-11 place-items-center rounded-full text-white transition hover:bg-white/10 active:scale-[0.94]"
-            >
-              <KeyRound className="size-5" strokeWidth={2} />
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label={`Call ${name}`}
-            disabled={!ready}
-            onClick={() => setCallOpen(true)}
-            className="grid size-11 place-items-center rounded-full bg-[#34c759] text-[#04210d] transition hover:brightness-105 active:scale-[0.94] disabled:opacity-50"
-          >
-            <Phone className="size-[19px]" fill="currentColor" strokeWidth={0} />
-          </button>
-          <button
-            type="button"
-            aria-label="More options"
-            onClick={() => setMenuOpen(true)}
-            className="grid size-11 place-items-center rounded-full text-white transition hover:bg-white/10 active:scale-[0.94]"
-          >
-            <MoreHorizontal className="size-5" strokeWidth={2} />
-          </button>
-        </div>
+        <button
+          type="button"
+          aria-label={`Call ${name}`}
+          disabled={!ready}
+          onClick={() => setCallOpen(true)}
+          className="grid size-[46px] shrink-0 place-items-center rounded-full bg-[#34c759] text-[#04210d] transition hover:brightness-105 active:scale-[0.94] disabled:opacity-50"
+        >
+          <Phone className="size-[19px]" fill="currentColor" strokeWidth={0} />
+        </button>
+        <button
+          type="button"
+          aria-label="More options"
+          onClick={() => setMenuOpen(true)}
+          className="grid size-[46px] shrink-0 place-items-center rounded-full bg-white/10 text-white backdrop-blur-2xl transition hover:bg-white/15 active:scale-[0.94]"
+        >
+          <MoreHorizontal className="size-5" strokeWidth={2} />
+        </button>
       </header>
 
       {loginTip && ready && (
@@ -1131,6 +1108,24 @@ function ChatPage() {
           {loggedIn ? "Private chat" : "Main chat"}
         </h2>
         <nav className="flex flex-col gap-1">
+          {loggedIn ? (
+            <button
+              type="button"
+              onClick={() => void logOut()}
+              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
+            >
+              <LogOut className="size-5 text-white/75" strokeWidth={1.75} /> Log out
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={logIn}
+              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
+            >
+              <KeyRound className="size-5 text-white/75" strokeWidth={1.75} /> Log in to a private
+              chat
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -1171,24 +1166,6 @@ function ChatPage() {
           >
             <Sparkles className="size-5 text-white/75" strokeWidth={1.75} /> Customize {name}
           </Link>
-          {loggedIn ? (
-            <button
-              type="button"
-              onClick={() => void logOut()}
-              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
-            >
-              <LogOut className="size-5 text-white/75" strokeWidth={1.75} /> Log out
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={logIn}
-              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
-            >
-              <KeyRound className="size-5 text-white/75" strokeWidth={1.75} /> Log in to a private
-              chat
-            </button>
-          )}
           <button
             type="button"
             onClick={() => void eraseAll()}
