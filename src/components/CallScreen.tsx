@@ -111,6 +111,12 @@ export function CallScreen({
   const [captions, setCaptions] = useState(true);
   const [speaking, setSpeaking] = useState(false);
   const [caption, setCaption] = useState("");
+  const captionBox = useRef<HTMLDivElement | null>(null);
+  // Keep her latest words in view as they come in.
+  useEffect(() => {
+    const box = captionBox.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [caption]);
   const [secs, setSecs] = useState(0);
 
   const previewRef = useRef<HTMLAudioElement | null>(null);
@@ -293,6 +299,7 @@ export function CallScreen({
   if (!open) return null;
   const unheard = voicemails.filter((v) => !v.heard).length;
   const chosen = voices.find((v) => v.id === voice) ?? voices[0]!;
+  const showCaption = stage === "live" && captions && !!caption;
   const used = stage === "live" ? callCost(Math.max(secs, 1), perMinute) : 0;
   const time = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
 
@@ -449,14 +456,14 @@ export function CallScreen({
           </div>
         </div>
       ) : (
-        <div className="mx-auto flex h-full w-full max-w-md flex-col items-center px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(3.5rem,calc(env(safe-area-inset-top)+2.5rem))]">
+        <div className="mx-auto flex h-full w-full max-w-md flex-col items-center px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,calc(env(safe-area-inset-top)+1.5rem))]">
           {stage === "connecting" ? (
-            <p className="text-[17px] font-medium text-white/70">Calling…</p>
+            <p className="text-[16px] font-medium text-white/70">Calling…</p>
           ) : (
             <div className="flex items-center gap-2.5" aria-live="off">
-              <span className="text-[17px] font-medium tabular-nums text-white/70">{time}</span>
+              <span className="text-[16px] font-medium tabular-nums text-white/70">{time}</span>
               <span
-                className="flex h-7 items-center gap-1.5 rounded-full border border-[#e9c46a]/30 bg-[#e9c46a]/10 px-2.5 text-[13px] font-semibold tabular-nums text-[#e9c46a]"
+                className="flex h-[26px] items-center gap-1.5 rounded-full border border-[#e9c46a]/30 bg-[#e9c46a]/10 px-2.5 text-[13px] font-semibold tabular-nums text-[#e9c46a]"
                 aria-label={`${used} coins${CALLS_FREE ? ", free during preview" : ""}`}
               >
                 <Coins className="size-3.5" strokeWidth={2.25} />
@@ -464,46 +471,52 @@ export function CallScreen({
               </span>
             </div>
           )}
-          <h2 className="mt-1 text-5xl font-bold tracking-tight">{name}</h2>
-          <p className="mt-1.5 text-[13px] text-white/60">{chosen.name} voice</p>
+          <h2 className="mt-1.5 text-[40px] font-extrabold leading-tight tracking-tight">{name}</h2>
+          <p className="mt-0.5 text-[13px] text-white/60">{chosen.name} voice</p>
 
-          <div className="relative mt-8 grid size-[190px] place-items-center">
+          {/* With captions showing, her photo shrinks so her words get room of their own. */}
+          {!showCaption && <div className="min-h-4 flex-1" />}
+          <div
+            className={`relative grid shrink-0 place-items-center transition-all duration-300 ${
+              showCaption ? "mt-5 size-[148px]" : "size-[208px]"
+            }`}
+          >
             {(stage === "connecting" || speaking) && (
               <>
                 <span className="absolute inset-0 animate-ping rounded-full border-2 border-white/30 [animation-duration:1.8s]" />
-                <span className="absolute -inset-3 rounded-full border border-white/10" />
+                <span className="absolute -inset-2.5 rounded-full border border-white/10" />
               </>
             )}
-            {avatar("size-[190px]", "text-[80px]", "size-11")}
+            {face("size-full", showCaption ? "text-[56px]" : "text-[80px]")}
           </div>
 
-          <div className="mt-4 flex h-24 flex-col items-center justify-center gap-2.5">
-            {stage === "live" && (
-              <>
-                <div aria-hidden className="flex h-7 items-center gap-1">
-                  {[0.5, 0.9, 0.6, 1, 0.7, 0.95, 0.55, 0.8, 0.45].map((h, i) => (
-                    <span
-                      key={i}
-                      className={`w-1 rounded-full bg-white/85 ${speaking ? "animate-pulse" : "opacity-40"}`}
-                      style={{
-                        height: speaking ? `${Math.round(28 * h)}px` : "4px",
-                        animationDelay: `${i * 110}ms`,
-                        transition: "height 200ms",
-                      }}
-                    />
-                  ))}
-                </div>
-                {captions && caption && (
-                  <p className="line-clamp-3 max-w-[300px] text-center text-[15px] leading-snug text-white/85">
-                    “{caption}”
-                  </p>
-                )}
-              </>
-            )}
+          <div aria-hidden className="mt-5 flex h-6 shrink-0 items-center gap-1">
+            {stage === "live" &&
+              [0.5, 0.9, 0.6, 1, 0.7, 0.95, 0.55, 0.8, 0.45].map((h, i) => (
+                <span
+                  key={i}
+                  className={`w-1 rounded-full bg-white/85 ${speaking ? "animate-pulse" : "opacity-40"}`}
+                  style={{
+                    height: speaking ? `${Math.round(24 * h)}px` : "4px",
+                    animationDelay: `${i * 110}ms`,
+                    transition: "height 200ms",
+                  }}
+                />
+              ))}
           </div>
 
-          <div className="flex-1" />
-          <div className="grid w-full max-w-[300px] grid-cols-3 gap-x-7 gap-y-5">
+          {showCaption ? (
+            <div
+              ref={captionBox}
+              className="mt-4 flex min-h-[72px] w-full flex-1 flex-col overflow-y-auto rounded-[20px] border border-white/[0.08] bg-white/[0.06] px-4 py-3.5"
+            >
+              <p className="mt-auto text-[15px] leading-[1.45] text-white/90">{caption}</p>
+            </div>
+          ) : (
+            <div className="min-h-4 flex-1" />
+          )}
+
+          <div className="mt-5 grid w-full max-w-[340px] shrink-0 grid-cols-3 justify-items-center">
             <button
               type="button"
               aria-pressed={captions}
@@ -511,13 +524,22 @@ export function CallScreen({
               className="flex flex-col items-center gap-2"
             >
               <span
-                className={`grid size-[72px] place-items-center rounded-full ${captions ? "bg-white text-black" : "bg-white/[0.12]"}`}
+                className={`grid size-16 place-items-center rounded-full transition ${captions ? "bg-white text-black" : "bg-white/[0.12]"}`}
               >
                 <Captions className="size-6" />
               </span>
               <span className="text-[13px]">Captions</span>
             </button>
-            <div />
+            <button
+              type="button"
+              onClick={() => finish()}
+              className="flex flex-col items-center gap-2"
+            >
+              <span className="grid size-16 place-items-center rounded-full bg-[#e5352b]">
+                <PhoneOff className="size-[26px]" />
+              </span>
+              <span className="text-[13px]">End</span>
+            </button>
             <button
               type="button"
               aria-pressed={muted}
@@ -526,26 +548,14 @@ export function CallScreen({
               className="flex flex-col items-center gap-2 disabled:opacity-50"
             >
               <span
-                className={`grid size-[72px] place-items-center rounded-full ${muted ? "bg-white text-black" : "bg-white/[0.12]"}`}
+                className={`grid size-16 place-items-center rounded-full transition ${muted ? "bg-white text-black" : "bg-white/[0.12]"}`}
               >
                 {muted ? <MicOff className="size-6" /> : <Mic className="size-6" />}
               </span>
               <span className="text-[13px]">Mute</span>
             </button>
-            <div />
-            <button
-              type="button"
-              onClick={() => finish()}
-              className="flex flex-col items-center gap-2"
-            >
-              <span className="grid size-[72px] place-items-center rounded-full bg-[#e5352b]">
-                <PhoneOff className="size-7" />
-              </span>
-              <span className="text-[13px]">End</span>
-            </button>
-            <div />
           </div>
-          <p className="mt-5 text-center text-xs text-white/55">
+          <p className="mt-4 shrink-0 text-center text-xs text-white/60">
             {perMinute} coins a minute
             {CALLS_FREE
               ? " · free during preview"
