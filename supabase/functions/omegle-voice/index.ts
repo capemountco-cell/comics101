@@ -6,7 +6,9 @@
 // POST { action: "session", walletId, voice }       -> { signedUrl, voiceId }
 //
 // The agent's prompt is fixed here (only dynamic variables and the voice can be set per call),
-// so a caller can't repurpose the agent. A valid wallet id is required to start a call.
+// so a caller can't repurpose the agent. When the app has coins on, a call needs a valid wallet
+// id; while coins are off (the free preview, no wallets exist) it needs none. Either way, calls
+// are rate-limited per IP.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const XI = "https://api.elevenlabs.io/v1";
@@ -132,6 +134,22 @@ async function ensureAgent(): Promise<string> {
   return (agentId = ((await res.json()) as { agent_id: string }).agent_id);
 }
 
+const WINDOW_MS = 10 * 60_000;
+const MAX_SESSIONS = 6;
+const hits = new Map<string, number[]>();
+
+/** At most a few calls per IP in 10 minutes (per instance). */
+function allowed(req: Request): boolean {
+  // The app's server forwards the caller's IP; direct requests use their own.
+  const ip = req.headers.get("x-omegle-client-ip") ?? req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "?";
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+  if (recent.length >= MAX_SESSIONS) return false;
+  hits.set(ip, [...recent, now]);
+  if (hits.size > 5000) hits.clear();
+  return true;
+}
+
 async function walletExists(id: unknown): Promise<boolean> {
   if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return false;
   const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/omegle_wallet_balance`, {
@@ -167,7 +185,11 @@ Deno.serve(async (req) => {
       return json(200, { voices: v.map(({ id, name, desc, preview }) => ({ id, name, desc, preview })) });
     }
     if (body.action === "session") {
-      if (!(await walletExists(body.walletId))) return json(403, { error: "Open the app again to start a call." });
+      if (!allowed(req)) return json(429, { error: "Slow down a little." });
+      // No wallet id means coins are off in the app (the free preview).
+      if (body.walletId != null && !(await walletExists(body.walletId))) {
+        return json(403, { error: "Open the app again to start a call." });
+      }
       const v = (await voices()).find((x) => x.id === body.voice) ?? (await voices())[0]!;
       const id = await ensureAgent();
       const res = await xi(`/convai/conversation/get-signed-url?agent_id=${id}`, { method: "GET" });

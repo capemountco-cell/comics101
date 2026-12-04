@@ -109,7 +109,7 @@ export async function handleCall(request: Request): Promise<Response> {
     const [res, hello] = await Promise.all([
       fetch(`${base}/functions/v1/omegle-voice`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "x-omegle-client-ip": ip },
         body: JSON.stringify(body),
       }),
       ctx ? callGreeting(ctx) : Promise.resolve(null),
