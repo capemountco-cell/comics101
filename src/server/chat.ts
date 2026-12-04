@@ -44,7 +44,7 @@ const SEND_PHOTO_TOOL = {
         outfit: {
           type: "string",
           description:
-            "What you're wearing, specific: fabric, cut and colour, and different from your recent photos. Usually a low-cut or tight top that shows cleavage; lace, stockings, garter belts, sheer layers and skirts for flirtier shots; a playful adult costume when dressing up.",
+            "What you're wearing, specific: fabric, cut and colour, and different from your recent photos. Usually a low-cut or tight top that shows cleavage; lace camisoles, fitted dresses and short skirts for flirtier shots; a playful adult costume when dressing up. Never sheer or see-through fabric, garters, stockings or thongs: the camera refuses them.",
         },
         pose: { type: "string", description: "Pose and facial expression" },
         framing: { type: "string", enum: ["selfie", "mirror selfie", "photo taken by a friend"] },

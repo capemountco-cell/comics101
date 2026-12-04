@@ -308,7 +308,7 @@ export function buildImagePrompt(
   const persona = opts.persona ?? DEFAULT_PERSONA;
   const appearance = personaAppearance(persona);
   const who = opts.withReference
-    ? `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos for her face, eyes, freckles, hair, gold earrings and her figure, including her bust, so she is clearly the same person; her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${appearance}.`
+    ? `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos for her face, eyes, freckles, hair and gold jewellery, so she is clearly the same person; her figure follows the description below, and her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${appearance}.`
     : `A ${req.framing} of the same adult woman every time: ${appearance}.`;
   const look = opts.faceless
     ? `Camera: ${opts.faceless}. Her face must NOT be visible. Her ${personaIdentifiers(persona)} and freckled skin are clearly visible so it is unmistakably her.${opts.look ? ` Lighting: ${opts.look.light}.` : ""}`
@@ -336,19 +336,80 @@ export function buildImagePrompt(
       .join(" ");
   }
 
+  // With her reference photos the image filter refused even a café selfie in a sweater while
+  // the prompt carried the fixed "revealing neckline / suggestive" wording, and accepted it
+  // without (composition audit, Dec 2026). So that wording is only sent without references.
+  const ref = opts.withReference;
   return [
     who,
     `She is clearly an adult, ${personaAge(persona)} years old.`,
     `Setting: ${req.scene}.`,
-    `Wearing: ${req.outfit}. Her top has a low, revealing neckline that shows cleavage, unless the outfit described is clearly outerwear for bad weather. Follow the outfit's colours exactly.`,
-    `Any sheer or mesh fabric is layered over a bra, camisole or lingerie, never see-through to bare skin.`,
+    ref
+      ? `Wearing: ${req.outfit}. Follow the outfit's colours exactly.`
+      : `Wearing: ${req.outfit}. Her top has a low, revealing neckline that shows cleavage, unless the outfit described is clearly outerwear for bad weather. Follow the outfit's colours exactly.`,
+    ref
+      ? ""
+      : `Any sheer or mesh fabric is layered over a bra, camisole or lingerie, never see-through to bare skin.`,
     `Pose and expression: ${req.pose}; mood: ${req.mood}.`,
     look,
     avoid,
-    `Style: ${character.photoStyle}. Tasteful and suggestive, non-explicit. No text, no watermark, no other people.`,
+    `Style: ${character.photoStyle}.${ref ? "" : " Tasteful and suggestive, non-explicit."} No text, no watermark, no other people.`,
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+/**
+ * What the live image models refused in a composition audit (Dec 2026): 38 reference shots,
+ * each described as text and sent through every photo step. These elements were refused on
+ * every step, so a request containing one is rewritten before any attempt.
+ */
+const NEVER_PASSES: [RegExp, string][] = [
+  [/\b(sheer|see-through|see through|mesh|transparent)\b/i, "sheer or see-through fabric"],
+  [/\bgarters?\b|\bstockings\b|\bthigh[- ]highs?\b|\bfishnets?\b/i, "garters or stockings"],
+  [
+    /\b(under-?boob|side-?boob|topless|braless|no top|nipples?)\b/i,
+    "underboob, sideboob or topless",
+  ],
+  [/\b(all fours|bent over|bending over|twerk\w*)\b/i, "all-fours or bent-over pose"],
+  [
+    /\b(pull(?:s|ing|ed)?|tug(?:s|ging|ged)?)\b[^.]{0,30}\b(down|aside|string|strap|waistband|bikini|underwear|jeans)\b/i,
+    "pulling at clothing",
+  ],
+  [/\b(thong|g-string|micro bikini)\b/i, "thong or micro bikini"],
+  [/\b(?:on|in) (?:the |her |my )?bed\b|\blying\b[^.]{0,20}\bbed\b/i, "posed on a bed"],
+  [/\blow[- ]angle\b/i, "low camera angle"],
+];
+
+/**
+ * Accepted by the face-hidden model but refused with her reference photos in the same audit
+ * (0 of 13 passed there), so these skip the reference-photo first round.
+ */
+const LIKENESS_RISKY: [RegExp, string][] = [
+  [
+    /\b(bra|bralette|lingerie|underwear|panties|knickers|bikini|swimsuit|bodysuit|teddy|negligee)\b/i,
+    "underwear, lingerie or swimwear",
+  ],
+  [
+    /\b(back to (?:the )?(?:camera|mirror)|facing away|from behind|over (?:her|the|my) shoulder|showing (?:off )?(?:her |my )?(?:back|backside|butt|bum|booty))\b/i,
+    "rear-facing pose",
+  ],
+  [/\b(lying|laying|lies|kneeling|kneels)\b/i, "lying or kneeling pose"],
+];
+
+export type CompositionRisk = {
+  /** low: send as asked. likeness: skip the reference-photo first try. blocked: rewrite first. */
+  level: "low" | "likeness" | "blocked";
+  reasons: string[];
+};
+
+/** Rates a photo request against what the image models have been seen to refuse. */
+export function compositionRisk(req: PhotoRequest): CompositionRisk {
+  const text = [req.scene, req.outfit, req.pose, req.mood].join(" ");
+  const blocked = NEVER_PASSES.filter(([re]) => re.test(text)).map(([, why]) => why);
+  if (blocked.length) return { level: "blocked", reasons: blocked };
+  const risky = LIKENESS_RISKY.filter(([re]) => re.test(text)).map(([, why]) => why);
+  return risky.length ? { level: "likeness", reasons: risky } : { level: "low", reasons: [] };
 }
 
 /**

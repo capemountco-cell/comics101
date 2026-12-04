@@ -38,9 +38,11 @@ export const character = {
     "bodysuit, witch, devil horns, nurse, flight attendant, pin-up girl, burlesque dancer, fairy, " +
     "superhero-style bodysuit in her own design",
 
-  // Head-to-chest shots in two different outfits, sent with every photo request so her face
-  // and figure stay the same without copying any one outfit (files in /public).
-  referencePhotos: ["/elena/ref/1.jpg", "/elena/ref/2.jpg"],
+  // Clothed head-and-shoulders portraits, sent with every photo request so her face stays the
+  // same (files in /public). Keep them neutral: with the old cleavage-in-bed references the
+  // image filter refused half of everyday requests (a café selfie included); with these, 16 of
+  // 18 passed (A/B test, Dec 2026). Her figure comes from the written description.
+  referencePhotos: ["/elena/ref/3.jpg", "/elena/ref/4.jpg"],
 
   // The 12 tiles on the landing page, left to right, row by row (files in /public).
   collage: Array.from(

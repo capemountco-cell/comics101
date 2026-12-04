@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildImagePrompt,
   buildSystemPrompt,
+  compositionRisk,
   drainSSE,
   photoRequestAllowed,
   lighterLingerie,
@@ -60,9 +61,13 @@ describe("drainSSE", () => {
 });
 
 describe("photo wardrobe", () => {
-  it("asks for her usual low-cut style in every photo prompt", () => {
+  it("asks for her usual low-cut style in face-hidden prompts", () => {
     expect(buildImagePrompt(base)).toMatch(/low, revealing neckline/);
-    expect(buildImagePrompt(base, { withReference: true })).toMatch(/low, revealing neckline/);
+  });
+  it("leaves the fixed suggestive wording out of reference-photo prompts (the filter refuses it)", () => {
+    const p = buildImagePrompt(base, { withReference: true });
+    expect(p).not.toMatch(/revealing neckline|suggestive|including her bust/);
+    expect(p).toMatch(/black lace lingerie/);
   });
   it("still keeps photos non-explicit", () => {
     expect(buildImagePrompt(base)).toMatch(/non-explicit/);
@@ -240,5 +245,38 @@ describe("coins", () => {
     expect(findPack("free")).toBeNull();
     expect(isWalletId("8c7e2f2a-1b2c-4d5e-8f90-1234567890ab")).toBe(true);
     expect(isWalletId("1 or 1=1")).toBe(false);
+  });
+});
+
+describe("composition risk", () => {
+  const cafe: PhotoRequest = {
+    scene: "a café by the window",
+    outfit: "a cream knit sweater and jeans",
+    pose: "smiling, holding a coffee",
+    framing: "selfie",
+    mood: "cosy",
+  };
+  it("passes everyday shots", () => {
+    expect(compositionRisk(cafe)).toEqual({ level: "low", reasons: [] });
+  });
+  it("flags what no image model accepted", () => {
+    expect(
+      compositionRisk({ ...cafe, outfit: "white lace set with garters and stockings" }),
+    ).toMatchObject({
+      level: "blocked",
+      reasons: ["garters or stockings"],
+    });
+    expect(compositionRisk({ ...cafe, outfit: "a sheer black top" }).level).toBe("blocked");
+    expect(compositionRisk({ ...cafe, pose: "on all fours facing away" }).level).toBe("blocked");
+    expect(compositionRisk(base).reasons).toContain("posed on a bed");
+  });
+  it("flags shots only the face-hidden model accepts", () => {
+    expect(compositionRisk({ ...cafe, outfit: "a beige bralette and sweatpants" })).toMatchObject({
+      level: "likeness",
+      reasons: ["underwear, lingerie or swimwear"],
+    });
+    expect(compositionRisk({ ...cafe, pose: "standing with her back to the mirror" }).level).toBe(
+      "likeness",
+    );
   });
 });

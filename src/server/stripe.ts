@@ -49,8 +49,8 @@ export async function handleCheckout(request: Request): Promise<Response> {
   const origin = new URL(request.url).origin;
   const form = new URLSearchParams({
     mode: "payment",
-    success_url: `${origin}/chat?paid={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/chat`,
+    success_url: `${origin}/?paid={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/`,
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "usd",
     "line_items[0][price_data][unit_amount]": String(pack.cents),
@@ -78,7 +78,7 @@ async function creditSession(session: Session): Promise<number | null> {
 }
 
 /**
- * Confirms a checkout the browser came back from (`/chat?paid=<session id>`), so coins
+ * Confirms a checkout the browser came back from (`/?paid=<session id>`), so coins
  * arrive even if the webhook is slow. Returns the new balance and the pack's coins, or null
  * if not paid.
  */
