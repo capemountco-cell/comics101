@@ -3,12 +3,17 @@
 // delivered when the app is open (one that came due while it was closed shows up, backdated).
 // Each is locked until you pay to listen; her words are only recorded then, and kept on the
 // device so replays are free.
+// She leaves 3 at most. Buying coins unlocks 2 more (5 in all), and then she stops.
 
 export const FIRST_VOICEMAIL_MS = 12 * 60 * 60 * 1000;
 export const MIN_GAP_MS = 10 * 60 * 60 * 1000;
 export const MAX_GAP_MS = 30 * 60 * 60 * 1000;
 /** At most this many arrive at once after a long time away, so the list doesn't flood. */
 export const MAX_CATCH_UP = 3;
+/** How many she leaves before you buy coins. */
+export const FREE_VOICEMAILS = 3;
+/** How many more she leaves after you buy coins. */
+export const BONUS_VOICEMAILS = 2;
 
 export type Voicemail = {
   id: string;
@@ -28,9 +33,18 @@ export type VoicemailState = {
   /** When the next voicemail arrives. */
   nextAt: number | null;
   items: Voicemail[];
+  /** You bought coins, which unlocks her extra voicemails. */
+  bonus?: boolean;
 };
 
 export const EMPTY_VOICEMAILS: VoicemailState = { firstCallAt: null, nextAt: null, items: [] };
+
+/** How many she'll leave in all. */
+export const voicemailLimit = (s: VoicemailState) =>
+  FREE_VOICEMAILS + (s.bonus ? BONUS_VOICEMAILS : 0);
+
+/** She's left all her free ones, and buying coins would get 2 more. */
+export const bonusAvailable = (s: VoicemailState) => !s.bonus && s.items.length >= FREE_VOICEMAILS;
 
 const gap = (rand: () => number) => MIN_GAP_MS + Math.floor(rand() * (MAX_GAP_MS - MIN_GAP_MS));
 
@@ -38,6 +52,21 @@ const gap = (rand: () => number) => MIN_GAP_MS + Math.floor(rand() * (MAX_GAP_MS
 export function afterCall(s: VoicemailState, now: number): VoicemailState {
   if (s.firstCallAt !== null) return s;
   return { ...s, firstCallAt: now, nextAt: now + FIRST_VOICEMAIL_MS };
+}
+
+/**
+ * After you buy coins: unlocks her 2 extra voicemails. If she'd already left all her free ones,
+ * the next one comes after a random gap (as do the rest).
+ */
+export function afterPurchase(
+  s: VoicemailState,
+  now: number,
+  rand: () => number = Math.random,
+): VoicemailState {
+  if (s.bonus) return s;
+  const next = { ...s, bonus: true };
+  if (s.firstCallAt !== null && s.nextAt === null) next.nextAt = now + gap(rand);
+  return next;
 }
 
 /** Adds the voicemails that have come due by `now`. Returns the new state and how many arrived. */
@@ -48,16 +77,19 @@ export function deliverDue(
   newId: () => string = () => crypto.randomUUID(),
 ): { state: VoicemailState; added: number } {
   if (s.nextAt === null || s.nextAt > now) return { state: s, added: 0 };
+  const limit = voicemailLimit(s);
   const items = [...s.items];
-  let nextAt = s.nextAt;
+  let nextAt: number | null = s.nextAt;
   let added = 0;
-  while (nextAt <= now && added < MAX_CATCH_UP) {
+  while (nextAt !== null && nextAt <= now && added < MAX_CATCH_UP && items.length < limit) {
     items.push({ id: newId(), at: nextAt, seconds: 14 + Math.floor(rand() * 24) });
     added++;
     nextAt += gap(rand);
   }
+  // All of them left: nothing more is scheduled (buying coins schedules the extra ones).
+  if (items.length >= limit) nextAt = null;
   // Away for days: skip ahead rather than queueing a backlog.
-  if (nextAt <= now) nextAt = now + gap(rand);
+  else if (nextAt !== null && nextAt <= now) nextAt = now + gap(rand);
   return { state: { ...s, items, nextAt }, added };
 }
 

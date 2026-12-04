@@ -133,8 +133,9 @@ are bought with the existing Stripe packs. Voice notes are kept on the device wi
 ## Voicemails
 
 After your first call, she starts leaving voicemails. The first arrives 12 hours after that call,
-then more come at random gaps of 10 to 30 hours. They're scheduled on the device and appear when
-the app is open; after a long time away, at most 3 arrive at once. They're listed under
+then more come at random gaps of 10 to 30 hours, 3 in all. Buying coins unlocks 2 more (5 in
+all, the list offers a **Top up** once the free 3 are in), and then she stops. They're scheduled
+on the device and appear when the app is open. They're listed under
 **Voicemails (N)** on the call screen. Each one is locked until you pay `COIN_PRICES.voicemail`
 (5 coins). Her words are only written and recorded then (`/api/voicemail`: OpenAI text plus
 speech, refunded if it fails), and the audio is kept on the device, so replays are free.

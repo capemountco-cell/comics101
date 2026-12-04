@@ -63,6 +63,8 @@ type Props = {
   voicemailPrice?: number | undefined;
   onUnlockVoicemail?: ((id: string) => Promise<string | null>) | undefined;
   onHeardVoicemail?: ((id: string) => void) | undefined;
+  /** Shown once she's left all her free voicemails: buying coins gets 2 more. */
+  onMoreVoicemails?: (() => void) | undefined;
 };
 
 export function CallScreen({
@@ -80,6 +82,7 @@ export function CallScreen({
   voicemailPrice = COIN_PRICES.voicemail,
   onUnlockVoicemail,
   onHeardVoicemail,
+  onMoreVoicemails,
 }: Props) {
   const [showVoicemails, setShowVoicemails] = useState(false);
   useEffect(() => {
@@ -320,6 +323,7 @@ export function CallScreen({
           onUnlock={(id) => onUnlockVoicemail?.(id) ?? Promise.resolve(null)}
           onHeard={(id) => onHeardVoicemail?.(id)}
           onBack={() => setShowVoicemails(false)}
+          onMore={onMoreVoicemails}
         />
       ) : stage === "pick" ? (
         <div className="mx-auto flex h-full w-full max-w-md flex-col gap-5 overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
