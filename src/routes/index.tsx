@@ -260,6 +260,10 @@ function ChatPage() {
       setProgress(null);
       void refreshWallet();
       return true;
+    } else if (e.type === "photo_note") {
+      // Her apology when the photo isn't quite what was asked for.
+      push(await addMessage({ role: "assistant", content: e.text }));
+      return true;
     } else if (e.type === "need_coins") {
       // Not enough coins: keep the photo waiting and open the wallet.
       coinBlocked.current = true;
@@ -317,15 +321,23 @@ function ChatPage() {
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
           let buf = "";
+          // After the photo, keep reading until "done": her apology (photo_note) may follow.
+          let gotPhoto = false;
           for (;;) {
             const { done, value } = await reader.read();
             if (done) break;
             const { events, rest } = drainSSE(buf + decoder.decode(value, { stream: true }));
             buf = rest;
             for (const raw of events) {
-              if (await handlePhotoEvent(JSON.parse(raw) as ChatEvent)) return;
+              const e = JSON.parse(raw) as ChatEvent;
+              if (gotPhoto && e.type === "done") return;
+              if (await handlePhotoEvent(e)) {
+                if (e.type !== "photo") return;
+                gotPhoto = true;
+              }
             }
           }
+          if (gotPhoto) return;
           throw new TypeError("Photo stream ended early");
         } catch {
           if (attempt < 3) await new Promise((r) => setTimeout(r, 1500 * attempt));
@@ -536,6 +548,10 @@ function ChatPage() {
   }
 
   const visible = messages.filter((m) => m.photoId || m.content);
+  // Every photo she has sent in this chat, oldest first, for the viewer's previous / next.
+  const sentPhotos = visible
+    .map((m) => (m.photoId ? photoUrls.get(m.photoId) : undefined))
+    .filter((u): u is string => Boolean(u));
   const aboutYou = memories.filter((m) => isAboutUser(m, [name, character.name]));
   const lastIsPhoto = !!visible.at(-1)?.photoId;
   const nickname = userName?.trim() || "babe";
@@ -987,6 +1003,8 @@ function ChatPage() {
 
       <PhotoViewer
         src={viewing}
+        photos={sentPhotos}
+        onNavigate={setViewing}
         alt={`Photo from ${character.name}`}
         fileName={`${character.name.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.jpg`}
         onClose={closeViewer}

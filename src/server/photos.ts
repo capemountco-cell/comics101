@@ -14,6 +14,7 @@ import {
   recentPhotoCaptions,
   type PhotoRequest,
   type Turn,
+  undash,
 } from "@/lib/companion";
 
 import { chatJSON, models, requestImage, type ImageRequest } from "./openai";
@@ -365,6 +366,36 @@ It must be clearly different from every earlier message listed. Return JSON: {"t
   ]!;
 }
 
+/**
+ * Compares what the user asked for with the photo that was actually made. When they differ (the
+ * image filter only allows a toned-down version), returns her cheeky apology to send after the
+ * photo; null when the photo matches or the check fails.
+ */
+export async function photoMismatchLine(
+  history: Turn[],
+  sent: PhotoRequest,
+): Promise<string | null> {
+  const ask = [...history].reverse().find((t) => t.role === "user")?.content;
+  if (!ask) return null;
+  const recent = history
+    .filter((t) => t.role === "assistant")
+    .slice(-12)
+    .map((t) => t.content);
+  try {
+    const r = await chatJSON<{ matches?: boolean; text?: string }>(
+      `You check a photo ${character.name} (a flirty, confident 27-year-old) just sent against what the user asked for.
+"matches" is true when the photo shows what they asked: same idea, outfit, props and setting, give or take details. It is false when something they asked for is missing or was swapped for something tamer.
+When it is false, write "text": one text message from her, lowercase, max 18 words, at most one emoji: a cheeky, sensual little apology that she couldn't send exactly that, teasing that this one will have to do (or that some things are better left to the imagination). Never describe anything explicit, never mention filters, rules, safety or AI. It must be clearly different from her earlier messages.
+Return JSON: {"matches": true|false, "text": "..."}`,
+      `User asked: ${ask}\nPhoto sent: ${sent.framing}; wearing ${sent.outfit}; ${sent.pose}; in ${sent.scene}; mood ${sent.mood}\n\nHer earlier messages:\n${recent.join("\n") || "(none)"}`,
+    );
+    const text = r.text?.trim();
+    return r.matches === false && text && !recent.includes(text) ? undash(text) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Typical duration of a step, measured against the live API (Nov 2026). */
 function expectedMs(step: string, main: string): number {
   const usesMain = step.startsWith(main);
@@ -457,6 +488,8 @@ export async function deliverPhoto(
   // The caption is saved with the photo so she remembers what she sent.
   const caption = `[photo: ${sentAs.framing}, ${sentAs.outfit}, ${sentAs.scene}]`;
   send({ type: "photo", base64: toBase64(bytes), mime: "image/jpeg", caption });
+  const note = await photoMismatchLine(history, sentAs);
+  if (note) send({ type: "photo_note", text: note });
   return `${character.name} sent a photo: ${caption}`;
 }
 

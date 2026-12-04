@@ -10,6 +10,7 @@ import {
   MEMORY_KINDS,
   SUMMARY_PROMPT,
   buildSystemPrompt,
+  createUndasher,
   parseChatRequest,
   photoRequestAllowed,
   type ChatEvent,
@@ -19,6 +20,7 @@ import {
   repeatsRecentPhoto,
   type PhotoRequest,
   type Turn,
+  undash,
 } from "@/lib/companion";
 import { COIN_PRICES } from "@/lib/coins";
 
@@ -30,7 +32,7 @@ const SEND_PHOTO_TOOL = {
   type: "function",
   function: {
     name: "send_photo",
-    description: `Send the user a photo of yourself (${character.name}). Describe the shot in detail.`,
+    description: `Send the user a photo of yourself (${character.name}). Describe the shot in detail. If they ask for something sexual or explicit that a photo can't show, describe the closest flirty, non-explicit version instead: keep every prop, outfit and setting they named, with props used innocently and playfully (e.g. holding a banana with a teasing smile).`,
     parameters: {
       type: "object",
       additionalProperties: false,
@@ -144,6 +146,7 @@ export async function handleChat(request: Request): Promise<Response> {
       // while a photo is being made (clients ignore it).
       const keepAlive = setInterval(() => write(": keep-alive\n\n"), 5000);
       let reply = "";
+      const undasher = createUndasher();
       let toolName = "";
       let toolArgs = "";
 
@@ -171,8 +174,11 @@ export async function handleChat(request: Request): Promise<Response> {
             };
             const delta = chunk.choices?.[0]?.delta;
             if (delta?.content) {
-              reply += delta.content;
-              send({ type: "text", delta: delta.content });
+              const text = undasher.push(delta.content);
+              if (text) {
+                reply += text;
+                send({ type: "text", delta: text });
+              }
             }
             for (const call of delta?.tool_calls ?? []) {
               if (call.function?.name) toolName = call.function.name;
@@ -181,11 +187,17 @@ export async function handleChat(request: Request): Promise<Response> {
           }
         }
 
+        const tail = undasher.flush();
+        if (tail) {
+          reply += tail;
+          send({ type: "text", delta: tail });
+        }
+
         let photoNote = "";
         if (toolName === "send_photo") {
           // Never send a silent photo: if she wrote nothing, add a short teaser first.
           if (!reply.trim()) {
-            reply = await photoTeaser(req.message, req.history);
+            reply = undash(await photoTeaser(req.message, req.history));
             send({ type: "text", delta: reply });
           }
           photoNote = await announcePhoto(toolArgs, send, req.history);

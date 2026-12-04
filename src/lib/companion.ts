@@ -144,6 +144,7 @@ export function buildSystemPrompt(opts: {
     `## How you text`,
     ...c.textingStyle.map((p) => `- ${p}`),
     `- Match the user's energy and length. Short message in, short message out.`,
+    `- Never use dashes (—, – or --) as punctuation; use a comma instead.`,
     `- It's currently ${when} for the user. Let that colour what you say (tired late at night, slow on a Sunday morning) without stating the time.`,
     ``,
     `## Flirting and photos`,
@@ -461,11 +462,65 @@ export const PHOTO_REFUSED_LINES = [
   "nope, that shot's staying in my drafts 😏 ask me for another one",
 ];
 
+/** A dash used as punctuation, with the spaces around it. */
+const DASH = /\s*(?:—|–|-{2,})\s*/g;
+
+function dashesToCommas(text: string): string {
+  return text
+    .replace(DASH, (m, offset: number, all: string) =>
+      // Keep number ranges like "3–4".
+      m.trim() === "–" &&
+      /\d$/.test(all.slice(0, offset)) &&
+      /^\d/.test(all.slice(offset + m.length))
+        ? m
+        : ", ",
+    )
+    .replace(/,\s*([,.!?;:])/g, "$1");
+}
+
+/**
+ * She never uses dashes as punctuation: an em dash, en dash or "--" between words becomes a
+ * comma ("wait—what" -> "wait, what"). Hyphenated words and number ranges ("3–4") are kept.
+ */
+export function undash(text: string): string {
+  return dashesToCommas(text).replace(/^, /, "").replace(/, $/, ",");
+}
+
+/**
+ * Streaming version of undash: holds back a trailing run of dashes or spaces until the next
+ * delta, so a "--" or " — " split across two deltas is still caught. Call flush() at the end.
+ */
+export function createUndasher(): { push: (delta: string) => string; flush: () => string } {
+  let held = "";
+  let started = false;
+  const fix = (t: string) => {
+    let out = dashesToCommas(t);
+    if (!started) out = out.replace(/^, /, "");
+    if (out) started = true;
+    return out;
+  };
+  return {
+    push(delta) {
+      const text = held + delta;
+      const m = /[\s—–-]+$/.exec(text);
+      held = m ? m[0] : "";
+      return fix(m ? text.slice(0, m.index) : text);
+    },
+    flush() {
+      const out = fix(held).replace(/, $/, ",");
+      held = "";
+      return out;
+    },
+  };
+}
+
 export type ChatEvent =
   | { type: "text"; delta: string }
   | { type: "photo_pending"; request?: PhotoRequest }
   | { type: "photo_progress"; attempt: number; expectMs: number }
   | { type: "photo"; base64: string; mime: string; caption: string }
+  // Sent after a photo that isn't what the user asked for: her cheeky apology.
+  | { type: "photo_note"; text: string }
   // notice: a problem for the person to fix (e.g. no OpenAI credits), shown instead of her line.
   | { type: "photo_failed"; text: string; reason?: string; notice?: string }
   // Not enough coins for the photo: the browser opens the wallet and keeps the photo pending.
