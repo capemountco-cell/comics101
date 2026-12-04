@@ -99,6 +99,9 @@ function base64ToBlob(b64: string, mime: string): Blob {
   return new Blob([bytes], { type: mime });
 }
 
+/** How long the personal-photo shortcut stays above the composer. */
+const PERSONAL_HINT_MS = 60_000;
+
 function ChatPage() {
   const navigate = useNavigate();
   const [userName, setUserName] = useState<string | null>(null);
@@ -122,6 +125,9 @@ function ChatPage() {
   const [memOpen, setMemOpen] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [personalOpen, setPersonalOpen] = useState(false);
+  // The personal-photo shortcut above the composer shows for the first minute of a visit,
+  // then goes away (it stays in the "…" menu).
+  const [personalHint, setPersonalHint] = useState(true);
   const [callOpen, setCallOpen] = useState(false);
   // Her contact photo: the id of one of her sent photos, and the picker for it.
   const [contactPhotoId, setContactPhotoId] = useState<string | null>(null);
@@ -258,6 +264,13 @@ function ChatPage() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, draft, photoPending]);
+
+  // Hide the personal-photo shortcut a minute after the chat opens.
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => setPersonalHint(false), PERSONAL_HINT_MS);
+    return () => clearTimeout(t);
+  }, [ready]);
 
   const latestPhoto = [...messages].reverse().find((m) => m.photoId)?.photoId;
   const backdrop = latestPhoto ? photoUrls.get(latestPhoto) : null;
@@ -983,17 +996,19 @@ function ChatPage() {
               )}
             </div>
           )}
-          <div className="mb-2 flex justify-center px-1">
-            <button
-              type="button"
-              disabled={!ready || ordering}
-              onClick={() => setPersonalOpen(true)}
-              className="flex h-11 items-center gap-2 rounded-full border border-white/[0.14] bg-black/45 px-[18px] text-sm font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-black/60 active:scale-[0.97] disabled:opacity-50"
-            >
-              <PenLine className="size-4" strokeWidth={2} />
-              Personal photo &amp; voice note
-            </button>
-          </div>
+          {personalHint && (
+            <div className="mb-2 flex justify-center px-1 animate-in fade-in">
+              <button
+                type="button"
+                disabled={!ready || ordering}
+                onClick={() => setPersonalOpen(true)}
+                className="flex h-11 items-center gap-2 rounded-full bg-white/[0.1] px-[18px] text-sm font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-white/[0.14] active:scale-[0.97] disabled:opacity-50"
+              >
+                <PenLine className="size-4" strokeWidth={2} />
+                Personal photo &amp; voice note
+              </button>
+            </div>
+          )}
           <form
             onSubmit={onSubmit}
             className="flex items-center gap-1.5 rounded-[28px] border border-white/[0.08] bg-black/55 p-2 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
