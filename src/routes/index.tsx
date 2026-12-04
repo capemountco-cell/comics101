@@ -548,6 +548,10 @@ function ChatPage() {
   }
 
   const visible = messages.filter((m) => m.photoId || m.content);
+  // Every photo she has sent in this chat, oldest first, for the viewer's previous / next.
+  const sentPhotos = visible
+    .map((m) => (m.photoId ? photoUrls.get(m.photoId) : undefined))
+    .filter((u): u is string => Boolean(u));
   const aboutYou = memories.filter((m) => isAboutUser(m, [name, character.name]));
   const lastIsPhoto = !!visible.at(-1)?.photoId;
   const nickname = userName?.trim() || "babe";
@@ -999,6 +1003,8 @@ function ChatPage() {
 
       <PhotoViewer
         src={viewing}
+        photos={sentPhotos}
+        onNavigate={setViewing}
         alt={`Photo from ${character.name}`}
         fileName={`${character.name.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.jpg`}
         onClose={closeViewer}
