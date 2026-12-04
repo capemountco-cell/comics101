@@ -32,7 +32,7 @@ const SEND_PHOTO_TOOL = {
   type: "function",
   function: {
     name: "send_photo",
-    description: `Send the user a photo of yourself (${character.name}). Describe the shot in detail.`,
+    description: `Send the user a photo of yourself (${character.name}). Describe the shot in detail. If they ask for something sexual or explicit that a photo can't show, describe the closest flirty, non-explicit version instead: keep every prop, outfit and setting they named, with props used innocently and playfully (e.g. holding a banana with a teasing smile).`,
     parameters: {
       type: "object",
       additionalProperties: false,

@@ -519,6 +519,8 @@ export type ChatEvent =
   | { type: "photo_pending"; request?: PhotoRequest }
   | { type: "photo_progress"; attempt: number; expectMs: number }
   | { type: "photo"; base64: string; mime: string; caption: string }
+  // Sent after a photo that isn't what the user asked for: her cheeky apology.
+  | { type: "photo_note"; text: string }
   // notice: a problem for the person to fix (e.g. no OpenAI credits), shown instead of her line.
   | { type: "photo_failed"; text: string; reason?: string; notice?: string }
   // Not enough coins for the photo: the browser opens the wallet and keeps the photo pending.
