@@ -127,6 +127,8 @@ export async function handleCall(request: Request): Promise<Response> {
       firstMessage: hello.greeting,
       // Dynamic variables for the agent's prompt, built from what the browser knows.
       variables: {
+        // Her opening line goes in as a variable (the agent's first message is {{first_message}}).
+        first_message: hello.greeting,
         user_name: hello.name || "babe",
         memories: ctx.memories.join("; ").slice(0, 2000) || "nothing yet",
         summary: ctx.summary || "you've been texting for a while",

@@ -159,9 +159,14 @@ the chat.
   `supabase/functions/omegle-voice/index.ts`). That function creates the ElevenLabs agent once,
   with a fixed flirty, non-explicit prompt, and hands out short-lived signed URLs (a wallet id is
   checked when coins are on; calls are rate-limited per caller IP).
-- Her voices come from the ElevenLabs account: up to 3 of its own voices ("My Voices": made,
+- Her voices come from the ElevenLabs account: all of its own voices (up to 12) ("My Voices": made,
   cloned or added from the Voice Library), newest first, or exactly the ones listed in `PINNED`
   in the function (voice ids or names). With none of its own, three premade voices are used.
+  Each voice has its own agent (`omegle-elena-v3-<voice id>`, created on its first call) and her
+  opening line is the `{{first_message}}` dynamic variable: calls use no overrides, which
+  ElevenLabs refused ("Override for field 'first_message' is not allowed by config").
+- If a call drops, the call screen shows ElevenLabs' reason. `?status=1` also reports the agent's
+  voice settings and how its last 5 calls ended (never what was said).
 - `/api/call` forwards to it using `WALLET_DB_URL`. The browser connects with `@elevenlabs/client`
   and passes only her look, the customer's name, memories and summary as dynamic variables, plus
   the chosen voice.

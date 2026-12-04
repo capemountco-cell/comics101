@@ -237,21 +237,33 @@ export function CallScreen({
       const conv = await Conversation.startSession({
         signedUrl: body.signedUrl,
         connectionType: "websocket",
-        dynamicVariables: vars,
-        overrides: {
-          ...(body.voiceId ? { tts: { voiceId: body.voiceId } } : {}),
-          // Her opening line, written for him: his name and something she remembers.
-          ...(body.firstMessage ? { agent: { firstMessage: body.firstMessage } } : {}),
+        // Her opening line (written for him) arrives as the first_message variable, and each voice
+        // has its own agent, so the call needs no overrides (ElevenLabs refuses those).
+        dynamicVariables: {
+          ...vars,
+          ...(body.firstMessage && !vars["first_message"]
+            ? { first_message: body.firstMessage }
+            : {}),
         },
         onConnect: () => {
           if (ending.current) return;
           startedAt.current = Date.now();
           setStage("live");
         },
-        onDisconnect: () => finish(),
+        onDisconnect: (d: { reason: string; message?: string; closeReason?: string }) => {
+          // Hung up normally, or she ended it after talking: nothing to explain.
+          if (d.reason === "user" || (d.reason === "agent" && startedAt.current)) return finish();
+          // Dropped (often before it even connected): say why, so it can be fixed.
+          const why = (d.closeReason || d.message || "").trim().slice(0, 140);
+          console.warn("Call ended:", d);
+          finish(why ? `The call dropped: ${why}` : "The call dropped. Try calling again.");
+        },
         onError: (message: string) => {
           console.warn("Call error:", message);
-          finish("The call dropped. Try calling again.");
+          const why = String(message ?? "")
+            .trim()
+            .slice(0, 140);
+          finish(why ? `The call dropped: ${why}` : "The call dropped. Try calling again.");
         },
         onModeChange: ({ mode }: { mode: string }) => setSpeaking(mode === "speaking"),
         onMessage: (m: { message: string; source: "user" | "ai" }) => {
@@ -367,13 +379,17 @@ export function CallScreen({
           <p className="-mb-2 mt-1 text-xs font-semibold tracking-[0.2em] text-white/60">
             PICK HER VOICE
           </p>
-          <div role="radiogroup" aria-label="Her voice" className="flex flex-col gap-2.5">
+          <div
+            role="radiogroup"
+            aria-label="Her voice"
+            className="-mx-1 -my-1 flex min-h-[132px] flex-1 flex-col gap-2.5 overflow-y-auto px-1 py-1"
+          >
             {voices.map((v) => {
               const selected = v.id === voice;
               return (
                 <div
                   key={v.id}
-                  className={`flex items-center gap-3 rounded-[22px] border py-3.5 pl-[18px] pr-3.5 ${
+                  className={`flex shrink-0 items-center gap-3 rounded-[22px] border py-3 pl-[18px] pr-3.5 ${
                     selected ? "border-white/75 bg-white/10" : "border-white/10 bg-white/[0.03]"
                   }`}
                 >
@@ -406,7 +422,6 @@ export function CallScreen({
             })}
           </div>
 
-          <div className="flex-1" />
           {error && (
             <p role="alert" className="text-center text-sm text-red-300">
               {error}

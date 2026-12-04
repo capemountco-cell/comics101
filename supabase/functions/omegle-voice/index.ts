@@ -2,17 +2,18 @@
 // Lives in the shared "kazaa" Supabase project because the ElevenLabs key is stored here as an
 // Edge Function secret. The browser never sees the key: it gets a short-lived signed URL.
 //
-// POST { action: "voices" }                         -> the three voices with preview clips
+// POST { action: "voices" }                         -> her voices with preview clips
 // POST { action: "session", walletId, voice }       -> { signedUrl, voiceId }
 //
-// The agent's prompt is fixed here (only dynamic variables and the voice can be set per call),
-// so a caller can't repurpose the agent. When the app has coins on, a call needs a valid wallet
-// id; while coins are off (the free preview, no wallets exist) it needs none. Either way, calls
-// are rate-limited per IP.
+// The agent's prompt is fixed here (only dynamic variables can be set per call), so a caller can't
+// repurpose the agent. Her opening line is the {{first_message}} variable, and each voice has its
+// own agent. When the app has coins on, a call needs a valid wallet id; while coins are off (the
+// free preview, no wallets exist) it needs none. Either way, calls are rate-limited per IP.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const XI = "https://api.elevenlabs.io/v1";
-const AGENT_NAME = "omegle-elena-v2";
+/** One agent per voice ("omegle-elena-v3-<voice id>"), so calls need no overrides. */
+const AGENT_PREFIX = "omegle-elena-v3";
 
 /**
  * Her voices. Voices in the ElevenLabs account's "My Voices" (ones you made, cloned or added from
@@ -21,7 +22,7 @@ const AGENT_NAME = "omegle-elena-v2";
  * ones are the fallback.
  */
 const PINNED: string[] = [];
-const MAX_VOICES = 3;
+const MAX_VOICES = 12;
 const DEFAULT_VOICES = [
   { id: "velvet", name: "Velvet", desc: "Soft, warm and velvety", xiName: "Lily", fallback: "pFZP5JQG7iQjIQuC4Bku" },
   { id: "honey", name: "Honey", desc: "Bright, playful, always teasing", xiName: "Jessica", fallback: "cgSgspJ2msm6clMCkdW9" },
@@ -44,6 +45,7 @@ Story so far: {{summary}}
 Your most recent texts, oldest first: {{recent}}`;
 
 const DYNAMIC_DEFAULTS: Record<string, string> = {
+  first_message: "Hey you... mm, I was hoping you'd call.",
   her_name: "Elena",
   her_age: "27",
   her_look: "long wavy balayage hair, hazel eyes, freckles, gold jewellery",
@@ -112,12 +114,19 @@ async function accountVoices(): Promise<XiVoice[]> {
 
 const own = (v: XiVoice) => !!v.category && v.category !== "premade";
 
-/** "Rachel - warm and breathy" -> "Rachel". */
-const shortName = (name: string) => name.split(/\s+[-–|:]\s+/)[0]!.trim().slice(0, 24) || "Her voice";
+/** "Hope - Smooth talker" -> ["Hope", "Smooth talker"]. */
+function splitName(name: string): [string, string] {
+  const m = name.match(/^(.+?)\s*[-–|:]\s+(.+)$/);
+  return m ? [m[1]!.trim(), m[2]!.trim()] : [name.trim(), ""];
+}
+const shortName = (name: string) => splitName(name)[0].slice(0, 24) || "Her voice";
 
 function describe(v: XiVoice): string {
   const l = v.labels ?? {};
-  const text = l.description ?? l.descriptive ?? v.description ?? [l.accent, l.age].filter(Boolean).join(", ");
+  // The part of its name after the dash says the most ("Smooth talker"); then its labels.
+  const text =
+    splitName(v.name)[1] ||
+    (l.description ?? l.descriptive ?? v.description ?? [l.accent, l.age].filter(Boolean).join(", "));
   const clean = (text ?? "").replace(/\s+/g, " ").trim();
   if (!clean) return "Her own voice";
   const short = clean.length > 42 ? `${clean.slice(0, 40).trimEnd()}…` : clean;
@@ -149,40 +158,80 @@ async function voices(): Promise<Voice[]> {
   });
 }
 
-let agentId: string | null = null;
+const agents = new Map<string, string>();
 
-async function ensureAgent(): Promise<string> {
-  if (agentId) return agentId;
-  const found = await xi(`/convai/agents?search=${encodeURIComponent(AGENT_NAME)}&page_size=10`);
+/** The agent for one voice: found by name, or created the first time that voice is called. */
+async function ensureAgent(voiceId: string): Promise<string> {
+  const cached = agents.get(voiceId);
+  if (cached) return cached;
+  const name = `${AGENT_PREFIX}-${voiceId}`;
+  const found = await xi(`/convai/agents?search=${encodeURIComponent(name)}&page_size=10`);
   if (found.ok) {
     const body = (await found.json()) as { agents?: { agent_id: string; name: string }[] };
-    const hit = body.agents?.find((a) => a.name === AGENT_NAME);
-    if (hit) return (agentId = hit.agent_id);
+    const hit = body.agents?.find((a) => a.name === name);
+    if (hit) {
+      agents.set(voiceId, hit.agent_id);
+      return hit.agent_id;
+    }
   }
-  const v = await voices();
   const res = await xi("/convai/agents/create", {
     method: "POST",
     body: JSON.stringify({
-      name: AGENT_NAME,
+      name,
       conversation_config: {
         agent: {
-          first_message: "Hey {{user_name}}... mm, I was hoping you'd call.",
+          first_message: "{{first_message}}",
           language: "en",
           dynamic_variables: { dynamic_variable_placeholders: DYNAMIC_DEFAULTS },
           prompt: { prompt: PROMPT, llm: "gpt-4.1-mini", temperature: 0.8 },
         },
-        tts: { voice_id: v[0]!.voiceId, model_id: "eleven_flash_v2", stability: 0.45, similarity_boost: 0.8 },
+        tts: { voice_id: voiceId, model_id: "eleven_flash_v2", stability: 0.45, similarity_boost: 0.8 },
         conversation: { max_duration_seconds: 1800 },
-      },
-      platform_settings: {
-        overrides: {
-          conversation_config_override: { tts: { voice_id: true }, agent: { first_message: true } },
-        },
       },
     }),
   });
   if (!res.ok) throw new Error(`Agent create failed (${res.status}): ${await res.text()}`);
-  return (agentId = ((await res.json()) as { agent_id: string }).agent_id);
+  const id = ((await res.json()) as { agent_id: string }).agent_id;
+  agents.set(voiceId, id);
+  return id;
+}
+
+/**
+ * For setup checks: the agent's voice settings and how its last few calls ended (status, length
+ * and ElevenLabs' end reason; never what was said).
+ */
+async function diagnose(): Promise<Record<string, unknown>> {
+  try {
+    const id = await ensureAgent((await voices())[0]!.voiceId);
+    const a = await xi(`/convai/agents/${id}`);
+    const agent = a.ok ? ((await a.json()) as Record<string, any>) : { error: a.status };
+    const c = await xi(`/convai/conversations?agent_id=${id}&page_size=5`);
+    const list = c.ok ? (((await c.json()) as { conversations?: any[] }).conversations ?? []) : [];
+    const calls = [];
+    for (const conv of list.slice(0, 5)) {
+      const d = await xi(`/convai/conversations/${conv.conversation_id}`);
+      const m = d.ok ? (((await d.json()) as Record<string, any>).metadata ?? {}) : {};
+      calls.push({
+        at: conv.start_time_unix_secs,
+        status: conv.status,
+        seconds: conv.call_duration_secs,
+        ended: m.termination_reason ?? null,
+        error: m.error ?? null,
+      });
+    }
+    return {
+      agent: {
+        id,
+        tts: agent.conversation_config?.tts,
+        overrides: agent.platform_settings?.overrides,
+        auth: agent.platform_settings?.auth,
+        error: agent.error,
+      },
+      calls,
+    };
+  } catch (err) {
+    return { diagnoseError: String(err) };
+  }
 }
 
 const WINDOW_MS = 10 * 60_000;
@@ -226,6 +275,7 @@ Deno.serve(async (req) => {
     return json(200, {
       key: keyName(),
       myVoices: mine.map((v) => ({ id: v.voice_id, name: v.name, category: v.category })),
+      ...(apiKey() ? await diagnose() : {}),
     });
   }
   if (!apiKey()) return json(503, { error: "Voice calls aren't set up yet." });
@@ -247,7 +297,7 @@ Deno.serve(async (req) => {
         return json(403, { error: "Open the app again to start a call." });
       }
       const v = (await voices()).find((x) => x.id === body.voice) ?? (await voices())[0]!;
-      const id = await ensureAgent();
+      const id = await ensureAgent(v.voiceId);
       const res = await xi(`/convai/conversation/get-signed-url?agent_id=${id}`, { method: "GET" });
       if (!res.ok) throw new Error(`Signed URL failed (${res.status}): ${await res.text()}`);
       const { signed_url } = (await res.json()) as { signed_url: string };
