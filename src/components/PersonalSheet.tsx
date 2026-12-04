@@ -81,132 +81,136 @@ export function PersonalSheet({
 
   return (
     <GlassSheet open={open} onClose={onClose} labelledBy="personal-title">
-      <form onSubmit={submit} className="-mx-6 flex flex-col gap-5 overflow-y-auto px-6 pb-1">
-        <div className="flex flex-col gap-1 pr-12">
-          <h2 id="personal-title" className="text-2xl font-extrabold tracking-tight">
-            A personal photo from {name}
-          </h2>
-          <p className="text-sm leading-snug text-white/65">
-            She holds up a handwritten note with your name, in the scene you pick.
-          </p>
-        </div>
+      <form onSubmit={submit} className="-mx-6 flex min-h-0 flex-col">
+        {/* The fields scroll; the order button stays pinned at full size below them. */}
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-4">
+          <div className="flex flex-col gap-1 pr-12">
+            <h2 id="personal-title" className="text-2xl font-extrabold tracking-tight">
+              A personal photo from {name}
+            </h2>
+            <p className="text-sm leading-snug text-white/65">
+              She holds up a handwritten note with your name, in the scene you pick.
+            </p>
+          </div>
 
-        <div role="radiogroup" aria-label="Package" className="grid grid-cols-2 gap-2.5">
-          {PERSONAL_TIERS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="radio"
-              aria-checked={tier === t.id}
-              onClick={() => setTier(t.id)}
-              className={`flex flex-col gap-1 rounded-[22px] border p-3.5 text-left transition active:scale-[0.99] ${
-                tier === t.id
-                  ? "border-white/70 bg-white/[0.1]"
-                  : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]"
-              }`}
-            >
-              <span className="flex items-center gap-1.5 text-base font-bold">
-                {t.id === "full" ? (
-                  <Mic className="size-4" strokeWidth={2} />
-                ) : (
-                  <PenLine className="size-4" strokeWidth={2} />
-                )}
-                {t.label}
-              </span>
-              <span className="text-xs leading-snug text-white/65">{t.detail}</span>
-              <span className="mt-1 text-sm font-semibold text-[#e9c46a]">{t.cost} coins</span>
-            </button>
-          ))}
-        </div>
-
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-semibold tracking-[0.2em] text-white/55">
-            NAME ON HER NOTE
-          </span>
-          <input
-            value={noteName}
-            maxLength={NAME_MAX}
-            onChange={(e) => setNoteName(e.target.value)}
-            placeholder="Your name"
-            autoComplete="given-name"
-            className="h-12 rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-base outline-none placeholder:text-white/40 focus:border-white/30"
-          />
-        </label>
-
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-xs font-semibold tracking-[0.2em] text-white/55">
-            SCENE
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {PERSONAL_SCENES.map((s) => (
+          <div role="radiogroup" aria-label="Package" className="grid grid-cols-2 gap-2.5">
+            {PERSONAL_TIERS.map((t) => (
               <button
-                key={s.id}
+                key={t.id}
                 type="button"
-                aria-pressed={sceneId === s.id}
-                onClick={() => setSceneId(s.id)}
-                className={chip(sceneId === s.id)}
+                role="radio"
+                aria-checked={tier === t.id}
+                onClick={() => setTier(t.id)}
+                className={`flex flex-col gap-1 rounded-[22px] border p-3.5 text-left transition active:scale-[0.99] ${
+                  tier === t.id
+                    ? "border-white/70 bg-white/[0.1]"
+                    : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]"
+                }`}
               >
-                <span aria-hidden>{s.emoji}</span> {s.label}
+                <span className="flex items-center gap-1.5 text-base font-bold">
+                  {t.id === "full" ? (
+                    <Mic className="size-4" strokeWidth={2} />
+                  ) : (
+                    <PenLine className="size-4" strokeWidth={2} />
+                  )}
+                  {t.label}
+                </span>
+                <span className="text-xs leading-snug text-white/65">{t.detail}</span>
+                <span className="mt-1 text-sm font-semibold text-[#e9c46a]">{t.cost} coins</span>
               </button>
             ))}
-            <button
-              type="button"
-              aria-pressed={sceneId === "custom"}
-              onClick={() => setSceneId("custom")}
-              className={chip(sceneId === "custom")}
-            >
-              <span aria-hidden>✨</span> Your idea
-            </button>
           </div>
-          {sceneId === "custom" && (
-            <input
-              aria-label="Your scene"
-              value={customScene}
-              maxLength={CUSTOM_SCENE_MAX}
-              onChange={(e) => setCustomScene(e.target.value)}
-              placeholder="e.g. a ski lodge by the fire, snowy window behind her"
-              className="mt-1 h-12 rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-base outline-none placeholder:text-white/40 focus:border-white/30"
-            />
-          )}
-        </fieldset>
 
-        {tier === "full" && (
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-semibold tracking-[0.2em] text-white/55">
-              WHAT SHOULD SHE SAY?
+              NAME ON HER NOTE
             </span>
-            <textarea
-              value={message}
-              maxLength={MESSAGE_MAX}
-              rows={2}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="e.g. Happy birthday, wish I was there to celebrate with you"
-              className="resize-none rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-base outline-none placeholder:text-white/40 focus:border-white/30"
+            <input
+              value={noteName}
+              maxLength={NAME_MAX}
+              onChange={(e) => setNoteName(e.target.value)}
+              placeholder="Your name"
+              autoComplete="given-name"
+              className="h-12 rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-base outline-none placeholder:text-white/40 focus:border-white/30"
             />
-            <span className="text-xs text-white/45">
-              She says your name and puts your message in her own words.
-            </span>
           </label>
-        )}
 
-        {error && (
-          <p role="alert" className="text-center text-sm text-red-300">
-            {error}
-          </p>
-        )}
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-xs font-semibold tracking-[0.2em] text-white/55">
+              SCENE
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {PERSONAL_SCENES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-pressed={sceneId === s.id}
+                  onClick={() => setSceneId(s.id)}
+                  className={chip(sceneId === s.id)}
+                >
+                  <span aria-hidden>{s.emoji}</span> {s.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-pressed={sceneId === "custom"}
+                onClick={() => setSceneId("custom")}
+                className={chip(sceneId === "custom")}
+              >
+                <span aria-hidden>✨</span> Your idea
+              </button>
+            </div>
+            {sceneId === "custom" && (
+              <input
+                aria-label="Your scene"
+                value={customScene}
+                maxLength={CUSTOM_SCENE_MAX}
+                onChange={(e) => setCustomScene(e.target.value)}
+                placeholder="e.g. a ski lodge by the fire, snowy window behind her"
+                className="mt-1 h-12 rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-base outline-none placeholder:text-white/40 focus:border-white/30"
+              />
+            )}
+          </fieldset>
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="flex h-12 items-center justify-center gap-2 rounded-full bg-white px-5 text-[15px] font-semibold text-black transition active:scale-[0.98] disabled:opacity-50"
-        >
-          {busy ? "She's on it…" : `Order for ${chosen.cost} coins`}
-        </button>
-        {coinsEnabled && typeof balance === "number" && (
-          <p className="-mt-2 text-center text-xs text-white/50">
-            You have {balance} coins · 18+ only · your coins come back if it doesn&apos;t work out
-          </p>
-        )}
+          {tier === "full" && (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold tracking-[0.2em] text-white/55">
+                WHAT SHOULD SHE SAY?
+              </span>
+              <textarea
+                value={message}
+                maxLength={MESSAGE_MAX}
+                rows={2}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="e.g. Happy birthday, wish I was there to celebrate with you"
+                className="resize-none rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-base outline-none placeholder:text-white/40 focus:border-white/30"
+              />
+              <span className="text-xs text-white/45">
+                She says your name and puts your message in her own words.
+              </span>
+            </label>
+          )}
+        </div>
+
+        <div className="flex shrink-0 flex-col gap-2.5 border-t border-white/[0.08] px-6 pt-3.5">
+          {error && (
+            <p role="alert" className="text-center text-sm text-red-300">
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={busy}
+            className="flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-base font-bold text-black transition active:scale-[0.98] disabled:opacity-50"
+          >
+            {busy ? "She's on it…" : `Order for ${chosen.cost} coins`}
+          </button>
+          {coinsEnabled && typeof balance === "number" && (
+            <p className="text-center text-xs text-white/55">
+              You have {balance} coins · 18+ only · your coins come back if it doesn&apos;t work out
+            </p>
+          )}
+        </div>
       </form>
     </GlassSheet>
   );

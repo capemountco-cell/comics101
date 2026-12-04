@@ -739,14 +739,14 @@ function ChatPage() {
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-black font-sans text-white">
-      <header className="relative z-10 flex items-center gap-2 px-3 pt-[max(1rem,env(safe-area-inset-top))]">
+      <header className="relative z-10 flex items-center gap-2.5 px-3.5 pt-[max(1rem,env(safe-area-inset-top))]">
         <Link
           to="/settings"
           aria-label={`Customize ${name}`}
-          className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-white/[0.08] bg-black/45 pl-1.5 pr-4 text-white no-underline backdrop-blur-2xl transition hover:bg-black/60"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-full py-1 pr-2 text-white no-underline transition active:opacity-80"
         >
-          <span aria-hidden className="relative size-9 shrink-0">
-            <span className="grid size-9 place-items-center overflow-hidden rounded-full bg-[#5a4034] text-sm font-bold">
+          <span aria-hidden className="relative size-[46px] shrink-0">
+            <span className="grid size-[46px] place-items-center overflow-hidden rounded-full bg-[#5a4034] text-base font-bold ring-2 ring-white/15">
               {avatarUrl ? (
                 <img src={avatarUrl} alt="" className="size-full object-cover" />
               ) : (
@@ -754,16 +754,16 @@ function ChatPage() {
               )}
             </span>
             {loggedIn ? (
-              <span className="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full border-2 border-black bg-white">
-                <Lock className="size-2 text-black" strokeWidth={3.5} />
+              <span className="absolute -bottom-0.5 -right-0.5 grid size-[18px] place-items-center rounded-full border-2 border-black bg-white">
+                <Lock className="size-2.5 text-black" strokeWidth={3.5} />
               </span>
             ) : (
-              <span className="absolute -bottom-px -right-px size-2.5 rounded-full border-2 border-black bg-green-400" />
+              <span className="absolute -bottom-px -right-px size-[13px] rounded-full border-[2.5px] border-black bg-[#34c759]" />
             )}
           </span>
-          <span className="flex min-w-0 flex-col leading-tight">
-            <span className="text-[15px] font-semibold">{name}</span>
-            <span className="truncate text-xs text-white/60">
+          <span className="flex min-w-0 flex-col leading-tight [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">
+            <span className="truncate text-[17px] font-bold tracking-tight">{name}</span>
+            <span className="truncate text-[13px] text-white/65">
               {sending
                 ? "typing…"
                 : loggedIn
@@ -772,42 +772,46 @@ function ChatPage() {
             </span>
           </span>
         </Link>
-        {loggedIn ? (
+        <div className="flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-black/45 p-1 backdrop-blur-2xl">
+          {loggedIn ? (
+            <button
+              type="button"
+              aria-label="Log out"
+              title="Log out"
+              onClick={() => void logOut()}
+              className="grid size-11 place-items-center rounded-full text-white transition hover:bg-white/10 active:scale-[0.94]"
+            >
+              <LogOut className="size-5" strokeWidth={2} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              aria-label="Log in"
+              title="Log in"
+              onClick={logIn}
+              className="grid size-11 place-items-center rounded-full text-white transition hover:bg-white/10 active:scale-[0.94]"
+            >
+              <KeyRound className="size-5" strokeWidth={2} />
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => void logOut()}
-            className="flex h-12 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-4 text-sm font-semibold backdrop-blur-2xl transition hover:bg-white/10"
+            aria-label={`Call ${name}`}
+            disabled={!ready}
+            onClick={() => setCallOpen(true)}
+            className="grid size-11 place-items-center rounded-full bg-[#34c759] text-[#04210d] transition hover:brightness-105 active:scale-[0.94] disabled:opacity-50"
           >
-            <LogOut className="size-4" strokeWidth={2} />
-            Log out
+            <Phone className="size-[19px]" fill="currentColor" strokeWidth={0} />
           </button>
-        ) : (
           <button
             type="button"
-            onClick={logIn}
-            className="flex h-12 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-black transition hover:bg-white/95 active:scale-[0.97]"
+            aria-label="More options"
+            onClick={() => setMenuOpen(true)}
+            className="grid size-11 place-items-center rounded-full text-white transition hover:bg-white/10 active:scale-[0.94]"
           >
-            <KeyRound className="size-4" strokeWidth={2} />
-            Log in
+            <MoreHorizontal className="size-5" strokeWidth={2} />
           </button>
-        )}
-        <button
-          type="button"
-          aria-label={`Call ${name}`}
-          disabled={!ready}
-          onClick={() => setCallOpen(true)}
-          className="grid size-12 shrink-0 place-items-center rounded-full bg-[#34c759] text-[#04210d] transition hover:brightness-105 active:scale-[0.94] disabled:opacity-50"
-        >
-          <Phone className="size-5" fill="currentColor" strokeWidth={0} />
-        </button>
-        <button
-          type="button"
-          aria-label="More options"
-          onClick={() => setMenuOpen(true)}
-          className="grid size-12 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-black/45 backdrop-blur-2xl transition hover:bg-black/60"
-        >
-          <MoreHorizontal className="size-5" strokeWidth={1.75} />
-        </button>
+        </div>
       </header>
 
       {loginTip && ready && (
@@ -979,14 +983,14 @@ function ChatPage() {
               )}
             </div>
           )}
-          <div className="mb-2 flex px-1">
+          <div className="mb-2 flex justify-center px-1">
             <button
               type="button"
               disabled={!ready || ordering}
               onClick={() => setPersonalOpen(true)}
-              className="flex h-9 items-center gap-1.5 rounded-full border border-white/[0.1] bg-black/45 px-3.5 text-[13px] font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-black/60 active:scale-[0.97] disabled:opacity-50"
+              className="flex h-11 items-center gap-2 rounded-full border border-white/[0.14] bg-black/45 px-[18px] text-sm font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-black/60 active:scale-[0.97] disabled:opacity-50"
             >
-              <PenLine className="size-3.5" strokeWidth={2} />
+              <PenLine className="size-4" strokeWidth={2} />
               Personal photo &amp; voice note
             </button>
           </div>
