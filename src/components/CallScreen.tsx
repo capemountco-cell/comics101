@@ -65,6 +65,10 @@ type Props = {
   onHeardVoicemail?: ((id: string) => void) | undefined;
   /** Shown once she's left all her free voicemails: buying coins gets 2 more. */
   onMoreVoicemails?: (() => void) | undefined;
+  /** Open on her voicemails (tapped a call in the chat). */
+  startOnVoicemails?: boolean | undefined;
+  /** You've called her, so voicemails can come: show the Voicemails row even while it's empty. */
+  voicemailsStarted?: boolean | undefined;
 };
 
 export function CallScreen({
@@ -83,11 +87,13 @@ export function CallScreen({
   onUnlockVoicemail,
   onHeardVoicemail,
   onMoreVoicemails,
+  startOnVoicemails = false,
+  voicemailsStarted = false,
 }: Props) {
   const [showVoicemails, setShowVoicemails] = useState(false);
   useEffect(() => {
-    if (!open) setShowVoicemails(false);
-  }, [open]);
+    setShowVoicemails(open && startOnVoicemails);
+  }, [open, startOnVoicemails]);
   const perMinute = perMinuteProp ?? COIN_PRICES.callPerMinute;
   const balance = balanceProp ?? null;
   const [voices, setVoices] = useState<CallVoice[]>(CALL_VOICES);
@@ -357,7 +363,7 @@ export function CallScreen({
             </div>
           </div>
 
-          {voicemails.length > 0 && (
+          {(voicemails.length > 0 || voicemailsStarted) && (
             <button
               type="button"
               onClick={() => setShowVoicemails(true)}
