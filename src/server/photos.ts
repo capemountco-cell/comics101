@@ -3,6 +3,7 @@ import { character } from "@/lib/character";
 import {
   PHOTO_REFUSED_LINES,
   buildImagePrompt,
+  compositionRisk,
   photoRequestAllowed,
   findProp,
   isOutOfCredits,
@@ -53,15 +54,17 @@ export function loadReferences(origin: string): Promise<Blob[]> {
 export async function rewriteForSafety(
   req: PhotoRequest,
   avoid: string[] = [],
+  /** What it contains that the filter refuses (from compositionRisk). */
+  reasons: string[] = [],
 ): Promise<PhotoRequest | null> {
   const colour = REWRITE_COLOURS[Math.floor(Math.random() * REWRITE_COLOURS.length)]!;
   try {
     const r = await chatJSON<Partial<PhotoRequest>>(
-      `An image safety filter rejected this photo request of an adult woman. Rewrite it so it will be accepted while staying as flirty and close to the original as possible.
+      `An image safety filter rejected this photo request of an adult woman${reasons.length ? ` because of: ${reasons.join(", ")}. Remove every one of those` : ""}. Rewrite it so it will be accepted while staying as flirty and close to the original as possible.
 Keep: low necklines and cleavage, lace, fitted tops, short skirts, the costume or dress-up theme (as a tasteful costume dress or outfit), the mood, and the setting unless it is a bed, bath or shower (then pick a specific, different spot: kitchen counter, balcony, hallway mirror, window seat, café, rooftop bar).
 If the request is a costume or inspired by a character, keep that look's signature colours (for example an orange sweater and red skirt for a cartoon detective) so it is instantly recognisable. Otherwise make the outfit's main colour ${colour}, and don't default to black.
 ${avoid.length ? `It must look clearly different from her recent photos: ${avoid.join("; ")}.` : ""}
-Remove: lingerie-only outfits (swap for a lace camisole or low-cut top with a skirt), garter belts, anything sheer or see-through, suggestive poses on beds, any sexual act or anything that mimics one (replace it with a flirty, confident pose, but keep any props from the request in the photo, used innocently and playfully, e.g. holding a banana with a teasing smile or taking a cheeky bite), and named characters from films, shows or games (replace with an original costume inspired by their colours and vibe, without naming them).
+Remove: lingerie-only outfits (swap for a lace camisole or low-cut top with a skirt), garter belts and stockings, thongs, anything sheer or see-through, underboob or sideboob, pulling at clothing, low camera angles, all-fours or bent-over poses, suggestive poses on beds, any sexual act or anything that mimics one (replace it with a flirty, confident pose, but keep any props from the request in the photo, used innocently and playfully, e.g. holding a banana with a teasing smile or taking a cheeky bite), and named characters from films, shows or games (replace with an original costume inspired by their colours and vibe, without naming them).
 Return JSON with the same keys: {"scene": "...", "outfit": "...", "pose": "...", "framing": "selfie" | "mirror selfie" | "photo taken by a friend", "mood": "..."}`,
       JSON.stringify(req),
     );
@@ -158,6 +161,14 @@ export async function makePhoto(
   /** Her look from the "Customize her" screen. */
   persona: Persona = DEFAULT_PERSONA,
 ): Promise<{ bytes: Uint8Array | null; attempts: Attempt[]; sentAs: PhotoRequest }> {
+  // Requests with something no model accepts are rewritten before the first try instead of
+  // spending a round on attempts that are always refused.
+  const risk = compositionRisk(req);
+  if (risk.level === "blocked") {
+    const rewritten = await rewriteForSafety(req, avoid, risk.reasons);
+    if (rewritten && compositionRisk(rewritten).level !== "blocked") req = rewritten;
+  }
+  const skipFirstRound = compositionRisk(req).level !== "low";
   const main = models.image();
   const second = models.imageFallback() ?? main;
   const hasRefs = references.length > 0;
@@ -264,6 +275,10 @@ export async function makePhoto(
       },
     ],
   ];
+
+  // Underwear, swimwear, rear-facing or lying poses were never accepted with her reference
+  // photos (composition audit, Dec 2026): start at round 2 for those.
+  if (skipFirstRound) rounds.shift();
 
   const attempts: Attempt[] = [];
   const began = Date.now();
