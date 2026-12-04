@@ -367,7 +367,7 @@ export function CallScreen({
             <button
               type="button"
               onClick={() => void startCall()}
-              className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-[#34c759] text-[17px] font-bold text-[#04210d] transition active:scale-[0.98]"
+              className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-[#2fa36b] text-[17px] font-bold text-[#04210d] transition active:scale-[0.98]"
             >
               <Phone className="size-5" fill="currentColor" strokeWidth={0} />
               Call {name}
