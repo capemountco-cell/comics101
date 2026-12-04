@@ -308,7 +308,7 @@ export function buildImagePrompt(
   const persona = opts.persona ?? DEFAULT_PERSONA;
   const appearance = personaAppearance(persona);
   const who = opts.withReference
-    ? `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos for her face, eyes, freckles, hair, gold earrings and her figure, so she is clearly the same person; her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${appearance}.`
+    ? `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos for her face, eyes, freckles, hair and gold jewellery, so she is clearly the same person; her figure follows the description below, and her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${appearance}.`
     : `A ${req.framing} of the same adult woman every time: ${appearance}.`;
   const look = opts.faceless
     ? `Camera: ${opts.faceless}. Her face must NOT be visible. Her ${personaIdentifiers(persona)} and freckled skin are clearly visible so it is unmistakably her.${opts.look ? ` Lighting: ${opts.look.light}.` : ""}`
