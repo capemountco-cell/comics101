@@ -25,7 +25,7 @@ export type WalletState = {
   freeMessagesPerDay: number;
   /** The wallet sheet is open, and why. */
   open: null | {
-    reason: "browse" | "photo" | "look" | "message" | "personal" | "voicemail";
+    reason: "browse" | "photo" | "look" | "message" | "personal" | "voicemail" | "voicemailMore";
     cost?: number;
   };
   /** Coins just added by a purchase, for a thank-you note. */

@@ -15,9 +15,11 @@ type Props = {
   onUnlock: (id: string) => Promise<string | null>;
   onHeard: (id: string) => void;
   onBack: () => void;
+  /** She's left all her free voicemails: buying coins gets 2 more. */
+  onMore?: (() => void) | undefined;
 };
 
-export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack }: Props) {
+export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, onMore }: Props) {
   const [playing, setPlaying] = useState<string | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
@@ -151,6 +153,23 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack }:
           );
         })}
       </ul>
+      {onMore && (
+        <button
+          type="button"
+          onClick={onMore}
+          className="flex items-center gap-3 rounded-2xl bg-white/[0.06] px-4 py-3.5 text-left"
+        >
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-[15px] font-bold">Want 2 more from {name}?</span>
+            <span className="text-[13px] text-white/60">
+              Top up your coins and she&apos;ll leave you 2 more voicemails.
+            </span>
+          </span>
+          <span className="shrink-0 rounded-full bg-[#e9c46a] px-3 py-1.5 text-[13px] font-bold text-black">
+            Top up
+          </span>
+        </button>
+      )}
     </div>
   );
 }

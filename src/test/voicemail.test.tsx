@@ -8,7 +8,11 @@ import {
   MAX_CATCH_UP,
   MAX_GAP_MS,
   MIN_GAP_MS,
+  BONUS_VOICEMAILS,
+  FREE_VOICEMAILS,
   afterCall,
+  afterPurchase,
+  bonusAvailable,
   deliverDue,
 } from "@/lib/voicemail";
 
@@ -44,7 +48,38 @@ describe("voicemail schedule", () => {
     const now = t0 + 30 * 24 * H;
     const r = deliverDue(s, now, () => 0, id);
     expect(r.added).toBe(MAX_CATCH_UP);
-    expect(r.state.nextAt!).toBeGreaterThan(now);
+  });
+
+  it("stops at 3, and buying coins unlocks only 2 more", () => {
+    const t0 = 1_000_000_000_000;
+    let s = afterCall(EMPTY_VOICEMAILS, t0);
+    let now = t0;
+    for (let i = 0; i < 10; i++) {
+      now += 40 * H;
+      s = deliverDue(s, now, () => 0.5, id).state;
+    }
+    expect(s.items).toHaveLength(FREE_VOICEMAILS);
+    expect(s.nextAt).toBeNull();
+    expect(bonusAvailable(s)).toBe(true);
+
+    s = afterPurchase(s, now, () => 0.5);
+    expect(bonusAvailable(s)).toBe(false);
+    expect(s.nextAt!).toBeGreaterThan(now);
+    // A second purchase changes nothing.
+    expect(afterPurchase(s, now)).toBe(s);
+    for (let i = 0; i < 10; i++) {
+      now += 40 * H;
+      s = deliverDue(s, now, () => 0.5, id).state;
+    }
+    expect(s.items).toHaveLength(FREE_VOICEMAILS + BONUS_VOICEMAILS);
+    expect(s.nextAt).toBeNull();
+  });
+
+  it("a purchase before she's used up her free ones just raises the cap", () => {
+    const t0 = 1_000_000_000_000;
+    const s = afterPurchase(afterCall(EMPTY_VOICEMAILS, t0), t0);
+    expect(s.bonus).toBe(true);
+    expect(s.nextAt).toBe(t0 + FIRST_VOICEMAIL_MS);
   });
 });
 

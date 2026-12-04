@@ -33,6 +33,8 @@ import type { VoicemailView } from "@/components/VoicemailList";
 import {
   EMPTY_VOICEMAILS,
   afterCall,
+  afterPurchase,
+  bonusAvailable,
   deliverDue,
   whenLabel,
   type VoicemailState,
@@ -625,6 +627,13 @@ function ChatPage() {
     if (!wallet.justAdded || !ready) return;
     showToast(`${wallet.justAdded} coins added`, 2400);
     clearJustAdded();
+    // Buying coins unlocks her 2 extra voicemails.
+    const vm = afterPurchase(voicemailsRef.current, Date.now());
+    if (vm !== voicemailsRef.current) {
+      voicemailsRef.current = vm;
+      setVoicemails(vm);
+      void saveVoicemails(vm).catch(() => {});
+    }
     coinBlocked.current = false;
     void resumePhoto();
   }, [wallet.justAdded, ready, showToast, resumePhoto]);
@@ -1306,6 +1315,11 @@ function ChatPage() {
               ? { ...v, items: v.items.map((x) => (x.id === id ? { ...x, heard: true } : x)) }
               : v,
           )
+        }
+        onMoreVoicemails={
+          wallet.payments && bonusAvailable(voicemails)
+            ? () => openWalletSheet("voicemailMore")
+            : undefined
         }
         walletId={wallet.walletId}
         context={callContext}
