@@ -792,7 +792,7 @@ function ChatPage() {
           onClick={() => setCallOpen(true)}
           className="grid size-[46px] shrink-0 place-items-center rounded-full bg-[#2fa36b] text-[#04210d] transition hover:brightness-105 active:scale-[0.94] disabled:opacity-50"
         >
-          <Phone className="size-[19px]" fill="currentColor" strokeWidth={0} />
+          <Phone className="size-5" strokeWidth={2.25} />
         </button>
         <button
           type="button"
