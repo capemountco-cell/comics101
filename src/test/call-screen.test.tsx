@@ -10,7 +10,10 @@ function show() {
       onClose={() => {}}
       name="Elena"
       walletId="11111111-1111-1111-1111-111111111111"
-      context={async () => ({})}
+      context={async () => ({
+        context: { herName: "Elena", userName: "", memories: [], summary: "", recent: [] },
+        variables: {},
+      })}
     />,
   );
 }

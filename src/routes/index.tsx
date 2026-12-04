@@ -386,24 +386,29 @@ function ChatPage() {
     }
   }
 
-  /** What she knows from the texts, so the call sounds like the same girl. */
-  async function callContext(): Promise<Record<string, string>> {
+  /** What she knows from the texts, so the call sounds like the same girl and greets him by name. */
+  async function callContext() {
     const persona = customRef.current?.persona ?? DEFAULT_PERSONA;
+    const herName = persona.name || character.name;
     const summary = await loadSummary().catch(() => "");
-    const known = (await loadMemories().catch(() => [] as StoredMemory[]))
-      .filter((m) => isAboutUser(m, [persona.name, character.name]))
-      .sort((a, b) => b.importance - a.importance)
-      .slice(0, 12)
-      .map((m) => m.content)
-      .join("; ");
+    const memories = (await loadMemories().catch(() => [] as StoredMemory[]))
+      .filter((m) => isAboutUser(m, [herName, character.name]))
+      .sort((a, b) => b.importance - a.importance || b.createdAt - a.createdAt)
+      .slice(0, 20)
+      .map((m) => m.content);
+    // The last few texts (not photos or calls), oldest first.
+    const recent = messagesRef.current
+      .filter((m) => m.content && !m.photoId && !m.audioId && !m.content.startsWith("📞"))
+      .slice(-12)
+      .map((m) => `${m.role === "user" ? "Him" : herName}: ${m.content.slice(0, 300)}`);
     return {
-      her_name: persona.name || character.name,
-      her_age: String(personaAge(persona)),
-      her_look: personaAppearance(persona),
-      her_personality: personaPersonality(persona),
-      user_name: userName?.trim() || "babe",
-      memories: known.slice(0, 1200) || "nothing yet",
-      summary: summary.slice(0, 1200) || "you've been texting for a while",
+      context: { herName, userName: userName?.trim() ?? "", memories, summary, recent },
+      variables: {
+        her_name: herName,
+        her_age: String(personaAge(persona)),
+        her_look: personaAppearance(persona),
+        her_personality: personaPersonality(persona),
+      },
     };
   }
 

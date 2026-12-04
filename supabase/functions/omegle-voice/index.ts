@@ -10,7 +10,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const XI = "https://api.elevenlabs.io/v1";
-const AGENT_NAME = "omegle-elena-v1";
+const AGENT_NAME = "omegle-elena-v2";
 
 /** Our three voices: ElevenLabs premade voices, matched by name, with fallback ids. */
 const VOICES = [
@@ -29,8 +29,10 @@ Hard limits: never roleplay anyone under 18 or with childlike traits, nothing no
 
 About you: {{her_look}}. Your personality: {{her_personality}}
 
-About them (from your texts): name {{user_name}}. What you remember: {{memories}}
-Story so far: {{summary}}`;
+Who you're talking to: {{user_name}}. You've been texting each other, so this call is personal: use his name naturally now and then, bring up things you remember about him and from your recent texts, ask about them, and pick up threads from where you left off. Never say you "have notes" or "a memory"; you just remember, like anyone would.
+What you remember about him: {{memories}}
+Story so far: {{summary}}
+Your most recent texts, oldest first: {{recent}}`;
 
 const DYNAMIC_DEFAULTS: Record<string, string> = {
   her_name: "Elena",
@@ -40,6 +42,7 @@ const DYNAMIC_DEFAULTS: Record<string, string> = {
   user_name: "babe",
   memories: "nothing yet",
   summary: "you've been texting for a while",
+  recent: "nothing yet",
 };
 
 const cors = {

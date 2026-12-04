@@ -1,7 +1,73 @@
 // POST /api/call: live voice calls. Forwards to the "omegle-voice" Supabase Edge Function, which
 // holds the ElevenLabs key and returns the voice list or a short-lived signed URL for a call.
 // Calls are free for now; per-minute coins come later.
-import { env } from "./openai";
+import { cleanText } from "@/lib/personal";
+import { undash } from "@/lib/companion";
+
+import { chatJSON, env } from "./openai";
+
+export type CallContext = {
+  herName: string;
+  userName: string;
+  memories: string[];
+  summary: string;
+  recent: string[];
+};
+
+/** The context the browser sends from its on-device chat: trimmed and capped. */
+export function parseContext(raw: unknown): CallContext {
+  const b = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const list = (v: unknown, n: number, max: number) =>
+    Array.isArray(v)
+      ? v
+          .slice(0, n)
+          .map((x) => cleanText(x, max))
+          .filter(Boolean)
+      : [];
+  return {
+    herName: cleanText(b["herName"], 40) || "Elena",
+    userName: cleanText(b["userName"], 40),
+    memories: list(b["memories"], 20, 300),
+    summary: cleanText(b["summary"], 1500),
+    recent: list(b["recent"], 12, 300),
+  };
+}
+
+const GREETING_PROMPT = `You write the very first words a flirty, affectionate woman says when she answers a phone call from the man she's been texting and is really into. She is a fictional AI companion in an adults-only app.
+Rules:
+- Greet him by his first name if you know it (find it in the context if not given), warmly, like you recognise his voice instantly.
+- Weave in ONE specific thing you remember about him or from your recent texts, so it's clearly personal.
+- Flirty, sensual and teasing, voice soft and intimate; suggestive is fine but never explicit or graphic (no sex acts, no body parts beyond a tasteful hint). If a memory is explicit, allude to it playfully and vaguely instead of repeating it.
+- One or two short spoken sentences, under 30 words. Natural speech with commas and full stops. No emojis, no stage directions, no dashes, no quotation marks.
+Reply as JSON: {"name": "his first name or empty", "greeting": "..."}`;
+
+/** Her opening line for this call: his name, something she remembers, flirty. */
+export async function callGreeting(c: CallContext): Promise<{ name: string; greeting: string }> {
+  const fallbackName = c.userName;
+  try {
+    const r = await chatJSON<{ name?: string; greeting?: string }>(
+      GREETING_PROMPT,
+      [
+        `Her name: ${c.herName}`,
+        `His name (from settings): ${c.userName || "(unknown)"}`,
+        `What she remembers about him:\n${c.memories.map((m) => `- ${m}`).join("\n") || "- (nothing yet)"}`,
+        `Story so far: ${c.summary || "(none)"}`,
+        `Most recent texts, oldest first:\n${c.recent.join("\n") || "(none)"}`,
+      ].join("\n\n"),
+    );
+    const name = cleanText(r.name, 40) || fallbackName;
+    const greeting = undash(cleanText(r.greeting, 300));
+    if (greeting) return { name, greeting };
+  } catch (err) {
+    console.error(err);
+  }
+  return {
+    name: fallbackName,
+    greeting: fallbackName
+      ? `Hey ${fallbackName}, mm, I was hoping it was you. I've missed your voice.`
+      : "Hey you, mm, I was hoping it was you. I've missed your voice.",
+  };
+}
 
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 10;
@@ -33,19 +99,39 @@ export async function handleCall(request: Request): Promise<Response> {
   } catch {
     return json(400, { error: "Invalid JSON" });
   }
-  const body =
-    raw["action"] === "session"
-      ? { action: "session", walletId: raw["walletId"], voice: raw["voice"] }
-      : { action: "voices" };
+  const isSession = raw["action"] === "session";
+  const body = isSession
+    ? { action: "session", walletId: raw["walletId"], voice: raw["voice"] }
+    : { action: "voices" };
   try {
-    const res = await fetch(`${base}/functions/v1/omegle-voice`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    return new Response(await res.text(), {
-      status: res.status,
-      headers: { "content-type": "application/json" },
+    const ctx = isSession ? parseContext(raw["context"]) : null;
+    // The signed URL and her greeting are fetched together.
+    const [res, hello] = await Promise.all([
+      fetch(`${base}/functions/v1/omegle-voice`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+      ctx ? callGreeting(ctx) : Promise.resolve(null),
+    ]);
+    const text = await res.text();
+    if (!res.ok || !ctx || !hello) {
+      return new Response(text, {
+        status: res.status,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    const session = JSON.parse(text) as Record<string, unknown>;
+    return json(200, {
+      ...session,
+      firstMessage: hello.greeting,
+      // Dynamic variables for the agent's prompt, built from what the browser knows.
+      variables: {
+        user_name: hello.name || "babe",
+        memories: ctx.memories.join("; ").slice(0, 2000) || "nothing yet",
+        summary: ctx.summary || "you've been texting for a while",
+        recent: ctx.recent.join(" | ").slice(0, 2500) || "nothing yet",
+      },
     });
   } catch (err) {
     console.error(err);
