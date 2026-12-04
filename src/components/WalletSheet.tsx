@@ -30,11 +30,13 @@ export function WalletSheet({ name }: { name: string }) {
   const subtitle =
     why === "photo"
       ? `You need ${w.open?.cost ?? w.prices.photo} coins for ${name}'s photo. It'll send as soon as you top up.`
-      : why === "look"
-        ? `Creating her new look costs ${w.open?.cost ?? w.prices.look} coins.`
-        : why === "message"
-          ? `You've used today's ${w.freeMessagesPerDay} free messages. Each message after that is ${w.prices.message} coin.`
-          : `Coins pay for her photos (${w.prices.photo} each), new looks (${w.prices.look}) and messages after your ${w.freeMessagesPerDay} free ones each day.`;
+      : why === "personal"
+        ? `Your personal ${name} photo costs ${w.open?.cost ?? w.prices.personalQuick} coins. Top up, then tap Order again.`
+        : why === "look"
+          ? `Creating her new look costs ${w.open?.cost ?? w.prices.look} coins.`
+          : why === "message"
+            ? `You've used today's ${w.freeMessagesPerDay} free messages. Each message after that is ${w.prices.message} coin.`
+            : `Coins pay for her photos (${w.prices.photo} each), new looks (${w.prices.look}) and messages after your ${w.freeMessagesPerDay} free ones each day.`;
 
   async function buy(id: Parameters<typeof buyPack>[0]) {
     setError(null);

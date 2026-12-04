@@ -304,6 +304,8 @@ export function buildImagePrompt(
     look?: PhotoLook;
     /** A framing from FACELESS_FRAMINGS: her face is kept out of the shot. */
     faceless?: string;
+    /** Handwritten words on a card she holds up (personal photos). */
+    note?: string;
   } = {},
 ): string {
   const persona = opts.persona ?? DEFAULT_PERSONA;
@@ -316,6 +318,12 @@ export function buildImagePrompt(
     : opts.look
       ? `Camera: ${opts.look.angle}. Lighting: ${opts.look.light}.`
       : "";
+  const card = opts.note
+    ? `She is holding up a small white card with a handwritten note in neat black marker that reads exactly "${opts.note}", spelled exactly like that, clearly legible and facing the camera.`
+    : "";
+  const noText = opts.note
+    ? "No other text, no watermark, no other people."
+    : "No text, no watermark, no other people.";
   const avoid = opts.avoid?.length
     ? `This photo must look clearly different from her recent photos (${opts.avoid.join("; ")}): different outfit and colours, different setting, different pose.`
     : "";
@@ -329,9 +337,10 @@ export function buildImagePrompt(
       `Wearing: a flattering fitted V-neck top in a bright colour with jeans or a skirt.`,
       prop ? `She is casually holding a ${prop} with a playful smile.` : "",
       `Expression: warm, confident smile; mood: ${req.mood}.`,
+      card,
       look,
       avoid,
-      `Style: ${character.photoStyle}. No text, no watermark, no other people.`,
+      `Style: ${character.photoStyle}. ${noText}`,
     ]
       .filter(Boolean)
       .join(" ");
@@ -352,9 +361,10 @@ export function buildImagePrompt(
       ? ""
       : `Any sheer or mesh fabric is layered over a bra, camisole or lingerie, never see-through to bare skin.`,
     `Pose and expression: ${req.pose}; mood: ${req.mood}.`,
+    card,
     look,
     avoid,
-    `Style: ${character.photoStyle}.${ref ? "" : " Tasteful and suggestive, non-explicit."} No text, no watermark, no other people.`,
+    `Style: ${character.photoStyle}.${ref ? "" : " Tasteful and suggestive, non-explicit."} ${noText}`,
   ]
     .filter(Boolean)
     .join(" ");
@@ -519,6 +529,8 @@ export type ChatEvent =
   | { type: "photo_pending"; request?: PhotoRequest }
   | { type: "photo_progress"; attempt: number; expectMs: number }
   | { type: "photo"; base64: string; mime: string; caption: string }
+  // A personal voice note (full tier): mp3 audio plus what she says, for the chat and memory.
+  | { type: "voice"; base64: string; mime: string; transcript: string }
   // Sent after a photo that isn't what the user asked for: her cheeky apology.
   | { type: "photo_note"; text: string }
   // notice: a problem for the person to fix (e.g. no OpenAI credits), shown instead of her line.

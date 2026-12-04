@@ -13,10 +13,16 @@ export type WalletState = {
   walletId: string | null;
   balance: number;
   packs: CoinPack[];
-  prices: { photo: number; look: number; message: number };
+  prices: {
+    photo: number;
+    look: number;
+    message: number;
+    personalQuick: number;
+    personalFull: number;
+  };
   freeMessagesPerDay: number;
   /** The wallet sheet is open, and why. */
-  open: null | { reason: "browse" | "photo" | "look" | "message"; cost?: number };
+  open: null | { reason: "browse" | "photo" | "look" | "message" | "personal"; cost?: number };
   /** Coins just added by a purchase, for a thank-you note. */
   justAdded: number;
 };
@@ -27,7 +33,7 @@ let state: WalletState = {
   walletId: null,
   balance: 0,
   packs: [],
-  prices: { photo: 0, look: 0, message: 0 },
+  prices: { photo: 0, look: 0, message: 0, personalQuick: 0, personalFull: 0 },
   freeMessagesPerDay: 0,
   open: null,
   justAdded: 0,

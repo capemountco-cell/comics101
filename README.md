@@ -96,6 +96,7 @@ references. **Reset to the original** goes back to the default.
   necklace and figure stay visible. If every attempt fails she writes a fresh in-character line.
   A photo interrupted by leaving the app or a dropped connection is finished automatically via
   `POST /api/photo` when the app is opened again.
+
 - **Diagnosing photos**: open `/api/image-check` on your site. It runs the whole chain once with a
   simple request and shows OpenAI's answer at each step (for example "organization must be
   verified" or a safety refusal). Limited to 3 calls per 10 minutes.
@@ -115,11 +116,26 @@ references. **Reset to the original** goes back to the default.
   require real age verification for adult content; add a verification provider before launching
   publicly in those regions.
 
+## Personal photos and voice notes
+
+"Personal photo & voice note" (above the message box, and in the ⋯ menu) is a paid order:
+
+- **Quick** (`COIN_PRICES.personalQuick`, 20 coins): she holds up a handwritten card reading
+  "For <name> ♡" in a scene the customer picks (six presets or their own idea).
+- **Full** (`personalFull`, 40 coins): the photo plus a voice note. She says their name and their
+  message in her own words (rewritten to stay non-explicit), spoken with OpenAI text-to-speech.
+
+No customer photos are used, only her own reference portraits. `/api/personal` cleans the name
+(letters only), blocks minor-related terms, runs customer text through OpenAI moderation, charges up
+front, and refunds everything if the photo fails, or the voice part if only the voice fails. Coins
+are bought with the existing Stripe packs. Voice notes are kept on the device with the photos.
+
 ## Models
 
 Override through environment variables: `OPENAI_CHAT_MODEL` (default `gpt-4.1`),
 `OPENAI_MEMORY_MODEL` (`gpt-4.1-mini`), `OPENAI_IMAGE_MODEL` (`gpt-image-2.6-sunburst`) and
-`OPENAI_IMAGE_FALLBACK_MODEL` (`gpt-image-2`; set to `none` to use only the main model).
+`OPENAI_IMAGE_FALLBACK_MODEL` (`gpt-image-2`; set to `none` to use only the main model),
+`OPENAI_TTS_MODEL` (`gpt-4o-mini-tts`) and `OPENAI_TTS_VOICE` (`shimmer`) for voice notes.
 OpenAI retires models regularly (`gpt-image-1` was shut down in October 2026): if photos stop
 working, open `/api/image-check` and check the model list in your OpenAI dashboard.
 `OPENAI_BASE_URL` points requests at a different OpenAI-compatible endpoint (used for testing).

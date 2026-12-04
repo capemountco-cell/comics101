@@ -8,6 +8,10 @@ export const COIN_PRICES = {
   look: 10,
   /** Each message after the free ones for the day. */
   message: 1,
+  /** Personal photo: her holding a handwritten note with your name, in a scene you pick. */
+  personalQuick: 20,
+  /** Personal photo plus a voice note saying your name and your message. */
+  personalFull: 40,
 } as const;
 
 /** Messages a day that cost nothing. */

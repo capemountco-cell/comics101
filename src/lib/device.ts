@@ -14,6 +14,8 @@ export type StoredMessage = {
   role: "user" | "assistant";
   content: string;
   photoId?: string;
+  /** A voice note (audio kept in the photos store, which holds any media blob). */
+  audioId?: string;
   createdAt: number;
   summarized?: boolean;
 };
