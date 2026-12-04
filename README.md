@@ -157,8 +157,11 @@ the chat.
 - The ElevenLabs key never reaches this app or the browser. It lives as a secret in the "kazaa"
   Supabase project, used by the Edge Function `omegle-voice` (source:
   `supabase/functions/omegle-voice/index.ts`). That function creates the ElevenLabs agent once,
-  with a fixed flirty, non-explicit prompt, and hands out short-lived signed URLs to callers with a
-  valid wallet id.
+  with a fixed flirty, non-explicit prompt, and hands out short-lived signed URLs (a wallet id is
+  checked when coins are on; calls are rate-limited per caller IP).
+- Her voices come from the ElevenLabs account: up to 3 of its own voices ("My Voices": made,
+  cloned or added from the Voice Library), newest first, or exactly the ones listed in `PINNED`
+  in the function (voice ids or names). With none of its own, three premade voices are used.
 - `/api/call` forwards to it using `WALLET_DB_URL`. The browser connects with `@elevenlabs/client`
   and passes only her look, the customer's name, memories and summary as dynamic variables, plus
   the chosen voice.
@@ -168,7 +171,7 @@ the chat.
   and passes it as the call's first message; the agent's prompt gets the same context.
 - Setup: add the ElevenLabs key as the Edge Function secret `ELEVENLABS_API_KEY` in the kazaa
   project (Supabase → Edge Functions → Secrets). `POST …/functions/v1/omegle-voice?status=1`
-  reports which secret it found (its name only).
+  reports which secret it found (its name only) and the account's own voices.
 
 ## Models
 
