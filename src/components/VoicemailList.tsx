@@ -78,6 +78,14 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
         {name} leaves you these when you&apos;re not around. {price} coins to listen to each one the
         first time; replays are free.
       </p>
+      {items.length === 0 && (
+        <div className="flex flex-col items-center gap-1.5 px-6 py-12 text-center">
+          <p className="text-[17px] font-semibold">No voicemails yet</p>
+          <p className="text-[14px] text-white/60">
+            {name} will leave you one when you&apos;re not around. You&apos;ll see it here.
+          </p>
+        </div>
+      )}
       <ul className="flex flex-col">
         {newestFirst.map((v) => {
           const locked = !v.url;

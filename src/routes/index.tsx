@@ -1,6 +1,7 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
+  ChevronRight,
   Brain,
   Coins,
   Camera,
@@ -141,6 +142,8 @@ function ChatPage() {
   // then goes away (it stays in the "…" menu).
   const [personalHint, setPersonalHint] = useState(true);
   const [callOpen, setCallOpen] = useState(false);
+  // Opened from a call in the chat: go straight to her voicemails (if she's left any).
+  const [callToVoicemails, setCallToVoicemails] = useState(false);
   // Her contact photo: the id of one of her sent photos, and the picker for it.
   const [contactPhotoId, setContactPhotoId] = useState<string | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
@@ -992,6 +995,10 @@ function ChatPage() {
               audioUrl={m.audioId ? photoUrls.get(m.audioId) : undefined}
               onOpenPhoto={setViewing}
               onCopy={copyMessage}
+              onOpenCall={() => {
+                setCallToVoicemails(true);
+                setCallOpen(true);
+              }}
             />
           ))}
           {draft && (
@@ -1299,7 +1306,12 @@ function ChatPage() {
 
       <CallScreen
         open={callOpen}
-        onClose={() => setCallOpen(false)}
+        onClose={() => {
+          setCallOpen(false);
+          setCallToVoicemails(false);
+        }}
+        startOnVoicemails={callToVoicemails}
+        voicemailsStarted={voicemails.firstCallAt !== null}
         name={name}
         avatarUrl={avatarUrl}
         onChangePhoto={() => setContactOpen(true)}
@@ -1373,13 +1385,47 @@ function Bubble({
   audioUrl,
   onOpenPhoto,
   onCopy,
+  onOpenCall,
 }: {
   msg: StoredMessage;
   photoUrl?: string | undefined;
   audioUrl?: string | undefined;
   onOpenPhoto?: (url: string) => void;
   onCopy?: (text: string) => void;
+  onOpenCall?: () => void;
 }) {
+  const call = callLog(msg);
+  if (call) {
+    const body = (
+      <>
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#2fa36b]/20 text-[#5fd39a]">
+          <Phone className="size-[18px]" strokeWidth={2.25} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-[15px] font-semibold">Voice call</span>
+          <span className="truncate text-[13px] text-white/60">
+            {call.length}
+            {call.voice ? ` · ${call.voice} voice` : ""}
+          </span>
+        </span>
+        {onOpenCall && <ChevronRight className="size-5 shrink-0 text-white/40" />}
+      </>
+    );
+    const cls =
+      "flex w-64 max-w-[78%] items-center gap-3 rounded-[20px] rounded-bl-md border border-white/[0.08] bg-white/[0.08] px-3 py-2.5 text-left backdrop-blur-2xl";
+    return onOpenCall ? (
+      <button
+        type="button"
+        aria-label={`Voice call, ${call.length}. Open calls and voicemails`}
+        onClick={onOpenCall}
+        className={`${cls} transition active:scale-[0.98]`}
+      >
+        {body}
+      </button>
+    ) : (
+      <div className={cls}>{body}</div>
+    );
+  }
   if (msg.audioId) {
     if (!audioUrl) return null;
     return <VoiceNote src={audioUrl} transcript={msg.content.replace(/^\[voice note\]\s*/, "")} />;
@@ -1415,6 +1461,13 @@ function Bubble({
       {msg.content}
     </button>
   );
+}
+
+/** A call in the chat ("📞 Voice call · 0:51 · … (Hope voice)"): its length and voice. */
+function callLog(msg: StoredMessage): { length: string; voice: string } | null {
+  if (msg.role !== "assistant") return null;
+  const m = msg.content.match(/^📞 Voice call · (\d+:\d\d)(?:.*\((.+?) voice\))?/u);
+  return m ? { length: m[1]!, voice: m[2] ?? "" } : null;
 }
 
 /** Her voice note: a play button, a progress bar and what she says. */
