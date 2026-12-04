@@ -12,7 +12,16 @@ export const COIN_PRICES = {
   personalQuick: 20,
   /** Personal photo plus a voice note saying your name and your message. */
   personalFull: 40,
+  /** Live voice calls, per started minute. */
+  callPerMinute: 10,
 } as const;
+
+/** Voice calls are free while in preview: the meter shows what they would cost. */
+export const CALLS_FREE = true;
+
+/** Coins for a call of `seconds`: every started minute counts, from the first second. */
+export const callCost = (seconds: number, perMinute: number = COIN_PRICES.callPerMinute) =>
+  seconds > 0 ? Math.ceil(seconds / 60) * perMinute : 0;
 
 /** Messages a day that cost nothing. */
 export const FREE_MESSAGES_PER_DAY = 20;

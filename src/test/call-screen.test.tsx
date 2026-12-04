@@ -33,6 +33,7 @@ describe("CallScreen", () => {
     expect(screen.getByRole("radio", { name: /Honey/ })).toHaveAttribute("aria-checked", "true");
     expect(localStorage.getItem("elena.callVoice")).toBe("honey");
     expect(screen.getByRole("button", { name: "Call Elena" })).toBeInTheDocument();
+    expect(screen.getByText(/10 coins a minute/)).toBeInTheDocument();
   });
 
   it("asks for the microphone when it's blocked", async () => {
