@@ -4,7 +4,7 @@
 // swipe shows the next photo coming in rather than swapping it at the end.
 // "Save" uses the share sheet where available (iPhone: "Save Image" puts it in the camera
 // roll), and falls back to a normal download.
-import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Download, UserRound, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -23,6 +23,10 @@ type Props = {
   photos?: string[];
   /** Shows another photo from `photos`. */
   onNavigate?: (src: string) => void;
+  /** Saves the photo on screen as her contact photo. */
+  onSetContact?: (src: string) => void;
+  /** The current contact photo, to mark it as already set. */
+  contactSrc?: string | null | undefined;
 };
 
 const DISMISS_DISTANCE = 120;
@@ -40,7 +44,16 @@ type Drag = {
   v: number; // px per ms, sideways
 };
 
-export function PhotoViewer({ src, alt, fileName, onClose, photos = [], onNavigate }: Props) {
+export function PhotoViewer({
+  src,
+  alt,
+  fileName,
+  onClose,
+  photos = [],
+  onNavigate,
+  onSetContact,
+  contactSrc,
+}: Props) {
   const [dragY, setDragY] = useState(0);
   const [offset, setOffset] = useState(0); // sideways position of the strip, px
   const [animate, setAnimate] = useState(false);
@@ -238,18 +251,38 @@ export function PhotoViewer({ src, alt, fileName, onClose, photos = [], onNaviga
         >
           <X className="size-5" />
         </button>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            void save();
-          }}
-          disabled={saving}
-          className="flex h-12 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-semibold text-black disabled:opacity-60"
-        >
-          <Download className="size-4" strokeWidth={2.25} />
-          {saving ? "Saving…" : "Save"}
-        </button>
+        <div className="flex items-center gap-2">
+          {onSetContact && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (src !== contactSrc) onSetContact(src);
+              }}
+              aria-pressed={src === contactSrc}
+              className="flex h-12 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-[15px] font-semibold text-white backdrop-blur-2xl"
+            >
+              {src === contactSrc ? (
+                <Check className="size-4" strokeWidth={2.5} />
+              ) : (
+                <UserRound className="size-4" strokeWidth={2.25} />
+              )}
+              Contact photo
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              void save();
+            }}
+            disabled={saving}
+            className="flex h-12 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-semibold text-black disabled:opacity-60"
+          >
+            <Download className="size-4" strokeWidth={2.25} />
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </div>
       </div>
 
       <div

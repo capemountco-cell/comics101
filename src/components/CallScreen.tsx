@@ -1,6 +1,17 @@
 // Live voice call with her (ElevenLabs Agents): pick one of three voices, call, talk.
 // Paid in coins per started minute (free while in preview: the meter shows what it would cost).
-import { Captions, Coins, Mic, MicOff, Pause, Phone, PhoneOff, Play, X } from "lucide-react";
+import {
+  Camera,
+  Captions,
+  Coins,
+  Mic,
+  MicOff,
+  Pause,
+  Phone,
+  PhoneOff,
+  Play,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CALLS_FREE, COIN_PRICES, callCost } from "@/lib/coins";
@@ -42,6 +53,8 @@ type Props = {
   /** Coins a minute, and the wallet balance for the meter. */
   perMinute?: number | undefined;
   balance?: number | null | undefined;
+  /** Opens the picker for her contact photo (one of the photos she has sent). */
+  onChangePhoto?: (() => void) | undefined;
 };
 
 export function CallScreen({
@@ -54,6 +67,7 @@ export function CallScreen({
   onEnded,
   perMinute: perMinuteProp,
   balance: balanceProp,
+  onChangePhoto,
 }: Props) {
   const perMinute = perMinuteProp ?? COIN_PRICES.callPerMinute;
   const balance = balanceProp ?? null;
@@ -244,7 +258,7 @@ export function CallScreen({
   const used = stage === "live" ? callCost(Math.max(secs, 1), perMinute) : 0;
   const time = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
 
-  const avatar = (size: string, text: string) =>
+  const face = (size: string, text: string) =>
     avatarUrl ? (
       <img src={avatarUrl} alt="" className={`${size} rounded-full object-cover`} />
     ) : (
@@ -253,6 +267,25 @@ export function CallScreen({
       >
         {name[0]}
       </span>
+    );
+  // With a picker, tapping her photo (or its camera badge) changes her contact photo.
+  const avatar = (size: string, text: string, badge = "size-7") =>
+    onChangePhoto ? (
+      <button
+        type="button"
+        onClick={onChangePhoto}
+        aria-label={`Change ${name}'s contact photo`}
+        className={`relative shrink-0 rounded-full ${size}`}
+      >
+        {face(size, text)}
+        <span
+          className={`absolute bottom-[4%] right-[4%] grid place-items-center rounded-full bg-white text-black shadow-[0_4px_14px_rgba(0,0,0,0.5)] ${badge}`}
+        >
+          <Camera className="size-[55%]" strokeWidth={2.25} />
+        </span>
+      </button>
+    ) : (
+      face(size, text)
     );
 
   return (
@@ -275,7 +308,7 @@ export function CallScreen({
             </button>
           </div>
           <div className="flex items-center gap-3.5">
-            {avatar("size-14", "text-xl")}
+            {avatar("size-14", "text-xl", "size-5")}
             <div className="flex flex-col gap-0.5">
               <h2 className="text-[26px] font-extrabold tracking-tight">Call {name}</h2>
               <p className="text-sm text-white/65">Live voice, just the two of you</p>
@@ -371,7 +404,7 @@ export function CallScreen({
                 <span className="absolute -inset-3 rounded-full border border-white/10" />
               </>
             )}
-            {avatar("size-[190px]", "text-[80px]")}
+            {avatar("size-[190px]", "text-[80px]", "size-11")}
           </div>
 
           <div className="mt-4 flex h-24 flex-col items-center justify-center gap-2.5">

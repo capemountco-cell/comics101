@@ -473,6 +473,12 @@ export const loadCustomization = async () =>
 export const saveCustomization = (c: Customization) => putMeta("customization", c);
 export const clearCustomization = () => putMeta("customization", null);
 
+// ---------- her contact photo ----------
+// The id of one of her sent photos, chosen to stand for her (call screen, chat header).
+
+export const loadContactPhoto = async () => (await getMeta<string | null>("contactPhoto")) ?? null;
+export const saveContactPhoto = (photoId: string | null) => putMeta("contactPhoto", photoId);
+
 // ---------- photo in progress ----------
 // Saved when she announces a photo, cleared when it arrives, so a photo interrupted by leaving
 // the app (or a dropped connection) is finished automatically on return.

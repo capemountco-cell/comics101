@@ -28,6 +28,7 @@ import { PersonalSheet, type PersonalOrderInput } from "@/components/PersonalShe
 import { CallScreen } from "@/components/CallScreen";
 import { newProgress, nextAttempt, type ProgressState } from "@/lib/progress";
 import { PhotoViewer } from "@/components/PhotoViewer";
+import { ContactPhotoSheet } from "@/components/ContactPhotoSheet";
 import { APP_NAME, character } from "@/lib/character";
 import { CALLS_FREE, callCost } from "@/lib/coins";
 import { drainSSE, isAboutUser, type ChatEvent, type ChatRequest } from "@/lib/companion";
@@ -46,6 +47,8 @@ import {
   addMessage,
   addPhoto,
   loadCustomization,
+  loadContactPhoto,
+  saveContactPhoto,
   type Customization,
   clearPendingPhoto,
   loadPendingPhoto,
@@ -120,6 +123,9 @@ function ChatPage() {
   const [viewing, setViewing] = useState<string | null>(null);
   const [personalOpen, setPersonalOpen] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
+  // Her contact photo: the id of one of her sent photos, and the picker for it.
+  const [contactPhotoId, setContactPhotoId] = useState<string | null>(null);
+  const [contactOpen, setContactOpen] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const closeViewer = useCallback(() => setViewing(null), []);
   const [toast, setToast] = useState<string | null>(null);
@@ -172,6 +178,7 @@ function ChatPage() {
     const c = await loadCustomization();
     customRef.current = c;
     setCustom(c);
+    setContactPhotoId(await loadContactPhoto());
     let msgs = await loadMessages();
     if (msgs.length === 0) msgs = [await ensureOpener(character.opener)];
     const photos = await loadPhotos();
@@ -254,6 +261,11 @@ function ChatPage() {
 
   const latestPhoto = [...messages].reverse().find((m) => m.photoId)?.photoId;
   const backdrop = latestPhoto ? photoUrls.get(latestPhoto) : null;
+  const contactUrl = contactPhotoId ? photoUrls.get(contactPhotoId) : undefined;
+  // Her picture: the contact photo you chose, else her custom portrait, else her latest photo.
+  const avatarUrl =
+    contactUrl ??
+    (custom?.portraits[0] ? `data:image/jpeg;base64,${custom.portraits[0]}` : backdrop);
 
   /** Handles the photo part of a stream. Returns true once the photo (or a failure line) arrived. */
   async function handlePhotoEvent(e: ChatEvent): Promise<boolean> {
@@ -690,9 +702,22 @@ function ChatPage() {
 
   const visible = messages.filter((m) => m.photoId || m.audioId || m.content);
   // Every photo she has sent in this chat, oldest first, for the viewer's previous / next.
-  const sentPhotos = visible
-    .map((m) => (m.photoId ? photoUrls.get(m.photoId) : undefined))
-    .filter((u): u is string => Boolean(u));
+  const sentPhotoOptions = visible.flatMap((m) => {
+    const url = m.photoId ? photoUrls.get(m.photoId) : undefined;
+    return m.photoId && url ? [{ id: m.photoId, url }] : [];
+  });
+  const sentPhotos = sentPhotoOptions.map((p) => p.url);
+
+  async function chooseContactPhoto(photoId: string | null) {
+    setContactPhotoId(photoId);
+    setContactOpen(false);
+    showToast(photoId ? "Saved as her contact photo ♡" : "Back to her default picture", 1800);
+    try {
+      await saveContactPhoto(photoId);
+    } catch {
+      // Stays set for this visit even if it couldn't be saved.
+    }
+  }
   const aboutYou = memories.filter((m) => isAboutUser(m, [name, character.name]));
   const lastIsPhoto = !!visible.at(-1)?.photoId;
   const nickname = userName?.trim() || "babe";
@@ -722,14 +747,8 @@ function ChatPage() {
         >
           <span aria-hidden className="relative size-9 shrink-0">
             <span className="grid size-9 place-items-center overflow-hidden rounded-full bg-[#5a4034] text-sm font-bold">
-              {custom?.portraits[0] ? (
-                <img
-                  src={`data:image/jpeg;base64,${custom.portraits[0]}`}
-                  alt=""
-                  className="size-full object-cover"
-                />
-              ) : backdrop ? (
-                <img src={backdrop} alt="" className="size-full object-cover" />
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" className="size-full object-cover" />
               ) : (
                 name[0]
               )}
@@ -1164,7 +1183,7 @@ function ChatPage() {
       {toast && (
         <div
           role="status"
-          className="pointer-events-none fixed inset-x-0 top-[max(5rem,calc(env(safe-area-inset-top)+4rem))] z-50 flex justify-center"
+          className="pointer-events-none fixed inset-x-0 top-[max(5rem,calc(env(safe-area-inset-top)+4rem))] z-[70] flex justify-center"
         >
           <span className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black shadow-lg">
             {toast}
@@ -1178,9 +1197,8 @@ function ChatPage() {
         open={callOpen}
         onClose={() => setCallOpen(false)}
         name={name}
-        avatarUrl={
-          custom?.portraits[0] ? `data:image/jpeg;base64,${custom.portraits[0]}` : backdrop
-        }
+        avatarUrl={avatarUrl}
+        onChangePhoto={() => setContactOpen(true)}
         walletId={wallet.walletId}
         context={callContext}
         onEnded={(seconds, voice) => void saveCall(seconds, voice.name)}
@@ -1199,10 +1217,24 @@ function ChatPage() {
         onOrder={(o) => void orderPersonal(o)}
       />
 
+      <ContactPhotoSheet
+        open={contactOpen}
+        onClose={() => setContactOpen(false)}
+        name={name}
+        photos={sentPhotoOptions}
+        current={contactUrl ? contactPhotoId : null}
+        onSave={(id) => void chooseContactPhoto(id)}
+      />
+
       <PhotoViewer
         src={viewing}
         photos={sentPhotos}
         onNavigate={setViewing}
+        contactSrc={contactUrl}
+        onSetContact={(src) => {
+          const hit = sentPhotoOptions.find((p) => p.url === src);
+          if (hit) void chooseContactPhoto(hit.id);
+        }}
         alt={`Photo from ${character.name}`}
         fileName={`${character.name.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.jpg`}
         onClose={closeViewer}
