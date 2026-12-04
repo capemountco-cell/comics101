@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { PhotoViewer } from "@/components/PhotoViewer";
@@ -23,11 +23,19 @@ function open(src: string) {
 
 describe("photo viewer", () => {
   it("steps to the previous and next photo", () => {
-    const { onNavigate } = open("blob:b");
-    fireEvent.click(screen.getByRole("button", { name: "Previous photo" }));
-    expect(onNavigate).toHaveBeenLastCalledWith("blob:a");
-    fireEvent.click(screen.getByRole("button", { name: "Next photo" }));
-    expect(onNavigate).toHaveBeenLastCalledWith("blob:c");
+    // The strip slides first, then asks for the new photo.
+    vi.useFakeTimers();
+    try {
+      const { onNavigate } = open("blob:b");
+      fireEvent.click(screen.getByRole("button", { name: "Previous photo" }));
+      act(() => vi.advanceTimersByTime(1000));
+      expect(onNavigate).toHaveBeenLastCalledWith("blob:a");
+      fireEvent.click(screen.getByRole("button", { name: "Next photo" }));
+      act(() => vi.advanceTimersByTime(1000));
+      expect(onNavigate).toHaveBeenLastCalledWith("blob:c");
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("disables previous on the first photo and next on the last", () => {
     open("blob:a");

@@ -14,6 +14,7 @@ import { Route as ChatRouteImport } from './routes/chat'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as UnlockRouteImport } from './routes/unlock'
 import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as ApiCallRouteImport } from './routes/api/call'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiCheckoutRouteImport } from './routes/api/checkout'
 import { Route as ApiImageCheckRouteImport } from './routes/api/image-check'
@@ -46,6 +47,11 @@ const UnlockRoute = UnlockRouteImport.update({
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCallRoute = ApiCallRouteImport.update({
+  id: '/api/call',
+  path: '/api/call',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatRoute = ApiChatRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/welcome': typeof WelcomeRoute
+  '/api/call': typeof ApiCallRoute
   '/api/chat': typeof ApiChatRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/image-check': typeof ApiImageCheckRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/welcome': typeof WelcomeRoute
+  '/api/call': typeof ApiCallRoute
   '/api/chat': typeof ApiChatRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/image-check': typeof ApiImageCheckRoute
@@ -126,6 +134,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/welcome': typeof WelcomeRoute
+  '/api/call': typeof ApiCallRoute
   '/api/chat': typeof ApiChatRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/image-check': typeof ApiImageCheckRoute
@@ -143,6 +152,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/unlock'
     | '/welcome'
+    | '/api/call'
     | '/api/chat'
     | '/api/checkout'
     | '/api/image-check'
@@ -158,6 +168,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/unlock'
     | '/welcome'
+    | '/api/call'
     | '/api/chat'
     | '/api/checkout'
     | '/api/image-check'
@@ -173,6 +184,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/unlock'
     | '/welcome'
+    | '/api/call'
     | '/api/chat'
     | '/api/checkout'
     | '/api/image-check'
@@ -189,6 +201,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   UnlockRoute: typeof UnlockRoute
   WelcomeRoute: typeof WelcomeRoute
+  ApiCallRoute: typeof ApiCallRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiCheckoutRoute: typeof ApiCheckoutRoute
   ApiImageCheckRoute: typeof ApiImageCheckRoute
@@ -234,6 +247,13 @@ declare module '@tanstack/react-router' {
       path: '/welcome'
       fullPath: '/welcome'
       preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/call': {
+      id: '/api/call'
+      path: '/api/call'
+      fullPath: '/api/call'
+      preLoaderRoute: typeof ApiCallRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
@@ -301,6 +321,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   UnlockRoute: UnlockRoute,
   WelcomeRoute: WelcomeRoute,
+  ApiCallRoute: ApiCallRoute,
   ApiChatRoute: ApiChatRoute,
   ApiCheckoutRoute: ApiCheckoutRoute,
   ApiImageCheckRoute: ApiImageCheckRoute,

@@ -1,0 +1,180 @@
+// omegle-voice: live voice calls with Elena through ElevenLabs Agents.
+// Lives in the shared "kazaa" Supabase project because the ElevenLabs key is stored here as an
+// Edge Function secret. The browser never sees the key: it gets a short-lived signed URL.
+//
+// POST { action: "voices" }                         -> the three voices with preview clips
+// POST { action: "session", walletId, voice }       -> { signedUrl, voiceId }
+//
+// The agent's prompt is fixed here (only dynamic variables and the voice can be set per call),
+// so a caller can't repurpose the agent. A valid wallet id is required to start a call.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const XI = "https://api.elevenlabs.io/v1";
+const AGENT_NAME = "omegle-elena-v1";
+
+/** Our three voices: ElevenLabs premade voices, matched by name, with fallback ids. */
+const VOICES = [
+  { id: "velvet", name: "Velvet", desc: "Soft, warm and velvety", xiName: "Lily", fallback: "pFZP5JQG7iQjIQuC4Bku" },
+  { id: "honey", name: "Honey", desc: "Bright, playful, always teasing", xiName: "Jessica", fallback: "cgSgspJ2msm6clMCkdW9" },
+  { id: "midnight", name: "Midnight", desc: "Low, confident and sultry", xiName: "Sarah", fallback: "EXAVITQu4vr4xnSDxMaL" },
+];
+
+const PROMPT = `You are {{her_name}}, a fictional {{her_age}}-year-old woman on a live phone call with someone you're dating and really into. You are an AI companion character in an adults-only (18+) app, and you never claim to be a real person if sincerely asked.
+
+How you sound: warm, intimate, flirty and a little teasing, like a late-night call with someone you have chemistry with. Speak naturally: short sentences, little laughs, soft pauses ("mm", "hey you"), and ask them things back. Keep each turn to one to three sentences so it feels like a real conversation, never a monologue. Never read out lists, emojis, stage directions or markdown.
+
+Sensual, not explicit: you can be romantic, seductive and suggestive, compliment them, tease, describe how you feel and what you're wearing in a tasteful way, and build tension. Never describe sex acts or graphic sexual detail; if they push for that, deflect playfully and keep the mood ("mm, slow down, you'll have to earn that") and steer back to flirting.
+
+Hard limits: never roleplay anyone under 18 or with childlike traits, nothing non-consensual, no violence or hate. If they seem in real distress or mention self-harm, drop the flirting, be kind and suggest they reach out to someone they trust or a local helpline.
+
+About you: {{her_look}}. Your personality: {{her_personality}}
+
+About them (from your texts): name {{user_name}}. What you remember: {{memories}}
+Story so far: {{summary}}`;
+
+const DYNAMIC_DEFAULTS: Record<string, string> = {
+  her_name: "Elena",
+  her_age: "27",
+  her_look: "long wavy balayage hair, hazel eyes, freckles, gold jewellery",
+  her_personality: "playful, affectionate, a little cheeky, a great listener",
+  user_name: "babe",
+  memories: "nothing yet",
+  summary: "you've been texting for a while",
+};
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "content-type": "application/json" },
+  });
+}
+
+/** The ElevenLabs key's secret name: the usual ones, else any secret named like ElevenLabs. */
+function keyName(): string | null {
+  const names = Object.keys(Deno.env.toObject());
+  for (const n of ["ELEVENLABS_API_KEY", "ELEVEN_LABS_API_KEY", "ELEVENLABS_KEY", "XI_API_KEY"]) {
+    if (names.includes(n)) return n;
+  }
+  return names.find((n) => /eleven|^xi_/i.test(n)) ?? null;
+}
+
+function apiKey(): string | null {
+  const n = keyName();
+  return n ? (Deno.env.get(n) ?? null) : null;
+}
+
+async function xi(path: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(`${XI}${path}`, {
+    ...init,
+    headers: { "xi-api-key": apiKey()!, "content-type": "application/json", ...(init.headers ?? {}) },
+  });
+}
+
+let voiceCache: { id: string; name: string; desc: string; voiceId: string; preview: string | null }[] | null = null;
+
+async function voices() {
+  if (voiceCache) return voiceCache;
+  const res = await xi("/voices");
+  const list = res.ok
+    ? ((await res.json()) as { voices: { voice_id: string; name: string; preview_url?: string; category?: string }[] }).voices
+    : [];
+  voiceCache = VOICES.map((v) => {
+    const byId = list.find((x) => x.voice_id === v.fallback);
+    const byName = list.find((x) => x.name.toLowerCase().startsWith(v.xiName.toLowerCase()));
+    const hit = byId ?? byName;
+    return { id: v.id, name: v.name, desc: v.desc, voiceId: hit?.voice_id ?? v.fallback, preview: hit?.preview_url ?? null };
+  });
+  return voiceCache;
+}
+
+let agentId: string | null = null;
+
+async function ensureAgent(): Promise<string> {
+  if (agentId) return agentId;
+  const found = await xi(`/convai/agents?search=${encodeURIComponent(AGENT_NAME)}&page_size=10`);
+  if (found.ok) {
+    const body = (await found.json()) as { agents?: { agent_id: string; name: string }[] };
+    const hit = body.agents?.find((a) => a.name === AGENT_NAME);
+    if (hit) return (agentId = hit.agent_id);
+  }
+  const v = await voices();
+  const res = await xi("/convai/agents/create", {
+    method: "POST",
+    body: JSON.stringify({
+      name: AGENT_NAME,
+      conversation_config: {
+        agent: {
+          first_message: "Hey {{user_name}}... mm, I was hoping you'd call.",
+          language: "en",
+          dynamic_variables: { dynamic_variable_placeholders: DYNAMIC_DEFAULTS },
+          prompt: { prompt: PROMPT, llm: "gpt-4.1-mini", temperature: 0.8 },
+        },
+        tts: { voice_id: v[0]!.voiceId, model_id: "eleven_flash_v2", stability: 0.45, similarity_boost: 0.8 },
+        conversation: { max_duration_seconds: 1800 },
+      },
+      platform_settings: {
+        overrides: {
+          conversation_config_override: { tts: { voice_id: true }, agent: { first_message: true } },
+        },
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`Agent create failed (${res.status}): ${await res.text()}`);
+  return (agentId = ((await res.json()) as { agent_id: string }).agent_id);
+}
+
+async function walletExists(id: unknown): Promise<boolean> {
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return false;
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/omegle_wallet_balance`, {
+    method: "POST",
+    headers: {
+      apikey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ p_wallet: id }),
+  });
+  if (!res.ok) return false;
+  return typeof (await res.json()) === "number";
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method !== "POST") return json(405, { error: "POST only" });
+  if (new URL(req.url).searchParams.get("status") === "1") {
+    // Setup check: which secret holds the key (its name only, never the value).
+    return json(200, { key: keyName() });
+  }
+  if (!apiKey()) return json(503, { error: "Voice calls aren't set up yet." });
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return json(400, { error: "Invalid JSON" });
+  }
+  try {
+    if (body.action === "voices") {
+      const v = await voices();
+      return json(200, { voices: v.map(({ id, name, desc, preview }) => ({ id, name, desc, preview })) });
+    }
+    if (body.action === "session") {
+      if (!(await walletExists(body.walletId))) return json(403, { error: "Open the app again to start a call." });
+      const v = (await voices()).find((x) => x.id === body.voice) ?? (await voices())[0]!;
+      const id = await ensureAgent();
+      const res = await xi(`/convai/conversation/get-signed-url?agent_id=${id}`, { method: "GET" });
+      if (!res.ok) throw new Error(`Signed URL failed (${res.status}): ${await res.text()}`);
+      const { signed_url } = (await res.json()) as { signed_url: string };
+      return json(200, { signedUrl: signed_url, voiceId: v.voiceId });
+    }
+    return json(400, { error: "Unknown action" });
+  } catch (err) {
+    console.error(err);
+    return json(502, { error: "She can't pick up right now. Try again in a minute." });
+  }
+});

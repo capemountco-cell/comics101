@@ -10,6 +10,7 @@ import {
   LogOut,
   MoreHorizontal,
   PenLine,
+  Phone,
   Pause,
   Play,
   ShieldCheck,
@@ -24,11 +25,12 @@ import { GlassSheet } from "@/components/GlassSheet";
 import { WalletSheet } from "@/components/WalletSheet";
 import { PhotoProgress } from "@/components/PhotoProgress";
 import { PersonalSheet, type PersonalOrderInput } from "@/components/PersonalSheet";
+import { CallScreen } from "@/components/CallScreen";
 import { newProgress, nextAttempt, type ProgressState } from "@/lib/progress";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { APP_NAME, character } from "@/lib/character";
 import { drainSSE, isAboutUser, type ChatEvent, type ChatRequest } from "@/lib/companion";
-import { DEFAULT_PERSONA } from "@/lib/persona";
+import { DEFAULT_PERSONA, personaAge, personaAppearance, personaPersonality } from "@/lib/persona";
 import {
   clearJustAdded,
   handleNeedCoins,
@@ -116,6 +118,7 @@ function ChatPage() {
   const [memOpen, setMemOpen] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [personalOpen, setPersonalOpen] = useState(false);
+  const [callOpen, setCallOpen] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const closeViewer = useCallback(() => setViewing(null), []);
   const [toast, setToast] = useState<string | null>(null);
@@ -381,6 +384,39 @@ function ChatPage() {
       setProgress(null);
       void refreshWallet();
     }
+  }
+
+  /** What she knows from the texts, so the call sounds like the same girl. */
+  async function callContext(): Promise<Record<string, string>> {
+    const persona = customRef.current?.persona ?? DEFAULT_PERSONA;
+    const summary = await loadSummary().catch(() => "");
+    const known = (await loadMemories().catch(() => [] as StoredMemory[]))
+      .filter((m) => isAboutUser(m, [persona.name, character.name]))
+      .sort((a, b) => b.importance - a.importance)
+      .slice(0, 12)
+      .map((m) => m.content)
+      .join("; ");
+    return {
+      her_name: persona.name || character.name,
+      her_age: String(personaAge(persona)),
+      her_look: personaAppearance(persona),
+      her_personality: personaPersonality(persona),
+      user_name: userName?.trim() || "babe",
+      memories: known.slice(0, 1200) || "nothing yet",
+      summary: summary.slice(0, 1200) || "you've been texting for a while",
+    };
+  }
+
+  /** A line in the chat after a call, so she remembers it happened. */
+  async function saveCall(seconds: number, voiceName: string) {
+    const m = Math.floor(seconds / 60);
+    const s = String(seconds % 60).padStart(2, "0");
+    push(
+      await addMessage({
+        role: "assistant",
+        content: `📞 Voice call · ${m}:${s} (${voiceName} voice)`,
+      }),
+    );
   }
 
   const resuming = useRef(false);
@@ -730,6 +766,15 @@ function ChatPage() {
             Log in
           </button>
         )}
+        <button
+          type="button"
+          aria-label={`Call ${name}`}
+          disabled={!ready}
+          onClick={() => setCallOpen(true)}
+          className="grid size-12 shrink-0 place-items-center rounded-full bg-[#34c759] text-[#04210d] transition hover:brightness-105 active:scale-[0.94] disabled:opacity-50"
+        >
+          <Phone className="size-5" fill="currentColor" strokeWidth={0} />
+        </button>
         <button
           type="button"
           aria-label="More options"
@@ -1122,6 +1167,18 @@ function ChatPage() {
       )}
 
       <WalletSheet name={name} />
+
+      <CallScreen
+        open={callOpen}
+        onClose={() => setCallOpen(false)}
+        name={name}
+        avatarUrl={
+          custom?.portraits[0] ? `data:image/jpeg;base64,${custom.portraits[0]}` : backdrop
+        }
+        walletId={wallet.walletId}
+        context={callContext}
+        onEnded={(seconds, voice) => void saveCall(seconds, voice.name)}
+      />
 
       <PersonalSheet
         open={personalOpen}

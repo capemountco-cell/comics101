@@ -1,0 +1,400 @@
+// Live voice call with her (ElevenLabs Agents): pick one of three voices, call, talk.
+// Free while in preview; per-minute coins come later.
+import { Captions, Mic, MicOff, Pause, Phone, PhoneOff, Play, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+export type CallVoice = { id: string; name: string; desc: string; preview: string | null };
+
+export const CALL_VOICES: CallVoice[] = [
+  { id: "velvet", name: "Velvet", desc: "Soft, warm and velvety", preview: null },
+  { id: "honey", name: "Honey", desc: "Bright, playful, always teasing", preview: null },
+  { id: "midnight", name: "Midnight", desc: "Low, confident and sultry", preview: null },
+];
+
+const VOICE_KEY = "elena.callVoice";
+
+type Stage = "pick" | "connecting" | "live";
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  /** Her name and avatar (she may be customized). */
+  name: string;
+  avatarUrl?: string | null | undefined;
+  walletId: string | null;
+  /** What she knows, passed to the call so she sounds like the girl from the texts. */
+  context: () => Promise<Record<string, string>>;
+  /** Called once a call ends, with its length in seconds. */
+  onEnded?: (seconds: number, voice: CallVoice) => void;
+};
+
+export function CallScreen({ open, onClose, name, avatarUrl, walletId, context, onEnded }: Props) {
+  const [voices, setVoices] = useState<CallVoice[]>(CALL_VOICES);
+  const [voice, setVoice] = useState<string>(() => {
+    try {
+      return localStorage.getItem(VOICE_KEY) ?? "velvet";
+    } catch {
+      return "velvet";
+    }
+  });
+  const [stage, setStage] = useState<Stage>("pick");
+  const [error, setError] = useState<string | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [muted, setMuted] = useState(false);
+  const [captions, setCaptions] = useState(true);
+  const [speaking, setSpeaking] = useState(false);
+  const [caption, setCaption] = useState("");
+  const [secs, setSecs] = useState(0);
+
+  const previewRef = useRef<HTMLAudioElement | null>(null);
+  const convRef = useRef<{
+    endSession: () => Promise<void>;
+    setMicMuted: (m: boolean) => void;
+  } | null>(null);
+  const startedAt = useRef<number | null>(null);
+  const ending = useRef(false);
+
+  // Voice previews (ElevenLabs sample clips), once per open.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void fetch("/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "voices" }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b: { voices?: CallVoice[] } | null) => {
+        if (!cancelled && b?.voices?.length) setVoices(b.voices);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  // Call timer.
+  useEffect(() => {
+    if (stage !== "live") return;
+    const t = setInterval(() => {
+      if (startedAt.current) setSecs(Math.floor((Date.now() - startedAt.current) / 1000));
+    }, 500);
+    return () => clearInterval(t);
+  }, [stage]);
+
+  const stopPreview = () => {
+    previewRef.current?.pause();
+    previewRef.current = null;
+    setPlaying(null);
+  };
+
+  const finish = useCallback(
+    (reason?: string) => {
+      if (ending.current) return;
+      ending.current = true;
+      const conv = convRef.current;
+      convRef.current = null;
+      void conv?.endSession().catch(() => {});
+      const length = startedAt.current ? Math.round((Date.now() - startedAt.current) / 1000) : 0;
+      startedAt.current = null;
+      const v = voices.find((x) => x.id === voice) ?? voices[0]!;
+      if (length > 0) onEnded?.(length, v);
+      setStage("pick");
+      setSecs(0);
+      setSpeaking(false);
+      setCaption("");
+      setMuted(false);
+      if (reason) setError(reason);
+    },
+    [onEnded, voice, voices],
+  );
+
+  // Closing the screen hangs up.
+  useEffect(() => {
+    if (!open) {
+      stopPreview();
+      if (convRef.current) finish();
+    }
+  }, [open, finish]);
+
+  useEffect(() => () => void convRef.current?.endSession().catch(() => {}), []);
+
+  function pickVoice(id: string) {
+    setVoice(id);
+    try {
+      localStorage.setItem(VOICE_KEY, id);
+    } catch {
+      // ignore
+    }
+  }
+
+  function togglePreview(v: CallVoice) {
+    pickVoice(v.id);
+    if (playing === v.id) return stopPreview();
+    stopPreview();
+    if (!v.preview) return;
+    const a = new Audio(v.preview);
+    previewRef.current = a;
+    a.onended = () => setPlaying(null);
+    void a.play().then(
+      () => setPlaying(v.id),
+      () => setPlaying(null),
+    );
+  }
+
+  async function startCall() {
+    setError(null);
+    stopPreview();
+    setStage("connecting");
+    ending.current = false;
+    try {
+      // Ask for the microphone first, so the browser's prompt shows before anything else.
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+    } catch {
+      setStage("pick");
+      setError(`Allow the microphone to talk to ${name}.`);
+      return;
+    }
+    try {
+      const res = await fetch("/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "session", walletId, voice }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        signedUrl?: string;
+        voiceId?: string;
+        error?: string;
+      };
+      if (!res.ok || !body.signedUrl) throw new Error(body.error ?? "She can't pick up right now.");
+      const vars = await context();
+      const { Conversation } = await import("@elevenlabs/client");
+      const conv = await Conversation.startSession({
+        signedUrl: body.signedUrl,
+        connectionType: "websocket",
+        dynamicVariables: vars,
+        ...(body.voiceId ? { overrides: { tts: { voiceId: body.voiceId } } } : {}),
+        onConnect: () => {
+          if (ending.current) return;
+          startedAt.current = Date.now();
+          setStage("live");
+        },
+        onDisconnect: () => finish(),
+        onError: (message: string) => {
+          console.warn("Call error:", message);
+          finish("The call dropped. Try calling again.");
+        },
+        onModeChange: ({ mode }: { mode: string }) => setSpeaking(mode === "speaking"),
+        onMessage: (m: { message: string; source: "user" | "ai" }) => {
+          if (m.source === "ai") setCaption(m.message);
+        },
+      });
+      convRef.current = conv;
+      if (ending.current) void conv.endSession();
+    } catch (err) {
+      setStage("pick");
+      setError(err instanceof Error ? err.message : "She can't pick up right now.");
+    }
+  }
+
+  function toggleMute() {
+    const next = !muted;
+    setMuted(next);
+    convRef.current?.setMicMuted(next);
+  }
+
+  if (!open) return null;
+  const chosen = voices.find((v) => v.id === voice) ?? voices[0]!;
+  const time = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
+
+  const avatar = (size: string, text: string) =>
+    avatarUrl ? (
+      <img src={avatarUrl} alt="" className={`${size} rounded-full object-cover`} />
+    ) : (
+      <span
+        className={`${size} grid place-items-center rounded-full bg-gradient-to-br from-[#c98b6b] to-[#5a4034] font-bold ${text}`}
+      >
+        {name[0]}
+      </span>
+    );
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Call ${name}`}
+      className="fixed inset-0 z-50 flex flex-col bg-[radial-gradient(120%_70%_at_50%_0%,#3a2230_0%,#120b10_55%,#000_100%)] text-white"
+    >
+      {stage === "pick" ? (
+        <div className="mx-auto flex h-full w-full max-w-md flex-col gap-5 overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={onClose}
+              className="grid size-11 place-items-center rounded-full border border-white/10 bg-white/[0.06]"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+          <div className="flex items-center gap-3.5">
+            {avatar("size-14", "text-xl")}
+            <div className="flex flex-col gap-0.5">
+              <h2 className="text-[26px] font-extrabold tracking-tight">Call {name}</h2>
+              <p className="text-sm text-white/65">Live voice, just the two of you</p>
+            </div>
+          </div>
+
+          <p className="-mb-2 mt-1 text-xs font-semibold tracking-[0.2em] text-white/60">
+            PICK HER VOICE
+          </p>
+          <div role="radiogroup" aria-label="Her voice" className="flex flex-col gap-2.5">
+            {voices.map((v) => {
+              const selected = v.id === voice;
+              return (
+                <div
+                  key={v.id}
+                  className={`flex items-center gap-3 rounded-[22px] border py-3.5 pl-[18px] pr-3.5 ${
+                    selected ? "border-white/75 bg-white/10" : "border-white/10 bg-white/[0.03]"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => pickVoice(v.id)}
+                    className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 text-left"
+                  >
+                    <span className="text-[17px] font-bold">{v.name}</span>
+                    <span className="text-[13px] text-white/65">{v.desc}</span>
+                  </button>
+                  {v.preview && (
+                    <button
+                      type="button"
+                      aria-label={playing === v.id ? `Stop ${v.name}` : `Hear ${v.name}`}
+                      onClick={() => togglePreview(v)}
+                      className="grid size-11 shrink-0 place-items-center rounded-full border border-white/20 bg-white/[0.06]"
+                    >
+                      {playing === v.id ? (
+                        <Pause className="size-4" fill="currentColor" />
+                      ) : (
+                        <Play className="size-4 translate-x-px" fill="currentColor" />
+                      )}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex-1" />
+          {error && (
+            <p role="alert" className="text-center text-sm text-red-300">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => void startCall()}
+              className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-[#34c759] text-[17px] font-bold text-[#04210d] transition active:scale-[0.98]"
+            >
+              <Phone className="size-5" fill="currentColor" strokeWidth={0} />
+              Call {name}
+            </button>
+            <p className="text-center text-xs text-white/60">Free while in preview · 18+</p>
+          </div>
+        </div>
+      ) : (
+        <div className="mx-auto flex h-full w-full max-w-md flex-col items-center px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(3.5rem,calc(env(safe-area-inset-top)+2.5rem))]">
+          <p className="text-[17px] font-medium text-white/70" aria-live="polite">
+            {stage === "connecting" ? "Calling…" : time}
+          </p>
+          <h2 className="mt-1 text-5xl font-bold tracking-tight">{name}</h2>
+          <p className="mt-1.5 text-[13px] text-white/60">{chosen.name} voice</p>
+
+          <div className="relative mt-8 grid size-[190px] place-items-center">
+            {(stage === "connecting" || speaking) && (
+              <>
+                <span className="absolute inset-0 animate-ping rounded-full border-2 border-white/30 [animation-duration:1.8s]" />
+                <span className="absolute -inset-3 rounded-full border border-white/10" />
+              </>
+            )}
+            {avatar("size-[190px]", "text-[80px]")}
+          </div>
+
+          <div className="mt-4 flex h-24 flex-col items-center justify-center gap-2.5">
+            {stage === "live" && (
+              <>
+                <div aria-hidden className="flex h-7 items-center gap-1">
+                  {[0.5, 0.9, 0.6, 1, 0.7, 0.95, 0.55, 0.8, 0.45].map((h, i) => (
+                    <span
+                      key={i}
+                      className={`w-1 rounded-full bg-white/85 ${speaking ? "animate-pulse" : "opacity-40"}`}
+                      style={{
+                        height: speaking ? `${Math.round(28 * h)}px` : "4px",
+                        animationDelay: `${i * 110}ms`,
+                        transition: "height 200ms",
+                      }}
+                    />
+                  ))}
+                </div>
+                {captions && caption && (
+                  <p className="line-clamp-3 max-w-[300px] text-center text-[15px] leading-snug text-white/85">
+                    “{caption}”
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="flex-1" />
+          <div className="grid w-full max-w-[300px] grid-cols-3 gap-x-7 gap-y-5">
+            <button
+              type="button"
+              aria-pressed={captions}
+              onClick={() => setCaptions((c) => !c)}
+              className="flex flex-col items-center gap-2"
+            >
+              <span
+                className={`grid size-[72px] place-items-center rounded-full ${captions ? "bg-white text-black" : "bg-white/[0.12]"}`}
+              >
+                <Captions className="size-6" />
+              </span>
+              <span className="text-[13px]">Captions</span>
+            </button>
+            <div />
+            <button
+              type="button"
+              aria-pressed={muted}
+              onClick={toggleMute}
+              disabled={stage !== "live"}
+              className="flex flex-col items-center gap-2 disabled:opacity-50"
+            >
+              <span
+                className={`grid size-[72px] place-items-center rounded-full ${muted ? "bg-white text-black" : "bg-white/[0.12]"}`}
+              >
+                {muted ? <MicOff className="size-6" /> : <Mic className="size-6" />}
+              </span>
+              <span className="text-[13px]">Mute</span>
+            </button>
+            <div />
+            <button
+              type="button"
+              onClick={() => finish()}
+              className="flex flex-col items-center gap-2"
+            >
+              <span className="grid size-[72px] place-items-center rounded-full bg-[#e5352b]">
+                <PhoneOff className="size-7" />
+              </span>
+              <span className="text-[13px]">End</span>
+            </button>
+            <div />
+          </div>
+          <p className="mt-5 text-xs text-white/55">Free during preview</p>
+        </div>
+      )}
+    </div>
+  );
+}
