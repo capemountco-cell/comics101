@@ -790,7 +790,7 @@ function ChatPage() {
           aria-label={`Call ${name}`}
           disabled={!ready}
           onClick={() => setCallOpen(true)}
-          className="grid size-[46px] shrink-0 place-items-center rounded-full bg-[#34c759] text-[#04210d] transition hover:brightness-105 active:scale-[0.94] disabled:opacity-50"
+          className="grid size-[46px] shrink-0 place-items-center rounded-full bg-[#2fa36b] text-[#04210d] transition hover:brightness-105 active:scale-[0.94] disabled:opacity-50"
         >
           <Phone className="size-[19px]" fill="currentColor" strokeWidth={0} />
         </button>
