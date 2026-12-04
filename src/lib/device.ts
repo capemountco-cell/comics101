@@ -5,6 +5,7 @@
 // - Optionally, each drawn pattern opens its own private vault: a separate IndexedDB
 //   database whose records (messages, photos, memories, summary, name) are encrypted with
 //   a key made from the pattern. That key lives only in memory.
+import { EMPTY_VOICEMAILS, type VoicemailState } from "./voicemail";
 import type { Memory, PhotoRequest, Turn } from "./companion";
 import type { Persona } from "./persona";
 import { open, openBytes, seal, sealBytes, type Sealed, type VaultKey } from "./vault";
@@ -478,6 +479,12 @@ export const clearCustomization = () => putMeta("customization", null);
 
 export const loadContactPhoto = async () => (await getMeta<string | null>("contactPhoto")) ?? null;
 export const saveContactPhoto = (photoId: string | null) => putMeta("contactPhoto", photoId);
+
+// ---------- voicemails ----------
+
+export const loadVoicemails = async () =>
+  (await getMeta<VoicemailState | null>("voicemails")) ?? EMPTY_VOICEMAILS;
+export const saveVoicemails = (v: VoicemailState) => putMeta("voicemails", v);
 
 // ---------- photo in progress ----------
 // Saved when she announces a photo, cleared when it arrives, so a photo interrupted by leaving

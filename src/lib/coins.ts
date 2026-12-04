@@ -14,6 +14,8 @@ export const COIN_PRICES = {
   personalFull: 40,
   /** Live voice calls, per started minute. */
   callPerMinute: 10,
+  /** Listening to one of her voicemails (the first time; replays are free). */
+  voicemail: 5,
 } as const;
 
 /** Voice calls are free while in preview: the meter shows what they would cost. */

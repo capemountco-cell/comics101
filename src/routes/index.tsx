@@ -29,6 +29,14 @@ import { CallScreen } from "@/components/CallScreen";
 import { newProgress, nextAttempt, type ProgressState } from "@/lib/progress";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { ContactPhotoSheet } from "@/components/ContactPhotoSheet";
+import type { VoicemailView } from "@/components/VoicemailList";
+import {
+  EMPTY_VOICEMAILS,
+  afterCall,
+  deliverDue,
+  whenLabel,
+  type VoicemailState,
+} from "@/lib/voicemail";
 import { APP_NAME, character } from "@/lib/character";
 import { CALLS_FREE, callCost } from "@/lib/coins";
 import { drainSSE, isAboutUser, type ChatEvent, type ChatRequest } from "@/lib/companion";
@@ -49,6 +57,8 @@ import {
   loadCustomization,
   loadContactPhoto,
   saveContactPhoto,
+  loadVoicemails,
+  saveVoicemails,
   type Customization,
   clearPendingPhoto,
   loadPendingPhoto,
@@ -132,6 +142,9 @@ function ChatPage() {
   // Her contact photo: the id of one of her sent photos, and the picker for it.
   const [contactPhotoId, setContactPhotoId] = useState<string | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
+  // Her voicemails (scheduled after your first call; see lib/voicemail).
+  const [voicemails, setVoicemails] = useState<VoicemailState>(EMPTY_VOICEMAILS);
+  const voicemailsRef = useRef<VoicemailState>(EMPTY_VOICEMAILS);
   const [ordering, setOrdering] = useState(false);
   const closeViewer = useCallback(() => setViewing(null), []);
   const [toast, setToast] = useState<string | null>(null);
@@ -185,6 +198,9 @@ function ChatPage() {
     customRef.current = c;
     setCustom(c);
     setContactPhotoId(await loadContactPhoto());
+    const vm = await loadVoicemails().catch(() => EMPTY_VOICEMAILS);
+    voicemailsRef.current = vm;
+    setVoicemails(vm);
     let msgs = await loadMessages();
     if (msgs.length === 0) msgs = [await ensureOpener(character.opener)];
     const photos = await loadPhotos();
@@ -264,6 +280,25 @@ function ChatPage() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, draft, photoPending]);
+
+  // She leaves voicemails while you're away: check when the chat opens and every minute after.
+  useEffect(() => {
+    if (!ready) return;
+    const check = () => {
+      const { state, added } = deliverDue(voicemailsRef.current, Date.now());
+      if (!added) return;
+      voicemailsRef.current = state;
+      setVoicemails(state);
+      void saveVoicemails(state).catch(() => {});
+      showToast(
+        added > 1 ? `${name} left you ${added} voicemails` : `${name} left you a voicemail`,
+        2600,
+      );
+    };
+    check();
+    const t = setInterval(check, 60_000);
+    return () => clearInterval(t);
+  }, [ready, name, showToast]);
 
   // Hide the personal-photo shortcut a minute after the chat opens.
   useEffect(() => {
@@ -440,6 +475,7 @@ function ChatPage() {
 
   /** A line in the chat after a call, so she remembers it happened. */
   async function saveCall(seconds: number, voiceName: string) {
+    void updateVoicemails((v) => afterCall(v, Date.now()));
     const m = Math.floor(seconds / 60);
     const s = String(seconds % 60).padStart(2, "0");
     push(
@@ -448,6 +484,71 @@ function ChatPage() {
         content: `📞 Voice call · ${m}:${s} · ${callCost(seconds, wallet.prices.callPerMinute || undefined)} coins${CALLS_FREE ? " (free in preview)" : ""} (${voiceName} voice)`,
       }),
     );
+  }
+
+  /** Changes the voicemails and saves them. */
+  async function updateVoicemails(change: (v: VoicemailState) => VoicemailState) {
+    const next = change(voicemailsRef.current);
+    if (next === voicemailsRef.current) return;
+    voicemailsRef.current = next;
+    setVoicemails(next);
+    await saveVoicemails(next).catch(() => {});
+  }
+
+  /** Pays for one of her voicemails and records it. Returns its audio URL, or null. */
+  async function unlockVoicemail(id: string): Promise<string | null> {
+    const item = voicemailsRef.current.items.find((v) => v.id === id);
+    if (!item) return null;
+    if (item.audioId) return photoUrls.get(item.audioId) ?? null;
+    try {
+      const { context } = await callContext();
+      const res = await fetch("/api/voicemail", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ walletId: wallet.walletId, context, when: whenLabel(item.at) }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        cost?: number;
+        transcript?: string;
+        seconds?: number;
+        base64?: string;
+        mime?: string;
+      };
+      if (res.status === 402) {
+        openWalletSheet("voicemail", body.cost);
+        return null;
+      }
+      if (!res.ok || !body.base64) {
+        showToast(body.error ?? "Her voicemail won't play right now.", 2600);
+        return null;
+      }
+      const stored = await addPhoto(
+        base64ToBlob(body.base64, body.mime ?? "audio/mpeg"),
+        `[voicemail: ${body.transcript ?? ""}]`,
+      );
+      const url = URL.createObjectURL(stored.blob);
+      setPhotoUrls((m) => new Map(m).set(stored.id, url));
+      await updateVoicemails((v) => ({
+        ...v,
+        items: v.items.map((x) =>
+          x.id === id
+            ? {
+                ...x,
+                audioId: stored.id,
+                ...(body.transcript ? { transcript: body.transcript } : {}),
+                seconds: body.seconds ?? x.seconds,
+              }
+            : x,
+        ),
+      }));
+      return url;
+    } catch {
+      showToast("Her voicemail won't play right now. Check your connection.", 2600);
+      return null;
+    } finally {
+      void refreshWallet();
+    }
   }
 
   const resuming = useRef(false);
@@ -1187,20 +1288,33 @@ function ChatPage() {
         </div>
       )}
 
-      <WalletSheet name={name} />
-
       <CallScreen
         open={callOpen}
         onClose={() => setCallOpen(false)}
         name={name}
         avatarUrl={avatarUrl}
         onChangePhoto={() => setContactOpen(true)}
+        voicemails={voicemails.items.map((v): VoicemailView => ({
+          ...v,
+          url: v.audioId ? photoUrls.get(v.audioId) : undefined,
+        }))}
+        voicemailPrice={wallet.prices.voicemail || undefined}
+        onUnlockVoicemail={unlockVoicemail}
+        onHeardVoicemail={(id) =>
+          void updateVoicemails((v) =>
+            v.items.some((x) => x.id === id && !x.heard)
+              ? { ...v, items: v.items.map((x) => (x.id === id ? { ...x, heard: true } : x)) }
+              : v,
+          )
+        }
         walletId={wallet.walletId}
         context={callContext}
         onEnded={(seconds, voice) => void saveCall(seconds, voice.name)}
         perMinute={wallet.prices.callPerMinute || undefined}
         balance={wallet.enabled ? wallet.balance : null}
       />
+
+      <WalletSheet name={name} />
 
       <PersonalSheet
         open={personalOpen}

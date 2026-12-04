@@ -10,11 +10,14 @@ import {
   Phone,
   PhoneOff,
   Play,
+  ChevronRight,
+  Voicemail as VoicemailIcon,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CALLS_FREE, COIN_PRICES, callCost } from "@/lib/coins";
+import { VoicemailList, type VoicemailView } from "@/components/VoicemailList";
 
 export type CallContextInput = {
   herName: string;
@@ -55,6 +58,11 @@ type Props = {
   balance?: number | null | undefined;
   /** Opens the picker for her contact photo (one of the photos she has sent). */
   onChangePhoto?: (() => void) | undefined;
+  /** Her voicemails (she only leaves them after your first call). */
+  voicemails?: VoicemailView[] | undefined;
+  voicemailPrice?: number | undefined;
+  onUnlockVoicemail?: ((id: string) => Promise<string | null>) | undefined;
+  onHeardVoicemail?: ((id: string) => void) | undefined;
 };
 
 export function CallScreen({
@@ -68,7 +76,15 @@ export function CallScreen({
   perMinute: perMinuteProp,
   balance: balanceProp,
   onChangePhoto,
+  voicemails = [],
+  voicemailPrice = COIN_PRICES.voicemail,
+  onUnlockVoicemail,
+  onHeardVoicemail,
 }: Props) {
+  const [showVoicemails, setShowVoicemails] = useState(false);
+  useEffect(() => {
+    if (!open) setShowVoicemails(false);
+  }, [open]);
   const perMinute = perMinuteProp ?? COIN_PRICES.callPerMinute;
   const balance = balanceProp ?? null;
   const [voices, setVoices] = useState<CallVoice[]>(CALL_VOICES);
@@ -254,6 +270,7 @@ export function CallScreen({
   }
 
   if (!open) return null;
+  const unheard = voicemails.filter((v) => !v.heard).length;
   const chosen = voices.find((v) => v.id === voice) ?? voices[0]!;
   const used = stage === "live" ? callCost(Math.max(secs, 1), perMinute) : 0;
   const time = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
@@ -295,7 +312,16 @@ export function CallScreen({
       aria-label={`Call ${name}`}
       className="fixed inset-0 z-50 flex flex-col bg-[radial-gradient(120%_70%_at_50%_0%,#3a2230_0%,#120b10_55%,#000_100%)] text-white"
     >
-      {stage === "pick" ? (
+      {stage === "pick" && showVoicemails ? (
+        <VoicemailList
+          name={name}
+          items={voicemails}
+          price={voicemailPrice}
+          onUnlock={(id) => onUnlockVoicemail?.(id) ?? Promise.resolve(null)}
+          onHeard={(id) => onHeardVoicemail?.(id)}
+          onBack={() => setShowVoicemails(false)}
+        />
+      ) : stage === "pick" ? (
         <div className="mx-auto flex h-full w-full max-w-md flex-col gap-5 overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
           <div className="flex justify-end">
             <button
@@ -314,6 +340,25 @@ export function CallScreen({
               <p className="text-sm text-white/65">Live voice, just the two of you</p>
             </div>
           </div>
+
+          {voicemails.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowVoicemails(true)}
+              className="flex h-14 items-center gap-3.5 rounded-[18px] bg-white/[0.06] px-4 text-left transition hover:bg-white/[0.09] active:scale-[0.99]"
+            >
+              <VoicemailIcon className="size-6 shrink-0" strokeWidth={2} />
+              <span className="flex-1 text-[17px] font-semibold">
+                Voicemails ({voicemails.length})
+              </span>
+              {unheard > 0 && (
+                <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#4c9ffe] px-1.5 text-xs font-bold text-white">
+                  {unheard}
+                </span>
+              )}
+              <ChevronRight className="size-5 text-white/45" />
+            </button>
+          )}
 
           <p className="-mb-2 mt-1 text-xs font-semibold tracking-[0.2em] text-white/60">
             PICK HER VOICE
