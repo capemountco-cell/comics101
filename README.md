@@ -130,6 +130,25 @@ No customer photos are used, only her own reference portraits. `/api/personal` c
 front, and refunds everything if the photo fails, or the voice part if only the voice fails. Coins
 are bought with the existing Stripe packs. Voice notes are kept on the device with the photos.
 
+## Live voice calls
+
+The green phone button opens a call with her: the customer picks one of three voices (Velvet,
+Honey, Midnight; ElevenLabs premade voices with preview clips), then talks to her live. Calls are
+free for now (per-minute coins come later). After a call, a "📞 Voice call · m:ss" line is saved in
+the chat.
+
+- The ElevenLabs key never reaches this app or the browser. It lives as a secret in the "kazaa"
+  Supabase project, used by the Edge Function `omegle-voice` (source:
+  `supabase/functions/omegle-voice/index.ts`). That function creates the ElevenLabs agent once,
+  with a fixed flirty, non-explicit prompt, and hands out short-lived signed URLs to callers with a
+  valid wallet id.
+- `/api/call` forwards to it using `WALLET_DB_URL`. The browser connects with `@elevenlabs/client`
+  and passes only her look, the customer's name, memories and summary as dynamic variables, plus
+  the chosen voice.
+- Setup: add the ElevenLabs key as the Edge Function secret `ELEVENLABS_API_KEY` in the kazaa
+  project (Supabase → Edge Functions → Secrets). `POST …/functions/v1/omegle-voice?status=1`
+  reports which secret it found (its name only).
+
 ## Models
 
 Override through environment variables: `OPENAI_CHAT_MODEL` (default `gpt-4.1`),
