@@ -14,8 +14,15 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const XI = "https://api.elevenlabs.io/v1";
 const AGENT_NAME = "omegle-elena-v2";
 
-/** Our three voices: ElevenLabs premade voices, matched by name, with fallback ids. */
-const VOICES = [
+/**
+ * Her voices. Voices in the ElevenLabs account's "My Voices" (ones you made, cloned or added from
+ * the Voice Library) are used automatically, up to MAX_VOICES, newest first. PINNED, if set, picks
+ * exactly which ones (voice ids or names, in order). With no voices of your own, these premade
+ * ones are the fallback.
+ */
+const PINNED: string[] = [];
+const MAX_VOICES = 3;
+const DEFAULT_VOICES = [
   { id: "velvet", name: "Velvet", desc: "Soft, warm and velvety", xiName: "Lily", fallback: "pFZP5JQG7iQjIQuC4Bku" },
   { id: "honey", name: "Honey", desc: "Bright, playful, always teasing", xiName: "Jessica", fallback: "cgSgspJ2msm6clMCkdW9" },
   { id: "midnight", name: "Midnight", desc: "Low, confident and sultry", xiName: "Sarah", fallback: "EXAVITQu4vr4xnSDxMaL" },
@@ -81,21 +88,65 @@ async function xi(path: string, init: RequestInit = {}): Promise<Response> {
   });
 }
 
-let voiceCache: { id: string; name: string; desc: string; voiceId: string; preview: string | null }[] | null = null;
+type XiVoice = {
+  voice_id: string;
+  name: string;
+  preview_url?: string | null;
+  category?: string;
+  description?: string | null;
+  labels?: Record<string, string> | null;
+  created_at_unix?: number | null;
+};
+type Voice = { id: string; name: string; desc: string; voiceId: string; preview: string | null };
 
-async function voices() {
-  if (voiceCache) return voiceCache;
+let accountCache: { at: number; list: XiVoice[] } | null = null;
+
+/** Every voice the account can use (refreshed every 10 minutes, so new ones show up). */
+async function accountVoices(): Promise<XiVoice[]> {
+  if (accountCache && Date.now() - accountCache.at < 10 * 60_000) return accountCache.list;
   const res = await xi("/voices");
-  const list = res.ok
-    ? ((await res.json()) as { voices: { voice_id: string; name: string; preview_url?: string; category?: string }[] }).voices
-    : [];
-  voiceCache = VOICES.map((v) => {
+  const list = res.ok ? ((await res.json()) as { voices: XiVoice[] }).voices : [];
+  if (res.ok) accountCache = { at: Date.now(), list };
+  return list;
+}
+
+const own = (v: XiVoice) => !!v.category && v.category !== "premade";
+
+/** "Rachel - warm and breathy" -> "Rachel". */
+const shortName = (name: string) => name.split(/\s+[-–|:]\s+/)[0]!.trim().slice(0, 24) || "Her voice";
+
+function describe(v: XiVoice): string {
+  const l = v.labels ?? {};
+  const text = l.description ?? l.descriptive ?? v.description ?? [l.accent, l.age].filter(Boolean).join(", ");
+  const clean = (text ?? "").replace(/\s+/g, " ").trim();
+  if (!clean) return "Her own voice";
+  const short = clean.length > 42 ? `${clean.slice(0, 40).trimEnd()}…` : clean;
+  return short[0]!.toUpperCase() + short.slice(1);
+}
+
+async function voices(): Promise<Voice[]> {
+  const list = await accountVoices();
+  const pinned = PINNED.map((p) =>
+    list.find((x) => x.voice_id === p || x.name.toLowerCase() === p.toLowerCase()),
+  ).filter((x): x is XiVoice => !!x);
+  const mine = pinned.length
+    ? pinned
+    : list.filter(own).sort((a, b) => (b.created_at_unix ?? 0) - (a.created_at_unix ?? 0));
+  if (mine.length) {
+    return mine.slice(0, MAX_VOICES).map((x) => ({
+      id: x.voice_id,
+      name: shortName(x.name),
+      desc: describe(x),
+      voiceId: x.voice_id,
+      preview: x.preview_url ?? null,
+    }));
+  }
+  return DEFAULT_VOICES.map((v) => {
     const byId = list.find((x) => x.voice_id === v.fallback);
     const byName = list.find((x) => x.name.toLowerCase().startsWith(v.xiName.toLowerCase()));
     const hit = byId ?? byName;
     return { id: v.id, name: v.name, desc: v.desc, voiceId: hit?.voice_id ?? v.fallback, preview: hit?.preview_url ?? null };
   });
-  return voiceCache;
 }
 
 let agentId: string | null = null;
@@ -169,8 +220,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json(405, { error: "POST only" });
   if (new URL(req.url).searchParams.get("status") === "1") {
-    // Setup check: which secret holds the key (its name only, never the value).
-    return json(200, { key: keyName() });
+    // Setup check: which secret holds the key (its name only, never the value), and the voices
+    // of the account's own that calls can use.
+    const mine = apiKey() ? (await accountVoices()).filter(own) : [];
+    return json(200, {
+      key: keyName(),
+      myVoices: mine.map((v) => ({ id: v.voice_id, name: v.name, category: v.category })),
+    });
   }
   if (!apiKey()) return json(503, { error: "Voice calls aren't set up yet." });
   let body: Record<string, unknown>;
