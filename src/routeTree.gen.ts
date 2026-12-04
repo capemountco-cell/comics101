@@ -22,6 +22,7 @@ import { Route as ApiPersonalRouteImport } from './routes/api/personal'
 import { Route as ApiPhotoRouteImport } from './routes/api/photo'
 import { Route as ApiPortraitRouteImport } from './routes/api/portrait'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe-webhook'
+import { Route as ApiVoicemailRouteImport } from './routes/api/voicemail'
 import { Route as ApiWalletRouteImport } from './routes/api/wallet'
 
 const IndexRoute = IndexRouteImport.update({
@@ -89,6 +90,11 @@ const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
   path: '/api/stripe-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVoicemailRoute = ApiVoicemailRouteImport.update({
+  id: '/api/voicemail',
+  path: '/api/voicemail',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWalletRoute = ApiWalletRouteImport.update({
   id: '/api/wallet',
   path: '/api/wallet',
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/api/photo': typeof ApiPhotoRoute
   '/api/portrait': typeof ApiPortraitRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
+  '/api/voicemail': typeof ApiVoicemailRoute
   '/api/wallet': typeof ApiWalletRoute
 }
 export interface FileRoutesByTo {
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/api/photo': typeof ApiPhotoRoute
   '/api/portrait': typeof ApiPortraitRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
+  '/api/voicemail': typeof ApiVoicemailRoute
   '/api/wallet': typeof ApiWalletRoute
 }
 export interface FileRoutesById {
@@ -142,6 +150,7 @@ export interface FileRoutesById {
   '/api/photo': typeof ApiPhotoRoute
   '/api/portrait': typeof ApiPortraitRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
+  '/api/voicemail': typeof ApiVoicemailRoute
   '/api/wallet': typeof ApiWalletRoute
 }
 export interface FileRouteTypes {
@@ -160,6 +169,7 @@ export interface FileRouteTypes {
     | '/api/photo'
     | '/api/portrait'
     | '/api/stripe-webhook'
+    | '/api/voicemail'
     | '/api/wallet'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/api/photo'
     | '/api/portrait'
     | '/api/stripe-webhook'
+    | '/api/voicemail'
     | '/api/wallet'
   id:
     | '__root__'
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '/api/photo'
     | '/api/portrait'
     | '/api/stripe-webhook'
+    | '/api/voicemail'
     | '/api/wallet'
   fileRoutesById: FileRoutesById
 }
@@ -209,6 +221,7 @@ export interface RootRouteChildren {
   ApiPhotoRoute: typeof ApiPhotoRoute
   ApiPortraitRoute: typeof ApiPortraitRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
+  ApiVoicemailRoute: typeof ApiVoicemailRoute
   ApiWalletRoute: typeof ApiWalletRoute
 }
 
@@ -305,6 +318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStripeWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/voicemail': {
+      id: '/api/voicemail'
+      path: '/api/voicemail'
+      fullPath: '/api/voicemail'
+      preLoaderRoute: typeof ApiVoicemailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/wallet': {
       id: '/api/wallet'
       path: '/api/wallet'
@@ -329,6 +349,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPhotoRoute: ApiPhotoRoute,
   ApiPortraitRoute: ApiPortraitRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
+  ApiVoicemailRoute: ApiVoicemailRoute,
   ApiWalletRoute: ApiWalletRoute,
 }
 export const routeTree = rootRouteImport
