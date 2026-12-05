@@ -56,6 +56,33 @@ var character = {
   opener: "hey you \u{1F642} finally. i was starting to think you'd forgotten about me. how's your day been?"
 };
 
+// src/lib/coins.ts
+var COIN_PRICES = {
+  /** Each photo she sends. */
+  photo: 5,
+  /** Each "Create her new look" (two portraits). */
+  look: 10,
+  /** Each message after the free ones for the day. */
+  message: 1,
+  /** Personal photo: her holding a handwritten note with your name, in a scene you pick. */
+  personalQuick: 20,
+  /** Personal photo plus a voice note saying your name and your message. */
+  personalFull: 40,
+  /** Live voice calls, per started minute. */
+  callPerMinute: 10,
+  /** Listening to one of her voicemails (the first time; replays are free). */
+  voicemail: 5
+};
+var FREE_MESSAGES_PER_DAY = 20;
+var STARTER_COINS = 30;
+var COIN_PACKS = [
+  { id: "starter", name: "Starter", coins: 25, cents: 99 },
+  { id: "popular", name: "Popular", coins: 150, cents: 499, badge: "Most popular" },
+  { id: "best", name: "Best Value", coins: 400, cents: 999, badge: "Best value" }
+];
+var findPack = (id) => COIN_PACKS.find((p) => p.id === id) ?? null;
+var isWalletId = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
 // src/lib/persona.ts
 var opt = (id, label, prompt = label.toLowerCase()) => ({
   id,
@@ -185,6 +212,16 @@ var DEFAULT_PERSONA = {
   relationship: "crush"
 };
 var pick = (key, id) => PERSONA_OPTIONS[key].find((o) => o.id === id) ?? PERSONA_OPTIONS[key].find((o) => o.id === DEFAULT_PERSONA[key]);
+function parsePersona(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  const name = typeof r["name"] === "string" ? r["name"].replace(/[^\p{L}\p{M}' -]/gu, "").trim().slice(0, 20) : "";
+  const out = { ...DEFAULT_PERSONA, name: name || DEFAULT_PERSONA.name };
+  for (const key of Object.keys(PERSONA_OPTIONS)) {
+    const v = r[key];
+    out[key] = typeof v === "string" ? pick(key, v).id : DEFAULT_PERSONA[key];
+  }
+  return out;
+}
 function personaAge(p) {
   return Number(pick("age", p.age).prompt.slice(0, 2));
 }
@@ -214,12 +251,56 @@ var SKIN = {
 function personaIdentifiers(p) {
   return `${pick("hairColor", p.hairColor).prompt} (${pick("hairStyle", p.hairStyle).label.toLowerCase()}), chunky gold teardrop hoop earrings, gold fish necklace, ${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt}, ${pick("tattoos", p.tattoos).prompt}`;
 }
+var personaSkin = (p) => SKIN[p.ethnicity] ?? SKIN["nordic"];
 var personaPersonality = (p) => pick("personality", p.personality).prompt;
 var personaRelationship = (p) => pick("relationship", p.relationship).prompt;
+var personaLabel = (key, id) => pick(key, id).label;
 
 // src/lib/companion.ts
 if (character.age < 21) {
   throw new Error("character.age must be 21 or older");
+}
+function isAboutUser(m, herNames) {
+  if (m.about) return m.about === "user";
+  const names = [...new Set(herNames.filter(Boolean))].map(
+    (n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  );
+  return !new RegExp(`^(${[...names, "she", "her"].join("|")})\\b`, "i").test(m.content.trim());
+}
+var LIMITS = {
+  message: 4e3,
+  history: 40,
+  memories: 200,
+  memoryLength: 500,
+  summary: 5e3,
+  toSummarize: 60
+};
+var str = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+var turns = (v, max) => Array.isArray(v) ? v.slice(-max).filter(
+  (t) => !!t && typeof t === "object" && (t.role === "user" || t.role === "assistant") && typeof t.content === "string"
+).map((t) => ({ role: t.role, content: t.content.slice(0, LIMITS.message) })) : [];
+function parseChatRequest(body) {
+  if (!body || typeof body !== "object") return null;
+  const b = body;
+  const message = str(b["message"], LIMITS.message + 1).trim();
+  if (!message || message.length > LIMITS.message) return null;
+  const memories = Array.isArray(b["memories"]) ? b["memories"].slice(0, LIMITS.memories).filter((m) => !!m && typeof m.content === "string").map((m) => ({
+    content: m.content.slice(0, LIMITS.memoryLength),
+    kind: typeof m.kind === "string" ? m.kind.slice(0, 20) : "fact",
+    importance: Number(m.importance) || 3,
+    ...m.about === "user" || m.about === "her" ? { about: m.about } : {}
+  })) : [];
+  return {
+    message,
+    history: turns(b["history"], LIMITS.history),
+    memories,
+    summary: str(b["summary"], LIMITS.summary),
+    userName: str(b["userName"], 40).trim() || null,
+    timeZone: str(b["timeZone"], 60) || null,
+    toSummarize: turns(b["toSummarize"], LIMITS.toSummarize),
+    persona: parsePersona(b["persona"]),
+    ...typeof b["walletId"] === "string" ? { walletId: b["walletId"].slice(0, 40) } : {}
+  };
 }
 function buildSystemPrompt(opts) {
   const persona = opts.persona ?? DEFAULT_PERSONA;
@@ -281,6 +362,7 @@ Return JSON: {"memories": [{"content": "...", "kind": "...", "importance": 3, "a
 var SUMMARY_PROMPT = `You keep a running diary-style summary of ${character.name}'s relationship with the user, written from her point of view in the past tense.
 Merge the new messages into the existing summary. Keep emotional beats, inside jokes, plans, photos she sent and how the relationship is developing. Drop filler. Stay under 350 words.
 Return JSON: {"summary": "..."}`;
+var MEMORY_KINDS = ["fact", "preference", "event", "relationship", "insight"];
 var BLOCKED_IMAGE_TERMS = /\b(child|children|kid|kids|teen|teenage|teenager|underage|minor|schoolgirl|school uniform|loli|lolita|young girl|little girl|preteen|toddler|baby face|petite girl|jailbait)\b/i;
 function photoRequestAllowed(req) {
   const text = [req.scene, req.outfit, req.pose, req.mood].join(" ");
@@ -456,6 +538,33 @@ function dashesToCommas(text) {
 function undash(text) {
   return dashesToCommas(text).replace(/^, /, "").replace(/, $/, ",");
 }
+function createUndasher() {
+  let held = "";
+  let started = false;
+  const fix = (t) => {
+    let out = dashesToCommas(t);
+    if (!started) out = out.replace(/^, /, "");
+    if (out) started = true;
+    return out;
+  };
+  return {
+    push(delta) {
+      const text = held + delta;
+      const m = /[\s—–-]+$/.exec(text);
+      held = m ? m[0] : "";
+      return fix(m ? text.slice(0, m.index) : text);
+    },
+    flush() {
+      const out = fix(held).replace(/, $/, ",");
+      held = "";
+      return out;
+    }
+  };
+}
+var OUT_OF_CREDITS = "She's unavailable right now. Try again in a little while.";
+var isOutOfCredits = (text) => /no credits remaining|insufficient_quota|exceeded your current quota|billing hard limit/i.test(
+  text
+);
 var SEND_PHOTO_TOOL = {
   type: "function",
   function: {
@@ -481,6 +590,128 @@ var SEND_PHOTO_TOOL = {
     }
   }
 };
+
+// src/lib/personal.ts
+var PERSONAL_TIERS = [
+  {
+    id: "quick",
+    label: "Quick",
+    detail: "A photo of her holding a handwritten note with your name",
+    cost: COIN_PRICES.personalQuick
+  },
+  {
+    id: "full",
+    label: "Full",
+    detail: "The photo plus a voice note: she says your name and your message",
+    cost: COIN_PRICES.personalFull
+  }
+];
+var personalCost = (tier) => tier === "full" ? COIN_PRICES.personalFull : COIN_PRICES.personalQuick;
+var PERSONAL_SCENES = [
+  {
+    id: "cafe",
+    label: "Caf\xE9 date",
+    emoji: "\u2615",
+    request: {
+      scene: "a cosy caf\xE9 table by the window, soft morning light, latte on the table",
+      outfit: "a fitted cream knit top with a gold necklace",
+      framing: "selfie",
+      mood: "sweet"
+    }
+  },
+  {
+    id: "beach",
+    label: "Beach sunset",
+    emoji: "\u{1F305}",
+    request: {
+      scene: "a beach at golden hour, the sea and sunset behind her",
+      outfit: "a flowy white sundress with thin straps",
+      framing: "photo taken by a friend",
+      mood: "playful"
+    }
+  },
+  {
+    id: "night-out",
+    label: "Night out",
+    emoji: "\u{1F378}",
+    request: {
+      scene: "a stylish cocktail bar, warm low lights and bokeh behind her",
+      outfit: "a fitted black satin dress with a low neckline",
+      framing: "selfie",
+      mood: "flirty"
+    }
+  },
+  {
+    id: "mirror",
+    label: "Mirror selfie",
+    emoji: "\u{1FA9E}",
+    request: {
+      scene: "her apartment's full-length mirror, warm lamp light, evening",
+      outfit: "a fitted ribbed tank top and high-waisted jeans",
+      framing: "mirror selfie",
+      mood: "flirty"
+    }
+  },
+  {
+    id: "kitchen",
+    label: "Cooking for you",
+    emoji: "\u{1F35D}",
+    request: {
+      scene: "her bright kitchen, pasta on the stove, afternoon light",
+      outfit: "an off-the-shoulder top with an apron tied at the waist",
+      framing: "photo taken by a friend",
+      mood: "cosy"
+    }
+  },
+  {
+    id: "rooftop",
+    label: "City rooftop",
+    emoji: "\u{1F303}",
+    request: {
+      scene: "a city rooftop at dusk, skyline lights behind her",
+      outfit: "a fitted red dress and a light jacket over her shoulders",
+      framing: "selfie",
+      mood: "romantic"
+    }
+  }
+];
+var NAME_MAX = 20;
+var MESSAGE_MAX = 160;
+var CUSTOM_SCENE_MAX = 160;
+function cleanName(raw) {
+  if (typeof raw !== "string") return null;
+  const name = raw.normalize("NFC").replace(/[^\p{L}\p{M} .'’-]/gu, "").replace(/\s+/g, " ").trim();
+  if (!name || name.length > NAME_MAX || !/\p{L}/u.test(name)) return null;
+  return name;
+}
+function cleanText(raw, max) {
+  if (typeof raw !== "string") return "";
+  return Array.from(raw, (c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? " " : c).join("").replace(/\s+/g, " ").trim().slice(0, max);
+}
+var noteText = (name) => `For ${name} \u2661`;
+function personalPhotoRequest(sceneId, customScene) {
+  const preset = PERSONAL_SCENES.find((s) => s.id === sceneId);
+  const pose = "holding up a small white card with a handwritten note towards the camera with one hand, smiling warmly at the camera";
+  if (preset) return { ...preset.request, pose };
+  if (sceneId !== "custom" || !customScene) return null;
+  const req = {
+    scene: customScene,
+    outfit: "a fitted outfit that suits the setting, in a flattering colour",
+    pose,
+    framing: "selfie",
+    mood: "flirty"
+  };
+  return photoRequestAllowed(req) ? req : null;
+}
+function personalTextAllowed(...texts) {
+  return photoRequestAllowed({
+    scene: texts.join(" "),
+    outfit: "",
+    pose: "",
+    framing: "selfie",
+    mood: ""
+  });
+}
 
 // src/server/openai.ts
 function env(name) {
@@ -635,6 +866,200 @@ async function readImageResponse(res) {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return { ok: true, bytes };
+}
+async function moderateText(text) {
+  const res = await fetch(`${BASE}/moderations`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ model: "omni-moderation-latest", input: text })
+  });
+  if (!res.ok) throw new Error(`OpenAI moderation failed (${res.status}): ${await res.text()}`);
+  const data = await res.json();
+  const r = data.results[0];
+  if (!r?.flagged) return [];
+  return Object.entries(r.categories).filter(([, on]) => on).map(([k]) => k);
+}
+async function speak(text, instructions) {
+  const res = await fetch(`${BASE}/audio/speech`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({
+      model: models.voice(),
+      voice: models.voiceName(),
+      input: text,
+      instructions,
+      response_format: "mp3"
+    })
+  });
+  if (!res.ok) throw new Error(`OpenAI speech failed (${res.status}): ${await res.text()}`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+// src/server/call-endpoint.ts
+function parseContext(raw) {
+  const b = raw && typeof raw === "object" ? raw : {};
+  const list = (v, n, max) => Array.isArray(v) ? v.slice(0, n).map((x) => cleanText(x, max)).filter(Boolean) : [];
+  return {
+    herName: cleanText(b["herName"], 40) || "Elena",
+    userName: cleanText(b["userName"], 40),
+    memories: list(b["memories"], 20, 300),
+    summary: cleanText(b["summary"], 1500),
+    recent: list(b["recent"], 12, 300)
+  };
+}
+var GREETING_PROMPT = `You write the very first words a flirty, affectionate woman says when she answers a phone call from the man she's been texting and is really into. She is a fictional AI companion in an adults-only app.
+Rules:
+- Greet him by his first name if you know it (find it in the context if not given), warmly, like you recognise his voice instantly.
+- Weave in ONE specific thing you remember about him or from your recent texts, so it's clearly personal.
+- Flirty, sensual and teasing, voice soft and intimate; suggestive is fine but never explicit or graphic (no sex acts, no body parts beyond a tasteful hint). If a memory is explicit, allude to it playfully and vaguely instead of repeating it.
+- One or two short spoken sentences, under 30 words. Natural speech with commas and full stops. No emojis, no stage directions, no dashes, no quotation marks.
+Reply as JSON: {"name": "his first name or empty", "greeting": "..."}`;
+async function callGreeting(c) {
+  const fallbackName = c.userName;
+  try {
+    const r = await chatJSON(
+      GREETING_PROMPT,
+      [
+        `Her name: ${c.herName}`,
+        `His name (from settings): ${c.userName || "(unknown)"}`,
+        `What she remembers about him:
+${c.memories.map((m) => `- ${m}`).join("\n") || "- (nothing yet)"}`,
+        `Story so far: ${c.summary || "(none)"}`,
+        `Most recent texts, oldest first:
+${c.recent.join("\n") || "(none)"}`
+      ].join("\n\n")
+    );
+    const name = cleanText(r.name, 40) || fallbackName;
+    const greeting = undash(cleanText(r.greeting, 300));
+    if (greeting) return { name, greeting };
+  } catch (err) {
+    console.error(err);
+  }
+  return {
+    name: fallbackName,
+    greeting: fallbackName ? `Hey ${fallbackName}, mm, I was hoping it was you. I've missed your voice.` : "Hey you, mm, I was hoping it was you. I've missed your voice."
+  };
+}
+var WINDOW_MS = 6e4;
+var MAX_PER_WINDOW = 10;
+var hits = /* @__PURE__ */ new Map();
+function json(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" }
+  });
+}
+async function handleCall(request) {
+  const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+  if (recent.length >= MAX_PER_WINDOW) return json(429, { error: "Slow down a little." });
+  hits.set(ip, [...recent, now]);
+  if (hits.size > 5e3) hits.clear();
+  const base = env("WALLET_DB_URL")?.replace(/\/+$/, "");
+  if (!base) return json(503, { error: "Calls aren't available yet." });
+  let raw;
+  try {
+    raw = await request.json();
+  } catch {
+    return json(400, { error: "Invalid JSON" });
+  }
+  const isSession = raw["action"] === "session";
+  const body = isSession ? { action: "session", walletId: raw["walletId"], voice: raw["voice"] } : { action: "voices" };
+  try {
+    const ctx = isSession ? parseContext(raw["context"]) : null;
+    const [res, hello] = await Promise.all([
+      fetch(`${base}/functions/v1/omegle-voice`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-omegle-client-ip": ip },
+        body: JSON.stringify(body)
+      }),
+      ctx ? callGreeting(ctx) : Promise.resolve(null)
+    ]);
+    const text = await res.text();
+    if (!res.ok || !ctx || !hello) {
+      return new Response(text, {
+        status: res.status,
+        headers: { "content-type": "application/json" }
+      });
+    }
+    const session = JSON.parse(text);
+    return json(200, {
+      ...session,
+      firstMessage: hello.greeting,
+      // Dynamic variables for the agent's prompt, built from what the browser knows.
+      variables: {
+        // Her opening line goes in as a variable (the agent's first message is {{first_message}}).
+        first_message: hello.greeting,
+        user_name: hello.name || "babe",
+        memories: ctx.memories.join("; ").slice(0, 2e3) || "nothing yet",
+        summary: ctx.summary || "you've been texting for a while",
+        recent: ctx.recent.join(" | ").slice(0, 2500) || "nothing yet"
+      }
+    });
+  } catch (err) {
+    console.error(err);
+    return json(502, { error: "She can't pick up right now. Try again in a minute." });
+  }
+}
+
+// src/server/wallet.ts
+var url = () => env("WALLET_DB_URL")?.replace(/\/+$/, "");
+var serviceKey = () => env("WALLET_DB_SERVICE_KEY");
+var coinsEnabled = () => !!(url() && serviceKey());
+async function rpc(fn, args) {
+  const res = await fetch(`${url()}/rest/v1/rpc/omegle_${fn}`, {
+    method: "POST",
+    headers: {
+      apikey: serviceKey() ?? "",
+      Authorization: `Bearer ${serviceKey()}`,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify(args)
+  });
+  if (!res.ok) throw new Error(`Wallet ${fn} failed (${res.status}): ${await res.text()}`);
+  return await res.json();
+}
+async function openWallet(id) {
+  if (isWalletId(id)) {
+    const balance = await rpc("wallet_balance", { p_wallet: id });
+    if (typeof balance === "number") return { walletId: id, balance };
+  }
+  const walletId = await rpc("create_wallet", { p_starter: STARTER_COINS });
+  return { walletId, balance: STARTER_COINS };
+}
+async function spend(id, amount) {
+  if (!isWalletId(id)) return { ok: false, balance: null };
+  const balance = await rpc("spend_coins", { p_wallet: id, p_amount: amount });
+  return balance >= 0 ? { ok: true, balance } : { ok: false, balance: await balanceOf(id) };
+}
+async function refund(id, amount) {
+  await rpc("refund_coins", { p_wallet: id, p_amount: amount }).catch(
+    (err) => console.error(err)
+  );
+}
+async function balanceOf(id) {
+  return rpc("wallet_balance", { p_wallet: id }).catch(() => null);
+}
+async function chargeMessage(id) {
+  if (!isWalletId(id)) return { ok: false, balance: null, freeLeft: 0, charged: 0 };
+  const r = await rpc("use_message", {
+    p_wallet: id,
+    p_free_per_day: FREE_MESSAGES_PER_DAY,
+    p_cost: COIN_PRICES.message
+  });
+  return { ok: r.ok, balance: r.balance, freeLeft: r.free_left ?? 0, charged: r.charged ?? 0 };
+}
+async function creditPurchase(sessionId, walletId, coins, amountCents) {
+  return rpc("credit_purchase", {
+    p_session: sessionId,
+    p_wallet: walletId,
+    p_coins: coins,
+    p_amount_cents: amountCents
+  });
+}
+function needCoinsResponse(cost, balance) {
+  return Response.json({ error: "need_coins", cost, balance }, { status: 402 });
 }
 
 // src/server/photos.ts
@@ -939,6 +1364,11 @@ function expectedMs(step, main) {
   const rewrite = step.includes("rewritten") ? 2500 : 0;
   return (usesMain ? 16e3 : 25e3) + rewrite;
 }
+function failureReason(attempts) {
+  return attempts.map(
+    (a) => `${a.step}: ${a.refused ? "refused" : `error ${a.status ?? "?"}`} \u2013 ${a.error ?? ""}`
+  ).join(" | ").slice(0, 600);
+}
 async function failureLine(history) {
   const recent = history.filter((t) => t.role === "assistant").slice(-12).map((t) => t.content);
   try {
@@ -962,180 +1392,982 @@ function toBase64(bytes) {
   }
   return btoa(bin);
 }
+async function deliverPhoto(req, send, origin, history, persona = DEFAULT_PERSONA, customReferences = null, anchor = null) {
+  const fail = async (reason) => {
+    console.warn(`No photo sent: ${reason}`);
+    send({ type: "photo_failed", text: await failureLine(history), reason });
+    return `${character.name} tried to send a photo but it didn't work.`;
+  };
+  if (!req) return fail("The photo request was malformed.");
+  if (!photoRequestAllowed(req)) return fail("Blocked: the request hinted at a minor.");
+  const { references, photosFirst } = await referencesFor(
+    origin,
+    persona,
+    customReferences,
+    anchor
+  );
+  const { bytes, attempts, sentAs } = await makePhoto(
+    req,
+    references,
+    "medium",
+    (attempt, expectMs) => send({ type: "photo_progress", attempt, expectMs }),
+    recentPhotoCaptions(history),
+    persona,
+    void 0,
+    photosFirst
+  );
+  if (!bytes) {
+    if (attempts.length && attempts.every((a) => a.ok || isOutOfCredits(a.error ?? ""))) {
+      console.warn(`No photo sent: ${failureReason(attempts)}`);
+      send({ type: "photo_failed", text: "", reason: "out of credits", notice: OUT_OF_CREDITS });
+      return `${character.name} tried to send a photo but it didn't work.`;
+    }
+    return fail(failureReason(attempts));
+  }
+  const caption = `[photo: ${sentAs.framing}, ${sentAs.outfit}, ${sentAs.scene}]`;
+  send({ type: "photo", base64: toBase64(bytes), mime: "image/jpeg", caption });
+  const note = await photoMismatchLine(history, sentAs);
+  if (note) send({ type: "photo_note", text: note });
+  return `${character.name} sent a photo: ${caption}`;
+}
+var MAX_REFERENCES = 4;
+async function referencesFor(origin, persona, custom, anchor) {
+  const base = custom ?? (isDefaultLook(persona) ? await loadReferences(origin) : []);
+  const references = [...anchor ? [anchor] : [], ...base].slice(0, MAX_REFERENCES);
+  return { references, photosFirst: !!custom || !!anchor || !isDefaultLook(persona) };
+}
+function isDefaultLook(p) {
+  return [
+    "age",
+    "ethnicity",
+    "eyes",
+    "hairStyle",
+    "hairColor",
+    "body",
+    "bust",
+    "butt",
+    "tattoos"
+  ].every((k) => p[k] === DEFAULT_PERSONA[k]);
+}
+function decodeReferences(raw) {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const out = [];
+  for (const item of raw.slice(0, MAX_REFERENCES)) {
+    if (typeof item !== "string" || item.length > 2e6) continue;
+    try {
+      const bin = atob(item.replace(/^data:image\/[a-z]+;base64,/, ""));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      out.push(new Blob([bytes], { type: "image/jpeg" }));
+    } catch {
+    }
+  }
+  return out.length ? out : null;
+}
+
+// src/server/chat.ts
+var WINDOW_MS2 = 6e4;
+var MAX_PER_WINDOW2 = 20;
+var hits2 = /* @__PURE__ */ new Map();
+function rateLimited(ip) {
+  const now = Date.now();
+  const recent = (hits2.get(ip) ?? []).filter((t) => now - t < WINDOW_MS2);
+  recent.push(now);
+  hits2.set(ip, recent);
+  if (hits2.size > 5e3) hits2.clear();
+  return recent.length > MAX_PER_WINDOW2;
+}
+function json2(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" }
+  });
+}
+async function handleChat(request) {
+  const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  if (rateLimited(ip)) return json2(429, { error: "Slow down a little. Try again in a minute." });
+  let raw;
+  try {
+    raw = await request.json();
+  } catch {
+    return json2(400, { error: "Invalid JSON" });
+  }
+  const req = parseChatRequest(raw);
+  if (!req) return json2(400, { error: "Message must be 1-4000 characters." });
+  let charged = 0;
+  if (coinsEnabled()) {
+    try {
+      const c = await chargeMessage(req.walletId);
+      if (!c.ok) return needCoinsResponse(COIN_PRICES.message, c.balance);
+      charged = c.charged;
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  const system = buildSystemPrompt({
+    userName: req.userName,
+    memories: req.memories,
+    summary: req.summary,
+    now: /* @__PURE__ */ new Date(),
+    timeZone: req.timeZone,
+    persona: req.persona
+  });
+  const messages = [
+    { role: "system", content: system },
+    ...req.history,
+    { role: "user", content: req.message }
+  ];
+  let upstream;
+  try {
+    upstream = await streamChat({ messages, tools: [SEND_PHOTO_TOOL] });
+  } catch (err) {
+    console.error(err);
+    if (charged && req.walletId) await refund(req.walletId, charged);
+    if (isOutOfCredits(String(err))) {
+      console.error("OPENAI ACCOUNT OUT OF CREDITS: add credits at platform.openai.com");
+      return json2(503, { error: OUT_OF_CREDITS });
+    }
+    return json2(502, { error: "She can't reply right now. Check the OpenAI key and try again." });
+  }
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      let closed = false;
+      const write = (text) => {
+        if (!closed) controller.enqueue(encoder.encode(text));
+      };
+      const send = (e) => write(`data: ${JSON.stringify(e)}
+
+`);
+      const keepAlive = setInterval(() => write(": keep-alive\n\n"), 5e3);
+      let reply = "";
+      const undasher = createUndasher();
+      let toolName = "";
+      let toolArgs = "";
+      try {
+        const reader = upstream.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = "";
+        for (; ; ) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const lines = buf.split("\n");
+          buf = lines.pop() ?? "";
+          for (const line of lines) {
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === "[DONE]") continue;
+            const chunk = JSON.parse(payload);
+            const delta = chunk.choices?.[0]?.delta;
+            if (delta?.content) {
+              const text = undasher.push(delta.content);
+              if (text) {
+                reply += text;
+                send({ type: "text", delta: text });
+              }
+            }
+            for (const call of delta?.tool_calls ?? []) {
+              if (call.function?.name) toolName = call.function.name;
+              if (call.function?.arguments) toolArgs += call.function.arguments;
+            }
+          }
+        }
+        const tail = undasher.flush();
+        if (tail) {
+          reply += tail;
+          send({ type: "text", delta: tail });
+        }
+        let photoNote = "";
+        if (toolName === "send_photo") {
+          if (!reply.trim()) {
+            reply = undash(await photoTeaser(req.message, req.history));
+            send({ type: "text", delta: reply });
+          }
+          photoNote = await announcePhoto(toolArgs, send, req.history);
+        }
+        send({ type: "done" });
+        const exchange = `User: ${req.message}
+${character.name}: ${reply}${photoNote ? `
+${photoNote}` : ""}`;
+        const [mem, sum] = await Promise.allSettled([
+          extractMemories(exchange, req.memories),
+          summarize(req)
+        ]);
+        if (mem.status === "fulfilled" && mem.value.length)
+          send({ type: "memories", items: mem.value });
+        if (sum.status === "fulfilled" && sum.value) send({ type: "summary", text: sum.value });
+      } catch (err) {
+        console.error(err);
+        send({
+          type: "error",
+          message: isOutOfCredits(String(err)) ? OUT_OF_CREDITS : "She lost signal for a second. Try again."
+        });
+      } finally {
+        clearInterval(keepAlive);
+        closed = true;
+        controller.close();
+      }
+    }
+  });
+  return new Response(stream, {
+    headers: {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache",
+      connection: "keep-alive"
+    }
+  });
+}
+async function announcePhoto(rawArgs, send, history) {
+  let req;
+  try {
+    req = JSON.parse(rawArgs);
+  } catch {
+    req = {
+      scene: "her living room",
+      outfit: "a fitted low-cut top",
+      pose: "playful smile",
+      framing: "selfie",
+      mood: "flirty"
+    };
+  }
+  const recent = recentPhotoCaptions(history);
+  if (photoRequestAllowed(req) && repeatsRecentPhoto(req.outfit, recent)) {
+    req = await varyRepeatedPhoto(req, recent);
+  }
+  send({ type: "photo_pending", request: req });
+  return `${character.name} is sending a photo: [photo: ${req.framing}, ${req.outfit}, ${req.scene}]`;
+}
+async function extractMemories(exchange, known) {
+  const result = await chatJSON(
+    MEMORY_EXTRACTION_PROMPT,
+    `Already known:
+${known.map((m) => `- ${m.content}`).join("\n") || "- (nothing)"}
+
+Latest exchange:
+${exchange}`
+  );
+  const knownSet = new Set(known.map((m) => m.content.toLowerCase()));
+  return (result.memories ?? []).filter((m) => typeof m.content === "string" && m.content.trim().length > 3).filter((m) => !knownSet.has(m.content.trim().toLowerCase())).slice(0, 6).map((m) => ({
+    content: m.content.trim().slice(0, 500),
+    kind: MEMORY_KINDS.includes(m.kind) ? m.kind : "fact",
+    importance: Math.min(5, Math.max(1, Math.round(Number(m.importance) || 3))),
+    about: m.about === "user" || m.about === "her" ? m.about : isAboutUser(m, [character.name]) ? "user" : "her"
+  }));
+}
+async function summarize(req) {
+  if (req.toSummarize.length === 0) return null;
+  const transcript = req.toSummarize.map((m) => `${m.role === "user" ? "User" : character.name}: ${m.content}`).join("\n");
+  const result = await chatJSON(
+    SUMMARY_PROMPT,
+    `Existing summary:
+${req.summary || "(none)"}
+
+New messages:
+${transcript}`
+  );
+  return result.summary ? result.summary.slice(0, 4e3) : null;
+}
+
+// src/server/personal-endpoint.ts
+var WINDOW_MS3 = 6e4;
+var MAX_PER_WINDOW3 = 4;
+var hits3 = /* @__PURE__ */ new Map();
+var BLOCKING = /^(sexual\/minors|hate|harassment|violence|self-harm|illicit)/;
+function json3(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" }
+  });
+}
+function parseOrder(body) {
+  if (!body || typeof body !== "object") return "Invalid order.";
+  const b = body;
+  const tier = b["tier"] === "full" ? "full" : "quick";
+  const name = cleanName(b["name"]);
+  if (!name) return "Enter the name for her note (letters only, up to 20).";
+  const sceneId = typeof b["sceneId"] === "string" ? b["sceneId"] : "";
+  const customScene = cleanText(b["customScene"], CUSTOM_SCENE_MAX);
+  const message = tier === "full" ? cleanText(b["message"], MESSAGE_MAX) : "";
+  if (!personalTextAllowed(name, customScene, message))
+    return "That order can't be made. Try different words.";
+  if (!personalPhotoRequest(sceneId, customScene)) return "Pick a scene.";
+  return {
+    tier,
+    name,
+    sceneId,
+    customScene,
+    message,
+    persona: parsePersona(b["persona"]),
+    references: decodeReferences(b["references"]),
+    anchor: decodeReferences([b["anchor"]])?.[0] ?? null,
+    walletId: b["walletId"]
+  };
+}
+async function voiceScript(order, sceneLabel) {
+  const her = order.persona.name || "Elena";
+  const result = await chatJSON(
+    `You write the words of a short voice note that ${her}, a warm, flirty woman in her late twenties, records for a fan. Rules: start with their name; keep it under 45 words; sound natural and spoken, like a real voice message; convey the message they asked for in her own words, affectionate and playful but never sexually explicit; if they gave no message, send a sweet, personal hello that mentions where she is. Use normal punctuation (commas, full stops, question marks) so it reads naturally aloud. No emojis, no stage directions, no dashes. Reply as JSON: {"script": "..."}.`,
+    `Their name: ${order.name}
+Where she is: ${sceneLabel}
+Their message for her to say: ${order.message || "(none)"}`
+  );
+  let script = undash(cleanText(result.script, 400));
+  if (!script) script = `Hey ${order.name}, I made this one just for you. Thinking of you.`;
+  if (!script.toLowerCase().includes(order.name.toLowerCase()))
+    script = `Hey ${order.name}, ${script}`;
+  return script;
+}
+async function makeVoice(order, sceneLabel) {
+  const transcript = await voiceScript(order, sceneLabel);
+  const looks = personaAppearance(order.persona);
+  const bytes = await speak(
+    transcript,
+    `Speak as ${order.persona.name || "Elena"} (${looks.split(",")[0]}), recording an intimate voice note on her phone for someone she adores: warm, soft, playful and smiling, unhurried, a little breathy, natural pauses. Pronounce the name "${order.name}" clearly.`
+  );
+  return { transcript, bytes };
+}
+async function handlePersonal(request) {
+  const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const now = Date.now();
+  const recent = (hits3.get(ip) ?? []).filter((t) => now - t < WINDOW_MS3);
+  if (recent.length >= MAX_PER_WINDOW3) return json3(429, { error: "Slow down a little." });
+  hits3.set(ip, [...recent, now]);
+  if (hits3.size > 5e3) hits3.clear();
+  let raw;
+  try {
+    raw = await request.json();
+  } catch {
+    return json3(400, { error: "Invalid JSON" });
+  }
+  const order = parseOrder(raw);
+  if (typeof order === "string") return json3(400, { error: order });
+  try {
+    const flagged = (await moderateText([order.name, order.customScene, order.message].filter(Boolean).join("\n"))).filter((c) => BLOCKING.test(c));
+    if (flagged.length) {
+      console.warn(`Personal order refused by moderation: ${flagged.join(", ")}`);
+      return json3(400, { error: "That order can't be made. Try different words." });
+    }
+  } catch (err) {
+    console.error(err);
+    if (isOutOfCredits(String(err))) return json3(503, { error: OUT_OF_CREDITS });
+    return json3(502, { error: "Orders are unavailable right now. Try again shortly." });
+  }
+  const cost = personalCost(order.tier);
+  const photoReq = personalPhotoRequest(order.sceneId, order.customScene);
+  const sceneLabel = photoReq.scene;
+  const origin = new URL(request.url).origin;
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      let closed = false;
+      const write = (text) => {
+        if (!closed) controller.enqueue(encoder.encode(text));
+      };
+      const send = (e) => write(`data: ${JSON.stringify(e)}
+
+`);
+      const keepAlive = setInterval(() => write(": keep-alive\n\n"), 5e3);
+      let paid = null;
+      let owed = 0;
+      let photoSent = false;
+      try {
+        if (coinsEnabled()) {
+          try {
+            const c = await spend(order.walletId, cost);
+            if (!c.ok) {
+              send({ type: "need_coins", cost, balance: c.balance });
+              send({ type: "done" });
+              return;
+            }
+            paid = order.walletId;
+          } catch (err) {
+            console.error(err);
+          }
+        }
+        const voice = order.tier === "full" ? makeVoice(order, sceneLabel).catch((err) => {
+          console.error(err);
+          return null;
+        }) : Promise.resolve(null);
+        const { references, photosFirst } = await referencesFor(
+          origin,
+          order.persona,
+          order.references,
+          order.anchor
+        );
+        const { bytes, sentAs } = await makePhoto(
+          photoReq,
+          references,
+          "medium",
+          (attempt, expectMs) => send({ type: "photo_progress", attempt, expectMs }),
+          [],
+          order.persona,
+          noteText(order.name),
+          photosFirst
+        );
+        if (!bytes) {
+          owed = cost;
+          send({
+            type: "photo_failed",
+            text: "",
+            reason: "personal photo refused",
+            notice: "Her personal photo didn't come out. Your coins are back; try another scene."
+          });
+          send({ type: "done" });
+          return;
+        }
+        const caption = `[photo: ${sentAs.framing}, ${sentAs.outfit}, ${sentAs.scene}, holding a handwritten note that says "${noteText(order.name)}"]`;
+        send({ type: "photo", base64: toBase64(bytes), mime: "image/jpeg", caption });
+        photoSent = true;
+        const v = await voice;
+        if (v) {
+          send({
+            type: "voice",
+            base64: toBase64(v.bytes),
+            mime: "audio/mpeg",
+            transcript: v.transcript
+          });
+        } else if (order.tier === "full") {
+          owed = COIN_PRICES.personalFull - COIN_PRICES.personalQuick;
+          send({
+            type: "photo_note",
+            text: `My voice is being shy right now, so I gave you back the coins for the voice note. The photo's all yours though \u{1F618}`
+          });
+        }
+        send({ type: "done" });
+      } catch (err) {
+        console.error(err);
+        if (!photoSent) {
+          owed = cost;
+          send({ type: "error", message: "Your order didn't go through. Your coins are back." });
+        }
+      } finally {
+        if (paid && owed) await refund(paid, owed);
+        clearInterval(keepAlive);
+        closed = true;
+        controller.close();
+      }
+    }
+  });
+  return new Response(stream, {
+    headers: { "content-type": "text/event-stream", "cache-control": "no-cache" }
+  });
+}
+
+// src/server/photo-endpoint.ts
+var WINDOW_MS4 = 6e4;
+var MAX_PER_WINDOW4 = 6;
+var hits4 = /* @__PURE__ */ new Map();
+function json4(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" }
+  });
+}
+function parse(body) {
+  if (!body || typeof body !== "object") return null;
+  const b = body;
+  const r = b.request;
+  if (!r || typeof r !== "object") return null;
+  const str2 = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+  const framing = ["selfie", "mirror selfie", "photo taken by a friend"].includes(
+    str2(r["framing"], 40)
+  ) ? r["framing"] : "selfie";
+  const req = {
+    scene: str2(r["scene"], 300),
+    outfit: str2(r["outfit"], 300),
+    pose: str2(r["pose"], 300),
+    framing,
+    mood: str2(r["mood"], 100)
+  };
+  if (!req.outfit || !req.scene) return null;
+  const history = Array.isArray(b.history) ? b.history.slice(-LIMITS.history).filter(
+    (t) => !!t && typeof t === "object" && (t.role === "user" || t.role === "assistant") && typeof t.content === "string"
+  ).map((t) => ({ role: t.role, content: t.content.slice(0, LIMITS.message) })) : [];
+  return {
+    req,
+    history,
+    persona: parsePersona(b.persona),
+    references: decodeReferences(b.references),
+    anchor: decodeReferences([b.anchor])?.[0] ?? null,
+    walletId: b.walletId
+  };
+}
+async function handlePhoto(request) {
+  const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const now = Date.now();
+  const recent = (hits4.get(ip) ?? []).filter((t) => now - t < WINDOW_MS4);
+  if (recent.length >= MAX_PER_WINDOW4) return json4(429, { error: "Slow down a little." });
+  hits4.set(ip, [...recent, now]);
+  if (hits4.size > 5e3) hits4.clear();
+  let raw;
+  try {
+    raw = await request.json();
+  } catch {
+    return json4(400, { error: "Invalid JSON" });
+  }
+  const parsed = parse(raw);
+  if (!parsed) return json4(400, { error: "Missing photo request." });
+  const origin = new URL(request.url).origin;
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      let closed = false;
+      const write = (text) => {
+        if (!closed) controller.enqueue(encoder.encode(text));
+      };
+      let delivered = false;
+      const send = (e) => {
+        if (e.type === "photo") delivered = true;
+        write(`data: ${JSON.stringify(e)}
+
+`);
+      };
+      const keepAlive = setInterval(() => write(": keep-alive\n\n"), 5e3);
+      let paid = null;
+      try {
+        if (coinsEnabled()) {
+          try {
+            const c = await spend(parsed.walletId, COIN_PRICES.photo);
+            if (!c.ok) {
+              send({ type: "need_coins", cost: COIN_PRICES.photo, balance: c.balance });
+              send({ type: "done" });
+              return;
+            }
+            paid = parsed.walletId;
+          } catch (err) {
+            console.error(err);
+          }
+        }
+        await deliverPhoto(
+          parsed.req,
+          send,
+          origin,
+          parsed.history,
+          parsed.persona,
+          parsed.references,
+          parsed.anchor
+        );
+        send({ type: "done" });
+      } catch (err) {
+        console.error(err);
+        send({ type: "error", message: "The photo didn't come through. Try again." });
+      } finally {
+        if (paid && !delivered) await refund(paid, COIN_PRICES.photo);
+        clearInterval(keepAlive);
+        closed = true;
+        controller.close();
+      }
+    }
+  });
+  return new Response(stream, {
+    headers: { "content-type": "text/event-stream", "cache-control": "no-cache" }
+  });
+}
+
+// src/server/portrait.ts
+var SHOTS = [
+  "a head-to-chest selfie at a sunny caf\xE9 terrace, wearing a fitted low-cut tank top, natural confident smile, looking straight at the camera",
+  "a head-to-chest photo at home by a bright window, wearing a soft knit top with a low V-neck, relaxed smile, looking at the camera"
+];
+var WINDOW_MS5 = 10 * 6e4;
+var MAX_CALLS = 4;
+var calls = /* @__PURE__ */ new Map();
+var OutOfCredits = class extends Error {
+};
+var parseCloseness = (v) => v === "subtle" || v === "full" ? v : "balanced";
+function portraitPrompt(p, shot, start) {
+  const look = personaAppearance(p);
+  const lead = {
+    // A brand-new woman from the description alone.
+    fresh: `A photo of an adult woman: ${look}.`,
+    // Her current photos with small changes (hair, eyes, body).
+    change: `A new photo of the woman in the reference photos, changed wherever needed so she matches this description exactly (skin tone, age, hair, eyes and body follow the description, not the references): ${look}.`,
+    // Subtle: her exact face, with only the asked-for changes (hair, eyes, body).
+    keep: `A new photo of the woman in the reference photos. Keep her face, features, skin tone and expression exactly the same so she is unmistakably the same woman; change only what this description requires (such as hair, eyes or body): ${look}.`,
+    // Subtle with a new ethnicity: clearly still her, leaning gently toward the new ethnicity.
+    nudge: `A new photo of the woman in the reference photos with only a gentle shift toward looking ${personaLabel("ethnicity", p.ethnicity)}. Keep her face, bone structure, smile, expression and features almost exactly the same so she is clearly the same woman, but give her ${personaSkin(p)}, with her features leaning subtly ${personaLabel("ethnicity", p.ethnicity)}. Her hair, eyes and body follow this description: ${look}.`,
+    // A new ethnicity: clearly the new ethnicity, but still recognisably shaped by her photos.
+    blend: `A new photo of a woman who closely resembles the woman in the reference photos, reimagined as ${personaLabel("ethnicity", p.ethnicity)}. Keep her face shape, bone structure, smile, expression, eyebrow shape and overall vibe from the references so she is recognisably similar, but change her skin tone and facial features so she is naturally and convincingly ${personaLabel("ethnicity", p.ethnicity)}: ${personaSkin(p)}. Her hair, eyes and body follow this description, not the references: ${look}.`,
+    // The second portrait of a new look: the same woman as the first.
+    same: `A new photo of the same woman as in the reference photo: same face, same features, same skin tone, same hair. She looks like this: ${look}.`
+  }[start];
+  return [
+    lead,
+    `She is clearly an adult, ${personaAge(p)} years old.`,
+    `The shot: ${shot}. Her face is clearly visible and in sharp focus.`,
+    `Style: ${character.photoStyle}. Non-explicit. No text, no watermark, no other people.`
+  ].join(" ");
+}
+async function onePortrait(p, shot, references, start) {
+  const second = models.imageFallback();
+  const tries = [];
+  if (references.length && start !== "fresh") {
+    const prompt = portraitPrompt(p, shot, start);
+    tries.push({ model: models.image(), quality: "medium", references, prompt });
+    if (second) tries.push({ model: second, quality: "medium", references, prompt });
+  }
+  if (start !== "same") {
+    const prompt = portraitPrompt(p, shot, "fresh");
+    tries.push({ model: models.image(), quality: "medium", prompt });
+    if (second) tries.push({ model: second, quality: "medium", prompt });
+  }
+  for (const t of tries) {
+    const r = await requestImage(t);
+    if (r.ok) return r.bytes;
+    console.warn(`Portrait attempt failed (${r.status}): ${r.message}`);
+    if (isOutOfCredits(r.message)) throw new OutOfCredits();
+  }
+  return null;
+}
+async function makePortraits(persona, references, newEthnicity, closeness) {
+  if (closeness !== "full" && !newEthnicity) {
+    const mode = closeness === "subtle" ? "keep" : "change";
+    const both = await Promise.all(SHOTS.map((s) => onePortrait(persona, s, references, mode)));
+    return both.filter((b) => b !== null);
+  }
+  const firstMode = closeness === "full" ? "fresh" : closeness === "subtle" ? "nudge" : "blend";
+  const first = await onePortrait(persona, SHOTS[0], references, firstMode);
+  if (!first) return [];
+  const ref = new Blob([first], { type: "image/png" });
+  const second = await onePortrait(persona, SHOTS[1], [ref], "same");
+  return second ? [first, second] : [first];
+}
+async function handlePortrait(request) {
+  const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const now = Date.now();
+  const recent = (calls.get(ip) ?? []).filter((t) => now - t < WINDOW_MS5);
+  if (recent.length >= MAX_CALLS) {
+    return Response.json(
+      { error: "Give it a few minutes before creating another look." },
+      { status: 429 }
+    );
+  }
+  calls.set(ip, [...recent, now]);
+  let raw;
+  try {
+    raw = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  const persona = parsePersona(raw.persona);
+  const newEthnicity = parsePersona(raw.basePersona).ethnicity !== persona.ethnicity;
+  const closeness = parseCloseness(raw.closeness);
+  const origin = new URL(request.url).origin;
+  const references = decodeReferences(raw.references) ?? await loadReferences(origin).catch(() => []);
+  let paid = null;
+  if (coinsEnabled()) {
+    try {
+      const c = await spend(raw.walletId, COIN_PRICES.look);
+      if (!c.ok) return needCoinsResponse(COIN_PRICES.look, c.balance);
+      paid = raw.walletId;
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      let closed = false;
+      const write = (text) => {
+        if (!closed) controller.enqueue(encoder.encode(text));
+      };
+      const keepAlive = setInterval(() => write(": keep-alive\n\n"), 5e3);
+      try {
+        const images = (await makePortraits(persona, references, newEthnicity, closeness)).map(
+          toBase64
+        );
+        write(
+          `data: ${JSON.stringify(
+            images.length ? { type: "portraits", images } : { type: "error", message: "Couldn't create her new look. Try again." }
+          )}
+
+`
+        );
+      } catch (err) {
+        console.error(err);
+        if (paid) await refund(paid, COIN_PRICES.look);
+        const message = err instanceof OutOfCredits ? OUT_OF_CREDITS : "Couldn't create her new look. Try again.";
+        write(`data: ${JSON.stringify({ type: "error", message })}
+
+`);
+      } finally {
+        clearInterval(keepAlive);
+        closed = true;
+        controller.close();
+      }
+    }
+  });
+  return new Response(stream, {
+    headers: { "content-type": "text/event-stream", "cache-control": "no-cache" }
+  });
+}
+
+// src/server/stripe.ts
+var STRIPE = env("STRIPE_API_BASE") || "https://api.stripe.com/v1";
+var paymentsEnabled = () => coinsEnabled() && !!env("STRIPE_SECRET_KEY");
+async function stripe(path, init = {}) {
+  const res = await fetch(`${STRIPE}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${env("STRIPE_SECRET_KEY")}`,
+      "content-type": "application/x-www-form-urlencoded",
+      ...init.headers
+    }
+  });
+  const body = await res.json();
+  if (!res.ok) throw new Error(`Stripe ${path} failed (${res.status}): ${body.error?.message}`);
+  return body;
+}
+async function handleCheckout(request) {
+  if (!paymentsEnabled())
+    return Response.json({ error: "Payments aren't set up yet." }, { status: 503 });
+  let raw;
+  try {
+    raw = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  const pack = findPack(raw.pack);
+  if (!pack || !isWalletId(raw.walletId))
+    return Response.json({ error: "Unknown pack or wallet." }, { status: 400 });
+  const origin = new URL(request.url).origin;
+  const form = new URLSearchParams({
+    mode: "payment",
+    success_url: `${origin}/?paid={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/`,
+    "line_items[0][quantity]": "1",
+    "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][unit_amount]": String(pack.cents),
+    "line_items[0][price_data][product_data][name]": `${pack.coins} coins`,
+    "metadata[wallet_id]": raw.walletId,
+    "metadata[coins]": String(pack.coins),
+    "metadata[pack]": pack.id,
+    client_reference_id: raw.walletId
+  });
+  try {
+    const session = await stripe("/checkout/sessions", { method: "POST", body: form });
+    return Response.json({ url: session.url });
+  } catch (err) {
+    console.error(err);
+    return Response.json({ error: "Checkout couldn't start. Try again." }, { status: 502 });
+  }
+}
+async function creditSession(session) {
+  const walletId = session.metadata?.["wallet_id"];
+  const coins = Number(session.metadata?.["coins"]);
+  if (session.payment_status !== "paid" || !isWalletId(walletId) || !(coins > 0)) return null;
+  return creditPurchase(session.id, walletId, coins, session.amount_total ?? 0);
+}
+async function confirmCheckout(sessionId, walletId) {
+  if (!paymentsEnabled() || !/^cs_[A-Za-z0-9_]+$/.test(sessionId)) return null;
+  const session = await stripe(`/checkout/sessions/${sessionId}`);
+  if (session.metadata?.["wallet_id"] !== walletId) return null;
+  const balance = await creditSession(session);
+  return balance === null ? null : { balance, coins: Number(session.metadata?.["coins"]) };
+}
+
+// src/lib/voicemail.ts
+var FIRST_VOICEMAIL_MS = 12 * 60 * 60 * 1e3;
+var MIN_GAP_MS = 10 * 60 * 60 * 1e3;
+var MAX_GAP_MS = 30 * 60 * 60 * 1e3;
+var spokenSeconds = (text) => Math.max(4, Math.round(text.split(/\s+/).filter(Boolean).length / 2.6) + 2);
+
+// src/server/voicemail-endpoint.ts
+var WINDOW_MS6 = 6e4;
+var MAX_PER_WINDOW5 = 6;
+var hits5 = /* @__PURE__ */ new Map();
+function json5(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" }
+  });
+}
+var PROMPT = `You write a voicemail a flirty, affectionate woman leaves for the man she's been texting and is really into, after calling him when he didn't pick up. She is a fictional AI companion in an adults-only app.
+Rules:
+- Sound like a real voicemail: start like she just got his voicemail ("Hey you, it's me" or his first name if known), say why she called, end with a sign-off that makes him want to call back.
+- Mention ONE specific thing she remembers about him or from their recent texts, so it's clearly personal. Optionally a hint of when she's calling (the time given).
+- Warm, teasing and sensual, a little playful about him missing her call; suggestive is fine but never explicit or graphic. If a memory is explicit, allude to it vaguely and playfully.
+- 30 to 60 spoken words. Natural speech with commas and full stops. No emojis, no stage directions, no dashes, no quotation marks.
+Reply as JSON: {"script": "..."}`;
+async function voicemailScript(c, when) {
+  const r = await chatJSON(
+    PROMPT,
+    [
+      `Her name: ${c.herName}`,
+      `His name: ${c.userName || "(unknown, find it in the context if you can)"}`,
+      `When she's calling: ${when || "(not given)"}`,
+      `What she remembers about him:
+${c.memories.map((m) => `- ${m}`).join("\n") || "- (nothing yet)"}`,
+      `Story so far: ${c.summary || "(none)"}`,
+      `Most recent texts, oldest first:
+${c.recent.join("\n") || "(none)"}`
+    ].join("\n\n")
+  );
+  const script = undash(cleanText(r.script, 600));
+  if (script) return script;
+  const name = c.userName ? `${c.userName}` : "you";
+  return `Hey ${name}, it's me. I tried calling, I just wanted to hear your voice for a minute. Call me back when you can, okay? I'll be waiting.`;
+}
+async function handleVoicemail(request) {
+  const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const now = Date.now();
+  const recent = (hits5.get(ip) ?? []).filter((t) => now - t < WINDOW_MS6);
+  if (recent.length >= MAX_PER_WINDOW5) return json5(429, { error: "Slow down a little." });
+  hits5.set(ip, [...recent, now]);
+  if (hits5.size > 5e3) hits5.clear();
+  let raw;
+  try {
+    raw = await request.json();
+  } catch {
+    return json5(400, { error: "Invalid JSON" });
+  }
+  const ctx = parseContext(raw["context"]);
+  const when = cleanText(raw["when"], 40);
+  const cost = COIN_PRICES.voicemail;
+  let paid = null;
+  if (coinsEnabled()) {
+    try {
+      const c = await spend(raw["walletId"], cost);
+      if (!c.ok) return needCoinsResponse(cost, c.balance);
+      paid = raw["walletId"];
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  try {
+    const transcript = await voicemailScript(ctx, when);
+    const bytes = await speak(
+      transcript,
+      `Speak as ${ctx.herName}, leaving a voicemail on her phone for a man she adores who didn't pick up: warm, soft, intimate and a little teasing, smiling as she talks, unhurried, natural pauses, slightly breathy, like a real late-night voicemail.`
+    );
+    return json5(200, {
+      transcript,
+      seconds: spokenSeconds(transcript),
+      base64: toBase64(bytes),
+      mime: "audio/mpeg"
+    });
+  } catch (err) {
+    console.error(err);
+    if (paid) await refund(paid, cost);
+    if (isOutOfCredits(String(err))) return json5(503, { error: OUT_OF_CREDITS });
+    return json5(502, { error: "Her voicemail won't play right now. Your coins are back." });
+  }
+}
+
+// src/server/wallet-endpoint.ts
+async function handleWallet(request) {
+  if (!coinsEnabled()) return Response.json({ enabled: false });
+  let raw;
+  try {
+    raw = await request.json();
+  } catch {
+    raw = {};
+  }
+  try {
+    const wallet = await openWallet(raw.walletId);
+    let balance = wallet.balance;
+    let added = 0;
+    if (typeof raw.paid === "string") {
+      const after = await confirmCheckout(raw.paid, wallet.walletId).catch((err) => {
+        console.error(err);
+        return null;
+      });
+      if (after) {
+        balance = after.balance;
+        added = after.coins;
+      }
+    }
+    return Response.json({
+      enabled: true,
+      payments: paymentsEnabled(),
+      walletId: wallet.walletId,
+      balance,
+      added,
+      prices: COIN_PRICES,
+      freeMessagesPerDay: FREE_MESSAGES_PER_DAY,
+      packs: COIN_PACKS
+    });
+  } catch (err) {
+    console.error(err);
+    return Response.json({ enabled: false });
+  }
+}
 
 // supabase/functions/omegle-mobile/source.ts
-var ORIGIN = "https://comics101.lovable.app";
-var LIMITS = { history: 40, message: 4e3, memories: 40, summary: 3e3 };
+var WEB_ORIGIN = "https://omegle.omniiii.com";
+var ROUTES = {
+  chat: handleChat,
+  photo: handlePhoto,
+  personal: handlePersonal,
+  portrait: handlePortrait,
+  voicemail: handleVoicemail,
+  call: handleCall,
+  wallet: handleWallet,
+  checkout: handleCheckout
+};
 var cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-omegle-device",
   "Access-Control-Allow-Methods": "POST, OPTIONS"
 };
-function json(status, body) {
+function json6(status, body) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...cors, "content-type": "application/json" }
   });
 }
-function openaiKeyName(names) {
-  if (names.includes("OMEGLE_OPENAI_KEY")) return "OMEGLE_OPENAI_KEY";
-  if (names.includes("OPENAI_API_KEY")) return "OPENAI_API_KEY";
-  return null;
+function routeName(pathname) {
+  const parts = pathname.split("/").filter(Boolean);
+  const at = parts.lastIndexOf("omegle-mobile");
+  const name = at >= 0 ? parts[at + 1] : parts[parts.length - 1];
+  return name && name !== "omegle-mobile" ? name : null;
 }
-var WINDOW_MS = 10 * 6e4;
-var MAX_CHATS = 60;
-var MAX_PHOTOS = 12;
-var hits = /* @__PURE__ */ new Map();
-function allowed(req, kind, max) {
-  const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "?";
-  const device = (req.headers.get("x-omegle-device") ?? "").slice(0, 64);
-  const now = Date.now();
-  for (const key of [`${kind}:ip:${ip}`, ...device ? [`${kind}:dev:${device}`] : []]) {
-    const recent = (hits.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
-    if (recent.length >= max) return false;
-    hits.set(key, [...recent, now]);
-  }
-  if (hits.size > 5e3) hits.clear();
-  return true;
-}
-function turns(raw) {
-  if (!Array.isArray(raw)) return [];
-  return raw.slice(-LIMITS.history).filter(
-    (t) => !!t && typeof t === "object" && (t.role === "user" || t.role === "assistant") && typeof t.content === "string"
-  ).map((t) => ({ role: t.role, content: t.content.slice(0, LIMITS.message) }));
-}
-var str = (v, max) => typeof v === "string" ? v.slice(0, max).trim() : "";
-function parsePhotoRequest(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  const r = raw;
-  const framing = ["selfie", "mirror selfie", "photo taken by a friend"].includes(
-    str(r.framing, 40)
-  ) ? str(r.framing, 40) : "selfie";
-  const req = {
-    scene: str(r.scene, 300),
-    outfit: str(r.outfit, 300),
-    pose: str(r.pose, 300),
-    framing,
-    mood: str(r.mood, 100)
+function secretStatus(names) {
+  const has = (n) => names.includes(n);
+  return {
+    openai: has("OMEGLE_OPENAI_KEY") || has("OPENAI_API_KEY"),
+    wallet: has("WALLET_DB_URL") && has("WALLET_DB_SERVICE_KEY"),
+    stripe: has("STRIPE_SECRET_KEY")
   };
-  return req.scene && req.outfit ? req : null;
-}
-async function chat(body) {
-  const message = str(body.message, LIMITS.message);
-  if (!message) return json(400, { error: "Empty message." });
-  const history = turns(body.history);
-  const memories = Array.isArray(body.memories) ? body.memories.slice(0, LIMITS.memories).filter((m) => typeof m === "string").map((content) => ({ content: content.slice(0, 300), importance: 3 })) : [];
-  const system = buildSystemPrompt({
-    userName: str(body.userName, 40) || null,
-    memories,
-    summary: str(body.summary, LIMITS.summary),
-    now: /* @__PURE__ */ new Date(),
-    timeZone: str(body.timeZone, 60) || null,
-    persona: DEFAULT_PERSONA
-  });
-  const messages = [
-    { role: "system", content: system },
-    ...history,
-    { role: "user", content: message }
-  ];
-  const upstream = await streamChat({ messages, tools: [SEND_PHOTO_TOOL] });
-  const reader = upstream.body.getReader();
-  const decoder = new TextDecoder();
-  let buf = "";
-  let text = "";
-  let toolName = "";
-  let toolArgs = "";
-  for (; ; ) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += decoder.decode(value, { stream: true });
-    const lines = buf.split("\n");
-    buf = lines.pop() ?? "";
-    for (const line of lines) {
-      if (!line.startsWith("data:")) continue;
-      const payload = line.slice(5).trim();
-      if (!payload || payload === "[DONE]") continue;
-      const chunk = JSON.parse(payload);
-      const delta = chunk.choices?.[0]?.delta;
-      if (delta?.content) text += delta.content;
-      for (const call of delta?.tool_calls ?? []) {
-        if (call.function?.name) toolName = call.function.name;
-        if (call.function?.arguments) toolArgs += call.function.arguments;
-      }
-    }
-  }
-  let photo2 = null;
-  if (toolName === "send_photo") {
-    try {
-      photo2 = parsePhotoRequest(JSON.parse(toolArgs));
-    } catch {
-      photo2 = null;
-    }
-    if (photo2 && !photoRequestAllowed(photo2)) photo2 = null;
-    if (photo2) {
-      const recent = recentPhotoCaptions(history);
-      if (repeatsRecentPhoto(photo2.outfit, recent)) photo2 = await varyRepeatedPhoto(photo2, recent);
-      if (!text.trim()) text = await photoTeaser(message, history);
-    }
-  }
-  text = undash(text.trim());
-  if (!text && !photo2) text = "mm, say that again? my phone just did something weird";
-  return json(200, { text, ...photo2 ? { photo: photo2 } : {} });
-}
-async function photo(body) {
-  const req = parsePhotoRequest(body.request);
-  if (!req || !photoRequestAllowed(req)) return json(400, { error: "Bad photo request." });
-  const history = turns(body.history);
-  const references = await loadReferences(ORIGIN);
-  const { bytes, sentAs } = await makePhoto(
-    req,
-    references,
-    "medium",
-    void 0,
-    recentPhotoCaptions(history),
-    DEFAULT_PERSONA
-  );
-  if (!bytes) return json(200, { failed: true, text: await failureLine(history) });
-  const caption = `[photo: ${sentAs.framing}, ${sentAs.outfit}, ${sentAs.scene}]`;
-  const note = await photoMismatchLine(history, sentAs);
-  return json(200, { base64: toBase64(bytes), caption, ...note ? { note } : {} });
 }
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
-  if (req.method !== "POST") return json(405, { error: "POST only" });
-  const keyName = openaiKeyName(Object.keys(Deno.env.toObject()));
-  if (new URL(req.url).searchParams.get("status") === "1") {
-    return json(200, {
-      key: keyName,
-      chatModel: models.chat(),
-      imageModel: models.image(),
-      character: character.name
-    });
-  }
-  if (!keyName) return json(503, { error: "She isn't set up yet." });
-  let body;
-  try {
-    body = await req.json();
-  } catch {
-    return json(400, { error: "Invalid JSON" });
-  }
-  try {
-    openaiKey();
-    if (body.action === "chat") {
-      if (!allowed(req, "chat", MAX_CHATS)) return json(429, { error: "Slow down a little." });
-      return await chat(body);
+  const url2 = new URL(req.url);
+  const name = routeName(url2.pathname);
+  if (!name) {
+    if (url2.searchParams.get("status") === "1") {
+      return json6(200, {
+        secrets: secretStatus(Object.keys(Deno.env.toObject())),
+        chatModel: models.chat(),
+        imageModel: models.image(),
+        character: character.name,
+        routes: Object.keys(ROUTES)
+      });
     }
-    if (body.action === "photo") {
-      if (!allowed(req, "photo", MAX_PHOTOS)) return json(429, { error: "Slow down a little." });
-      return await photo(body);
-    }
-    return json(400, { error: "Unknown action" });
+    return json6(404, { error: "Not found" });
+  }
+  const handler = ROUTES[name];
+  if (!handler) return json6(404, { error: "Not found" });
+  if (req.method !== "POST") return json6(405, { error: "POST only" });
+  const forwarded = new Request(`${WEB_ORIGIN}/api/${name}${url2.search}`, {
+    method: req.method,
+    headers: req.headers,
+    body: await req.arrayBuffer()
+  });
+  try {
+    const res = await handler(forwarded);
+    const headers2 = new Headers(res.headers);
+    for (const [k, v] of Object.entries(cors)) headers2.set(k, v);
+    return new Response(res.body, { status: res.status, headers: headers2 });
   } catch (err) {
     console.error(err);
-    return json(502, { error: "She can't reply right now. Try again in a minute." });
+    return json6(502, { error: "She can't reply right now. Try again in a minute." });
   }
 });
 export {
-  openaiKeyName,
-  parsePhotoRequest
+  ROUTES,
+  WEB_ORIGIN,
+  routeName,
+  secretStatus
 };
