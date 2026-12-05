@@ -714,10 +714,13 @@ function personalTextAllowed(...texts) {
 }
 
 // src/server/openai.ts
+var DEFAULTS = {
+  WALLET_DB_URL: "https://owmjaetntlnugtaelvkr.supabase.co"
+};
 function env(name) {
   const fromProcess = typeof process !== "undefined" ? process.env[name] : void 0;
   const fromVite = define_import_meta_env_default[name];
-  return fromProcess || fromVite || void 0;
+  return fromProcess || fromVite || DEFAULTS[name] || void 0;
 }
 var OPENAI_KEY_NAMES = ["OMEGLE_OPENAI_KEY", "OPENAI_API_KEY"];
 function openaiKey() {

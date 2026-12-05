@@ -1,9 +1,18 @@
 // Thin wrappers over the OpenAI REST API. Server-only: never import this from browser code.
 
+/**
+ * Public settings with a default, used when no secret of that name is set. WALLET_DB_URL is the
+ * "kazaa" Supabase project (omegle-voice and the wallets); its URL is public, unlike its service
+ * key, so coins stay off without WALLET_DB_SERVICE_KEY while calls still work.
+ */
+const DEFAULTS: Record<string, string> = {
+  WALLET_DB_URL: "https://owmjaetntlnugtaelvkr.supabase.co",
+};
+
 export function env(name: string): string | undefined {
   const fromProcess = typeof process !== "undefined" ? process.env[name] : undefined;
   const fromVite = (import.meta.env as Record<string, string | undefined>)[name];
-  return fromProcess || fromVite || undefined;
+  return fromProcess || fromVite || DEFAULTS[name] || undefined;
 }
 
 export function requireEnv(name: string): string {
