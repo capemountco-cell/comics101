@@ -26,6 +26,7 @@ function parse(body: unknown): {
   history: Turn[];
   persona: Persona;
   references: Blob[] | null;
+  anchor: Blob | null;
   walletId: unknown;
 } | null {
   if (!body || typeof body !== "object") return null;
@@ -34,6 +35,7 @@ function parse(body: unknown): {
     history?: unknown;
     persona?: unknown;
     references?: unknown;
+    anchor?: unknown;
     walletId?: unknown;
   };
   const r = b.request;
@@ -69,6 +71,7 @@ function parse(body: unknown): {
     history,
     persona: parsePersona(b.persona),
     references: decodeReferences(b.references),
+    anchor: decodeReferences([b.anchor])?.[0] ?? null,
     walletId: b.walletId,
   };
 }
@@ -130,6 +133,7 @@ export async function handlePhoto(request: Request): Promise<Response> {
           parsed.history,
           parsed.persona,
           parsed.references,
+          parsed.anchor,
         );
         send({ type: "done" });
       } catch (err) {

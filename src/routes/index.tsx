@@ -58,6 +58,7 @@ import {
   addMessage,
   addPhoto,
   loadCustomization,
+  blobToDataUrl,
   loadContactPhoto,
   saveContactPhoto,
   loadVoicemails,
@@ -315,6 +316,18 @@ function ChatPage() {
   const latestPhoto = [...messages].reverse().find((m) => m.photoId)?.photoId;
   const backdrop = latestPhoto ? photoUrls.get(latestPhoto) : null;
   const contactUrl = contactPhotoId ? photoUrls.get(contactPhotoId) : undefined;
+  const contactUrlRef = useRef(contactUrl);
+  contactUrlRef.current = contactUrl;
+  /** Her contact photo, sent with photo requests so new photos keep the look you picked. */
+  async function anchorPhoto(): Promise<string | undefined> {
+    const url = contactUrlRef.current;
+    if (!url) return undefined;
+    try {
+      return await blobToDataUrl(await (await fetch(url)).blob());
+    } catch {
+      return undefined;
+    }
+  }
   // Her picture: the contact photo you chose, else her custom portrait, else her latest photo.
   const avatarUrl =
     contactUrl ??
@@ -386,6 +399,7 @@ function ChatPage() {
           message: order.message,
           persona: customRef.current?.persona ?? DEFAULT_PERSONA,
           references: customRef.current?.portraits ?? [],
+          anchor: await anchorPhoto(),
           walletId: walletId(),
         }),
       });
@@ -586,6 +600,7 @@ function ChatPage() {
               history: pending.history,
               persona: customRef.current?.persona ?? DEFAULT_PERSONA,
               references: customRef.current?.portraits ?? [],
+              anchor: await anchorPhoto(),
               walletId: walletId(),
             }),
           });
@@ -837,7 +852,12 @@ function ChatPage() {
   async function chooseContactPhoto(photoId: string | null) {
     setContactPhotoId(photoId);
     setContactOpen(false);
-    showToast(photoId ? "Saved as her contact photo ♡" : "Back to her default picture", 1800);
+    showToast(
+      photoId
+        ? "Her contact photo ♡ new photos of her will match it"
+        : "Back to her default picture",
+      2400,
+    );
     try {
       await saveContactPhoto(photoId);
     } catch {

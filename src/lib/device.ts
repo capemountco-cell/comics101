@@ -545,7 +545,7 @@ type Backup = {
   photos: { id: string; caption: string; createdAt: number; dataUrl: string }[];
 };
 
-function blobToDataUrl(blob: Blob): Promise<string> {
+export function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result));

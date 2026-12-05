@@ -12,6 +12,20 @@ export function requireEnv(name: string): string {
   return v;
 }
 
+/**
+ * This app's own OpenAI key. OMEGLE_OPENAI_KEY is used only by this project, so its usage and
+ * limits stay separate from other apps; OPENAI_API_KEY is the fallback until it is set.
+ */
+export const OPENAI_KEY_NAMES = ["OMEGLE_OPENAI_KEY", "OPENAI_API_KEY"] as const;
+
+export function openaiKey(): string {
+  for (const n of OPENAI_KEY_NAMES) {
+    const v = env(n);
+    if (v) return v;
+  }
+  throw new Error("Missing OMEGLE_OPENAI_KEY. Add it to your secrets / .env (see .env.example).");
+}
+
 export const models = {
   chat: () => env("OPENAI_CHAT_MODEL") || "gpt-4.1",
   memory: () => env("OPENAI_MEMORY_MODEL") || "gpt-4.1-mini",
@@ -31,7 +45,7 @@ const BASE = env("OPENAI_BASE_URL") || "https://api.openai.com/v1";
 
 function headers(): HeadersInit {
   return {
-    Authorization: `Bearer ${requireEnv("OPENAI_API_KEY")}`,
+    Authorization: `Bearer ${openaiKey()}`,
     "Content-Type": "application/json",
   };
 }
@@ -119,7 +133,7 @@ export async function requestImage(r: ImageRequest): Promise<ImageResult> {
       r.references.forEach((blob, i) => form.append("image[]", blob, `reference-${i + 1}.jpg`));
       res = await fetch(`${BASE}/images/edits`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${requireEnv("OPENAI_API_KEY")}` },
+        headers: { Authorization: `Bearer ${openaiKey()}` },
         body: form,
       });
     } else if (isGptImage) {
