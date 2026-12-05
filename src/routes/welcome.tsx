@@ -29,7 +29,7 @@ function Landing() {
   }
 
   return (
-    <main className="relative h-dvh overflow-hidden bg-black font-sans text-white">
+    <main className="relative h-dvh overflow-hidden bg-[#0e0e0f] font-sans text-white">
       <Collage />
       <div
         aria-hidden
@@ -40,7 +40,7 @@ function Landing() {
         <span className="bg-white px-2 pb-0.5 pt-px font-display text-[22px] leading-tight tracking-wide text-black">
           {APP_NAME.toUpperCase()}
         </span>
-        <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[13px] font-semibold text-white/90 backdrop-blur-2xl">
+        <span className="rounded-full border border-[#262628] bg-[#171718] px-3 py-1.5 text-[13px] font-semibold text-white/90 backdrop-blur-2xl">
           18+
         </span>
       </header>
@@ -50,7 +50,7 @@ function Landing() {
           <span className="text-[11px] font-semibold tracking-[0.25em] text-white/65">
             FICTIONAL · ON-DEVICE · NO ACCOUNT
           </span>
-          <h1 className="text-[40px] font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
+          <h1 className="text-[40px] font-semibold leading-[1.05] tracking-tight sm:text-6xl">
             Someone who actually
             <br />
             <span className="text-white/60">remembers you.</span>
@@ -86,7 +86,7 @@ function Collage() {
     <div aria-hidden className="absolute inset-0 overflow-hidden bg-[#0a0a0a]">
       <div className="absolute left-1/2 top-[-18%] grid w-[160%] max-w-[1100px] -translate-x-1/2 -rotate-[8deg] grid-cols-3 gap-3.5 sm:w-[120%] sm:grid-cols-4">
         {character.collage.map((src, i) => (
-          <div key={src} className="aspect-[3/4] overflow-hidden rounded-[28px] bg-[#2a2420]">
+          <div key={src} className="aspect-[3/4] overflow-hidden rounded-2xl bg-[#2a2420]">
             <img
               src={src}
               alt=""

@@ -57,18 +57,18 @@ export function WalletSheet({ name }: { name: string }) {
       <div className="flex items-center gap-4 pr-12">
         <CoinBadge />
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 id="wallet-title" className="text-2xl font-extrabold tracking-tight">
+          <h2 id="wallet-title" className="text-2xl font-semibold tracking-tight">
             {why && why !== "browse" ? "Get more coins" : "Your wallet"}
           </h2>
           <p className="text-sm leading-snug text-white/65">{subtitle}</p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-[22px] border border-white/10 bg-white/[0.03] px-5 py-5">
-        <span className="text-xs font-semibold tracking-[0.3em] text-white/55">BALANCE</span>
+      <div className="flex items-center justify-between rounded-2xl border border-[#262628] bg-[#171718] px-5 py-5">
+        <span className="text-sm text-white/60">Your balance</span>
         <span className="flex items-baseline gap-2">
-          <span className="text-4xl font-extrabold">{w.balance}</span>
-          <span className="text-lg text-white/65">coins</span>
+          <span className="text-4xl font-semibold tracking-[-0.03em]">{w.balance}</span>
+          <span className="font-mono text-xs text-white/55">coins</span>
         </span>
       </div>
 
@@ -80,32 +80,32 @@ export function WalletSheet({ name }: { name: string }) {
                 type="button"
                 disabled={!!busy}
                 onClick={() => void buy(p.id)}
-                className="flex w-full items-center gap-4 rounded-[22px] border border-white/10 bg-white/[0.03] p-3.5 text-left transition hover:bg-white/[0.07] active:scale-[0.99] disabled:opacity-60"
+                className="flex w-full items-center gap-4 rounded-2xl border border-[#262628] bg-[#171718] p-3.5 text-left transition hover:bg-[#1d1d1f] active:scale-[0.99] disabled:opacity-60"
               >
                 <CoinBadge />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-lg font-bold">{p.name}</span>
+                    <span className="text-base font-medium">{p.name}</span>
                     {p.badge && (
-                      <span className="flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold tracking-[0.18em] text-white/80">
-                        <Sparkles className="size-3" /> {p.badge.toUpperCase()}
+                      <span className="flex items-center gap-1 rounded-md border border-[#2E2E31] px-1.5 py-0.5 font-mono text-[10px] text-[#5fd39a]">
+                        <Sparkles className="size-3" /> {p.badge}
                       </span>
                     )}
                   </span>
-                  <span className="text-[15px] text-white/65">{p.coins} coins</span>
+                  <span className="font-mono text-xs text-white/55">{p.coins} coins</span>
                 </span>
                 <span className="flex flex-col items-end">
-                  <span className="text-lg font-bold">
+                  <span className="text-lg font-semibold">
                     {busy === p.id ? "…" : formatPrice(p.cents)}
                   </span>
-                  <span className="text-xs text-white/50">one-time</span>
+                  <span className="font-mono text-[11px] text-white/50">one-time</span>
                 </span>
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="rounded-[22px] border border-white/10 bg-white/[0.03] p-4 text-sm text-white/65">
+        <p className="rounded-2xl border border-[#262628] bg-[#171718] p-4 text-sm text-white/65">
           Buying coins isn&apos;t available yet. Check back soon.
         </p>
       )}

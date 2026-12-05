@@ -116,7 +116,7 @@ function Unlock() {
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden
-            className="grid size-9 place-items-center rounded-full border border-white/10 bg-white/[0.06]"
+            className="grid size-9 place-items-center rounded-xl border border-[#262628] bg-[#171718]"
           >
             {stage === "draw" ? (
               <KeyRound className="size-[17px]" strokeWidth={1.9} />
@@ -128,7 +128,7 @@ function Unlock() {
             {copy.kicker}
           </span>
         </div>
-        <h1 className="mt-1.5 text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl">
+        <h1 className="mt-1.5 text-[28px] font-semibold leading-tight tracking-tight sm:text-4xl">
           {copy.title}
         </h1>
         <p className="max-w-[300px] text-sm leading-snug text-white/65">{copy.sub}</p>
@@ -146,7 +146,7 @@ function Unlock() {
             maxLength={40}
             onChange={(e) => setName(e.target.value)}
             placeholder="Your name"
-            className="h-14 rounded-2xl border border-white/10 bg-white/5 px-4 text-base outline-none placeholder:text-white/40 focus:border-white/30"
+            className="h-14 rounded-2xl border border-[#262628] bg-white/5 px-4 text-base outline-none placeholder:text-white/40 focus:border-white/30"
           />
           <button
             type="submit"
@@ -189,7 +189,7 @@ function Unlock() {
                   await openDeviceVault();
                   navigate({ to: "/" });
                 }}
-                className="h-12 rounded-full border border-white/10 bg-white/[0.06] px-6 text-sm font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-white/10"
+                className="h-12 rounded-xl border border-[#262628] bg-[#171718] px-6 text-sm font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-white/10"
               >
                 Continue without logging in
               </button>

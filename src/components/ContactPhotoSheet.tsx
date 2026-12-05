@@ -30,7 +30,7 @@ export function ContactPhotoSheet({ open, onClose, name, photos, current, onSave
   return (
     <GlassSheet open={open} onClose={onClose} labelledBy="contact-photo-title">
       <div className="flex flex-col gap-0.5 pr-12">
-        <h2 id="contact-photo-title" className="text-xl font-extrabold tracking-tight">
+        <h2 id="contact-photo-title" className="text-xl font-semibold tracking-tight">
           Her contact photo
         </h2>
         <p className="text-sm text-white/60">Pick any photo {name} has sent you</p>
@@ -83,7 +83,7 @@ export function ContactPhotoSheet({ open, onClose, name, photos, current, onSave
           type="button"
           disabled={!picked || picked === current}
           onClick={() => onSave(picked)}
-          className="h-[54px] rounded-full bg-white text-base font-bold text-black transition active:scale-[0.98] disabled:bg-white/20 disabled:text-white/50"
+          className="h-[54px] rounded-full bg-white text-base font-semibold text-black transition active:scale-[0.98] disabled:bg-white/20 disabled:text-white/50"
         >
           Set as contact photo
         </button>
@@ -91,7 +91,7 @@ export function ContactPhotoSheet({ open, onClose, name, photos, current, onSave
           <button
             type="button"
             onClick={() => onSave(null)}
-            className="h-12 rounded-full text-[15px] font-semibold text-white/75"
+            className="h-12 rounded-xl text-[15px] font-semibold text-white/75"
           >
             Use her default picture
           </button>

@@ -33,12 +33,12 @@ export function PhotoProgress({ state, label: custom }: { state: ProgressState; 
       aria-valuemax={100}
       aria-valuenow={pct}
       aria-label={label}
-      className="relative flex h-72 w-52 flex-col justify-end overflow-hidden rounded-[20px] rounded-bl-md border border-white/[0.08] bg-white/[0.06] p-3.5 backdrop-blur-2xl"
+      className="relative flex h-72 w-52 flex-col justify-end overflow-hidden rounded-2xl rounded-bl-md border border-[#262628] bg-[#171718] p-3.5 backdrop-blur-2xl"
     >
-      <div aria-hidden className="absolute inset-0 animate-pulse bg-white/[0.04]" />
+      <div aria-hidden className="absolute inset-0 animate-pulse bg-[#171718]" />
       <div className="relative flex items-end justify-between gap-2">
         <span className="text-xs leading-snug text-white/70">{label}</span>
-        <span className="text-2xl font-extrabold tabular-nums tracking-tight text-white">
+        <span className="text-2xl font-semibold tabular-nums tracking-tight text-white">
           {pct}%
         </span>
       </div>

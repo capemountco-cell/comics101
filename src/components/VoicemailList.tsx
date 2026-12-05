@@ -68,11 +68,11 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
           type="button"
           aria-label="Back"
           onClick={onBack}
-          className="grid size-11 place-items-center rounded-full bg-white/[0.08]"
+          className="grid size-11 place-items-center rounded-xl border border-[#262628] bg-[#171718]"
         >
           <ChevronLeft className="size-5" />
         </button>
-        <h2 className="text-[22px] font-extrabold tracking-tight">Voicemails</h2>
+        <h2 className="text-[22px] font-semibold tracking-tight">Voicemails</h2>
       </div>
       <p className="-mt-1 px-1 text-[13px] text-white/60">
         {name} leaves you these when you&apos;re not around. {price} coins to listen to each one the
@@ -91,7 +91,7 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
           const locked = !v.url;
           const isPlaying = playing === v.id;
           return (
-            <li key={v.id} className="border-b border-white/[0.08] last:border-0">
+            <li key={v.id} className="border-b border-[#262628] last:border-0">
               <button
                 type="button"
                 onClick={() => void tap(v)}
@@ -103,7 +103,7 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
                 }
                 className="flex w-full items-center gap-3 py-3.5 text-left disabled:opacity-50"
               >
-                <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-white/[0.08]">
+                <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-[#171718]">
                   {loading === v.id ? (
                     <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                   ) : isPlaying ? (
@@ -114,15 +114,15 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
                     <Play className="size-4 translate-x-px" fill="currentColor" />
                   )}
                   {!v.heard && (
-                    <span className="absolute -left-0.5 top-0 size-2.5 rounded-full bg-[#4c9ffe] ring-2 ring-[#120b10]" />
+                    <span className="absolute -left-0.5 top-0 size-2.5 rounded-full bg-[#4c9ffe] ring-2 ring-[#0e0e0f]" />
                   )}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className={`text-[16px] ${v.heard ? "font-semibold" : "font-bold"}`}>
+                    <span className={`text-[16px] ${v.heard ? "font-semibold" : "font-semibold"}`}>
                       {name}
                     </span>
-                    <span className="shrink-0 text-[13px] text-white/55">
+                    <span className="shrink-0 font-mono text-[11px] text-white/55">
                       {listTime(v.at, now)}
                     </span>
                   </span>
@@ -165,15 +165,15 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
         <button
           type="button"
           onClick={onMore}
-          className="flex items-center gap-3 rounded-2xl bg-white/[0.06] px-4 py-3.5 text-left"
+          className="flex items-center gap-3 rounded-2xl border border-[#262628] bg-[#171718] px-4 py-3.5 text-left"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-[15px] font-bold">Want 2 more from {name}?</span>
+            <span className="text-[15px] font-semibold">Want 2 more from {name}?</span>
             <span className="text-[13px] text-white/60">
               Top up your coins and she&apos;ll leave you 2 more voicemails.
             </span>
           </span>
-          <span className="shrink-0 rounded-full bg-[#e9c46a] px-3 py-1.5 text-[13px] font-bold text-black">
+          <span className="shrink-0 rounded-full bg-[#e9c46a] px-3 py-1.5 text-[13px] font-semibold text-black">
             Top up
           </span>
         </button>
