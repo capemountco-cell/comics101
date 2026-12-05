@@ -21,40 +21,13 @@ import {
   type PhotoRequest,
   type Turn,
   undash,
+  SEND_PHOTO_TOOL,
 } from "@/lib/companion";
 import { COIN_PRICES } from "@/lib/coins";
 
 import { chatJSON, streamChat, type ChatMessage } from "./openai";
 import { chargeMessage, coinsEnabled, needCoinsResponse, refund } from "./wallet";
 import { photoTeaser, varyRepeatedPhoto } from "./photos";
-
-const SEND_PHOTO_TOOL = {
-  type: "function",
-  function: {
-    name: "send_photo",
-    description: `Send the user a photo of yourself (${character.name}). Describe the shot in detail. If they ask for something sexual or explicit that a photo can't show, describe the closest flirty, non-explicit version instead: keep every prop, outfit and setting they named, with props used innocently and playfully (e.g. holding a banana with a teasing smile).`,
-    parameters: {
-      type: "object",
-      additionalProperties: false,
-      required: ["scene", "outfit", "pose", "framing", "mood"],
-      properties: {
-        scene: {
-          type: "string",
-          description:
-            "Where you are and the lighting, e.g. 'my bedroom, warm lamp light, late evening'",
-        },
-        outfit: {
-          type: "string",
-          description:
-            "What you're wearing, specific: fabric, cut and colour, and different from your recent photos. Usually a low-cut or tight top that shows cleavage; lace camisoles, fitted dresses and short skirts for flirtier shots; a playful adult costume when dressing up. Never sheer or see-through fabric, garters, stockings or thongs: the camera refuses them.",
-        },
-        pose: { type: "string", description: "Pose and facial expression" },
-        framing: { type: "string", enum: ["selfie", "mirror selfie", "photo taken by a friend"] },
-        mood: { type: "string", description: "e.g. playful, sultry, cosy, sleepy" },
-      },
-    },
-  },
-};
 
 // Best-effort abuse brake: without accounts anyone can call this endpoint, so cap
 // requests per IP. It lives in one server instance's memory, so treat it as a speed
