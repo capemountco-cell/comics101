@@ -20,6 +20,13 @@ enum Theme {
     static let pink = Color(hex: 0xF07FB3)
     static let purple = Color(hex: 0xA78BFA)
     static let red = Color(hex: 0xE5484D)
+    static let sheet = Color(hex: 0x141415)
+    static let chipBorder = Color(hex: 0x2E2E31)
+    static let gold = Color(hex: 0xE9C46A)
+    static let unread = Color(hex: 0x4C9FFE)
+    static let errorText = Color(hex: 0xFCA5A5)
+    static let avatarFallback = Color(hex: 0x5A4034)
+    static let ink = Color(hex: 0x0E0E0F)
 
     /// The monospaced "meta" type (JetBrains Mono in the designs; SF Mono on iOS).
     static func mono(_ size: CGFloat = 11) -> Font { .system(size: size, design: .monospaced) }
@@ -66,4 +73,180 @@ struct Dot: View {
     let color: Color
     var size: CGFloat = 7
     var body: some View { Circle().fill(color).frame(width: size, height: size) }
+}
+
+/// Press feedback like the web's active:scale.
+struct PressStyle: ButtonStyle {
+    var scale: CGFloat = 0.97
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// The white pill toast near the top of the chat.
+struct ToastView: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(.black)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.white, in: Capsule())
+            .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
+    }
+}
+
+/// The bottom sheet used across the app (GlassSheet): dark blurred backdrop, rounded top,
+/// grab handle and a close button.
+struct GlassSheet<Content: View>: View {
+    let onClose: () -> Void
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            VStack(alignment: .leading, spacing: 16) {
+                Capsule().fill(.white.opacity(0.15)).frame(width: 40, height: 4)
+                    .frame(maxWidth: .infinity)
+                content
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 24)
+            Button(action: onClose) {
+                Image(systemName: "xmark").font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .frame(width: 44, height: 44)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
+            }
+            .buttonStyle(PressStyle(scale: 0.94))
+            .padding(16)
+            .accessibilityLabel("Close")
+        }
+        .background(Theme.sheet)
+        .presentationBackground(Theme.sheet)
+        .presentationCornerRadius(24)
+        .presentationDragIndicator(.hidden)
+    }
+}
+
+extension View {
+    /// The web's GlassSheet as a native sheet sized to its content.
+    func glassSheet<Content: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Content) -> some View {
+        sheet(isPresented: isPresented) {
+            SizedSheet { GlassSheet(onClose: { isPresented.wrappedValue = false }, content: content) }
+        }
+    }
+}
+
+/// Sizes a sheet to its content (up to 88% of the screen), scrolling when taller.
+struct SizedSheet<Content: View>: View {
+    @ViewBuilder var content: Content
+    @State private var height: CGFloat = 300
+
+    var body: some View {
+        GeometryReader { geo in
+            ScrollView {
+                content
+                    .background(GeometryReader { inner in
+                        Color.clear.onAppear { height = inner.size.height }
+                            .onChange(of: inner.size.height) { _, h in height = h }
+                    })
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: geo.size.width)
+        }
+        .presentationDetents([.height(min(height, UIScreen.main.bounds.height * 0.88))])
+    }
+}
+
+/// Primary (white) and secondary (bordered) buttons.
+struct PrimaryButton: View {
+    let title: String
+    var icon: String?
+    var height: CGFloat = 54
+    var enabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if let icon { Image(systemName: icon).font(.system(size: 16, weight: .semibold)) }
+                Text(title).font(.system(size: 16, weight: .semibold))
+            }
+            .foregroundStyle(Theme.ink)
+            .frame(maxWidth: .infinity, minHeight: height)
+            .background(Theme.text, in: Capsule())
+            .opacity(enabled ? 1 : 0.4)
+        }
+        .buttonStyle(PressStyle())
+        .disabled(!enabled)
+    }
+}
+
+struct SecondaryButton: View {
+    let title: String
+    var icon: String?
+    var height: CGFloat = 54
+    var tint: Color = .white
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if let icon { Image(systemName: icon).font(.system(size: 16, weight: .semibold)) }
+                Text(title).font(.system(size: 16, weight: .semibold))
+            }
+            .foregroundStyle(tint)
+            .frame(maxWidth: .infinity, minHeight: height)
+            .background(Theme.card, in: Capsule())
+            .overlay(Capsule().stroke(Theme.chipBorder))
+        }
+        .buttonStyle(PressStyle())
+    }
+}
+
+/// The gold coin badge.
+struct CoinBadge: View {
+    var size: CGFloat = 56
+    var body: some View {
+        Image(systemName: "circle.circle.fill")
+            .font(.system(size: size * 0.42))
+            .foregroundStyle(Theme.gold)
+            .frame(width: size, height: size)
+            .background(Color(hex: 0x25210F), in: RoundedRectangle(cornerRadius: size * 0.29))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.29).stroke(Color(hex: 0x5C4F25)))
+    }
+}
+
+/// Avatar: her picture or her initial.
+struct Avatar: View {
+    let image: UIImage?
+    let name: String
+    var size: CGFloat = 46
+    var circle = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: circle ? size / 2 : 12, style: .continuous)
+        ZStack {
+            Theme.avatarFallback
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                Text(String(name.prefix(1))).font(.system(size: size * 0.35, weight: .semibold)).foregroundStyle(.white)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
+    }
+}
+
+enum Bundled {
+    static func image(_ name: String) -> UIImage? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "jpg") else { return nil }
+        return UIImage(contentsOfFile: url.path)
+    }
 }

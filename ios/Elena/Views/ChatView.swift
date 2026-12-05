@@ -1,49 +1,85 @@
-import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
-enum Sheet: String, Identifiable {
-    case menu, photos, memories, settings
-    var id: String { rawValue }
-}
-
-/// The main chat with her: header, messages and photos, quick replies and the composer.
+/// The main chat (/): header, messages, composer, and every sheet the chat opens.
 struct ChatView: View {
-    @Environment(\.modelContext) private var context
-    @Query(sort: \Message.createdAt) private var messages: [Message]
-    @AppStorage("userName") private var userName = ""
-    @AppStorage("avatarFile") private var avatarFile = ""
+    @Environment(AppModel.self) private var model
+    let onLogin: () -> Void
 
-    @State private var store = ChatStore()
-    @State private var draft = ""
-    @State private var sheet: Sheet?
-    @State private var viewing: Message?
-    @FocusState private var composerFocused: Bool
-
-    private var photoCount: Int { messages.filter { $0.messageKind == .photo }.count }
+    @State private var input = ""
+    @State private var menuOpen = false
+    @State private var memoriesOpen = false
+    @State private var personalOpen = false
+    @State private var callOpen = false
+    @State private var callStartsOnVoicemails = false
+    @State private var settingsOpen = false
+    @State private var viewerIndex: Int?
+    @State private var confirmDelete = false
+    @State private var importing = false
+    @State private var importForUnreadable = false
+    @State private var shareURL: URL?
+    @State private var showHint = true
+    @FocusState private var inputFocused: Bool
 
     var body: some View {
+        @Bindable var model = model
         VStack(spacing: 0) {
             header
-            Divider().overlay(Theme.divider)
-            messageList
-            if let error = store.errorMessage {
-                ErrorBanner(text: error) { store.errorMessage = nil }
+            if model.unreadable {
+                unreadableCard
+                Spacer()
+            } else {
+                messageList
+                footer
             }
-            chips
-            composer
         }
         .background(Theme.background)
+        .toolbar(.hidden, for: .navigationBar)
+        .overlay(alignment: .top) {
+            if let t = model.toast {
+                ToastView(text: t.text).padding(.top, 72).transition(.opacity.combined(with: .move(edge: .top)))
+                    .id(t.id)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: model.toast)
         .task {
-            store.ensureOpener(in: context)
-            recoverUnfinishedPhotos()
+            await model.start()
+            if model.justLoggedIn, model.loggedIn {
+                model.justLoggedIn = false
+                model.show("Logged in · your private chat is open", ms: 2600)
+            }
+            try? await Task.sleep(for: .seconds(Companion.personalHint))
+            showHint = false
         }
-        .sheet(item: $sheet) { which in
-            sheetView(which)
-                .presentationBackground(Theme.background)
-                .presentationDragIndicator(.visible)
+        .navigationDestination(isPresented: $settingsOpen) { SettingsView() }
+        .glassSheet(isPresented: $menuOpen) { menu }
+        .glassSheet(isPresented: $memoriesOpen) { MemoriesSheet(onBackUp: backUp, onRestore: { importForUnreadable = false; importing = true }, onDelete: { memoriesOpen = false; confirmDelete = true }) }
+        .glassSheet(isPresented: $personalOpen) { PersonalSheet(onClose: { personalOpen = false }) }
+        .sheet(item: $model.walletPrompt) { prompt in WalletSheet(prompt: prompt) }
+        .sheet(item: Binding(get: { model.checkoutURL.map(IdentifiedURL.init) }, set: { if $0 == nil { model.checkoutURL = nil } })) { item in
+            CheckoutView(url: item.url) { returned in Task { await model.checkoutReturned(returned) } }
         }
-        .fullScreenCover(item: $viewing) { message in
-            PhotoViewer(message: message, onClose: { viewing = nil })
+        .sheet(item: Binding(get: { shareURL.map(IdentifiedURL.init) }, set: { if $0 == nil { shareURL = nil } })) { item in
+            ShareSheet(items: [item.url])
+        }
+        .fullScreenCover(isPresented: $callOpen) {
+            CallScreen(startOnVoicemails: callStartsOnVoicemails, onClose: { callOpen = false })
+        }
+        .fullScreenCover(item: Binding(get: { viewerIndex.map(IdentifiedInt.init) }, set: { viewerIndex = $0?.value })) { item in
+            PhotoViewer(startIndex: item.value, onClose: { viewerIndex = nil })
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            guard case .success(let url) = result else { return }
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url) else { model.show("Couldn't read that backup.", ms: 2600); return }
+            if importForUnreadable { Task { await model.restoreUnreadable(data) } } else { model.importBackup(data); memoriesOpen = false }
+        }
+        .alert("Delete this chat?", isPresented: $confirmDelete) {
+            Button("Delete", role: .destructive) { menuOpen = false; memoriesOpen = false; Task { await model.deleteChat() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every message, photo and memory in it will be removed from this device. This can't be undone.")
         }
     }
 
@@ -51,29 +87,88 @@ struct ChatView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            IconButton(systemName: "line.3.horizontal", label: "Menu") { sheet = .menu }
-            Avatar(file: avatarFile, size: 40)
-                .overlay(alignment: .bottomTrailing) {
-                    Circle()
-                        .fill(Theme.green)
-                        .frame(width: 10, height: 10)
-                        .overlay(Circle().stroke(Theme.background, lineWidth: 2))
-                        .offset(x: 2, y: 2)
+            Button { settingsOpen = true } label: {
+                HStack(spacing: 12) {
+                    ZStack(alignment: .bottomTrailing) {
+                        Avatar(image: model.avatar, name: model.herName)
+                        if model.loggedIn {
+                            Image(systemName: "lock.fill").font(.system(size: 8, weight: .bold)).foregroundStyle(.black)
+                                .frame(width: 18, height: 18).background(.white, in: Circle())
+                                .overlay(Circle().stroke(Theme.background, lineWidth: 2))
+                                .offset(x: 4, y: 4)
+                        } else {
+                            Circle().fill(Theme.green).frame(width: 10, height: 10)
+                                .overlay(Circle().stroke(Theme.background, lineWidth: 2))
+                                .offset(x: 2, y: 2)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(model.herName).font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                        Text(status).font(Theme.mono(11))
+                            .foregroundStyle(model.sending || !model.loggedIn ? Theme.green : .white.opacity(0.6))
+                    }
                 }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Elena")
-                    .font(.system(size: 17, weight: .semibold))
-                    .tracking(-0.2)
-                Text(store.isTyping ? "online · typing…" : "online")
-                    .font(Theme.mono(11))
-                    .foregroundStyle(Theme.green)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Customize \(model.herName)")
+            Spacer()
+            IconButton(systemName: "phone", tint: .white, label: "Call \(model.herName)") {
+                callStartsOnVoicemails = false
+                callOpen = true
+            }
+            .disabled(!model.ready)
+            IconButton(systemName: "ellipsis", tint: .white, label: "Menu") { menuOpen = true }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.divider).frame(height: 1) }
+    }
+
+    private var status: String {
+        if model.sending { return "typing…" }
+        if model.loggedIn {
+            if let n = model.userName, !n.isEmpty { return "Private chat · \(n)" }
+            return "Private chat"
+        }
+        return "online"
+    }
+
+    // MARK: Cards
+
+    private var loginTip: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "checkmark.shield").font(.system(size: 20)).foregroundStyle(.white.opacity(0.8))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Keep your chats private").font(.system(size: 15, weight: .semibold))
+                Text("Log in with a pattern to save a private chat only you can open. No email or password.")
+                    .font(.system(size: 13)).foregroundStyle(.white.opacity(0.65))
             }
             Spacer(minLength: 0)
-            IconButton(systemName: "photo.on.rectangle", tint: Theme.text, label: "Photos") { sheet = .photos }
+            Button { model.dismissLoginTip() } label: {
+                Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+                    .frame(width: 32, height: 32)
+            }
+            .accessibilityLabel("Dismiss")
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 14)
+        .padding(14)
+        .background(Theme.sheet, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.border))
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onLogin)
+    }
+
+    private var unreadableCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Your saved chat couldn't be opened").font(.system(size: 17, weight: .semibold))
+            Text("The messages are still on this device, but the key that unlocks them is missing. If you have a backup file, restore it below. Otherwise you can start over.")
+                .font(.system(size: 14)).foregroundStyle(.white.opacity(0.7))
+            PrimaryButton(title: "Start a new chat", height: 48) { Task { await model.startOverUnreadable() } }
+            SecondaryButton(title: "Restore a backup", height: 48) { importForUnreadable = true; importing = true }
+        }
+        .padding(16)
+        .background(Theme.sheet, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.border))
+        .padding(16)
     }
 
     // MARK: Messages
@@ -81,380 +176,239 @@ struct ChatView: View {
     private var messageList: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 10) {
-                    dayTitle
-                    ForEach(messages) { message in
-                        MessageRow(
-                            message: message,
-                            onOpen: { viewing = message },
-                            onRetry: { Task { await store.retry(message, in: context) } }
-                        )
-                        .id(message.id)
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    if !model.loggedIn && !model.loginTipDismissed && model.ready {
+                        loginTip.padding(.bottom, 8)
                     }
-                    if store.isTyping {
-                        TypingIndicator().id("typing")
+                    ForEach(model.visibleMessages) { m in
+                        MessageRow(message: m, onPhoto: { open(photo: m) }, onCall: {
+                            callStartsOnVoicemails = true
+                            callOpen = true
+                        })
+                        .id(m.id)
+                    }
+                    if !model.draft.isEmpty {
+                        TextBubble(text: model.draft, role: .assistant, copyable: false)
+                    }
+                    if model.photoConfirm { photoConfirm }
+                    if model.photoPending, let p = model.progress {
+                        PhotoProgressView(progress: p, name: model.herName)
+                    }
+                    if model.sending && model.draft.isEmpty && !model.photoPending {
+                        TypingIndicator()
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 18)
-                .padding(.bottom, 12)
+                .padding(.vertical, 12)
+                .frame(maxWidth: 672)
+                .frame(maxWidth: .infinity)
             }
+            .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
-            .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
-            .onChange(of: messages.count) { _, _ in
-                withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) }
-            }
-            .onChange(of: store.isTyping) { _, _ in
-                withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) }
-            }
-            .onChange(of: messages.last?.kind) { _, _ in
-                withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) }
-            }
+            .onChange(of: model.messages.count) { scrollDown(proxy) }
+            .onChange(of: model.draft) { scrollDown(proxy, animated: false) }
+            .onChange(of: model.photoPending) { scrollDown(proxy) }
+            .onChange(of: model.photoConfirm) { scrollDown(proxy) }
         }
     }
 
-    private var dayTitle: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("Today")
-                .font(.system(size: 30, weight: .medium))
-                .tracking(-0.9)
-            Text(Date.now.formatted(.dateTime.weekday(.abbreviated)))
-                .font(.system(size: 30, weight: .medium))
-                .tracking(-0.9)
-                .foregroundStyle(Theme.faint)
-            Spacer()
-            Text("\(photoCount) photo\(photoCount == 1 ? "" : "s")")
-                .font(Theme.mono(11))
-                .foregroundStyle(Theme.meta)
-        }
-        .padding(.bottom, 4)
+    private func scrollDown(_ proxy: ScrollViewProxy, animated: Bool = true) {
+        if animated { withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("bottom", anchor: .bottom) } }
+        else { proxy.scrollTo("bottom", anchor: .bottom) }
     }
 
-    // MARK: Quick replies and composer
+    private func open(photo m: StoredMessage) {
+        viewerIndex = model.photos.firstIndex { $0.id == m.id } ?? 0
+    }
 
-    private var chips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+    private var photoConfirm: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextBubble(text: "you just saw a photo of me, \(model.userName ?? "babe") 😘 want another one like it?", role: .assistant, copyable: false)
             HStack(spacing: 8) {
-                Chip(title: "Ask for a photo", color: Theme.yellow) { send(Conversation.photoAsk) }
-                Chip(title: "Say hi", color: Theme.pink) { send(Conversation.greeting(at: .now)) }
-                Chip(title: "Memories", color: Theme.blue) { sheet = .memories }
+                Button("Yes, a similar one") { Task { await model.send(Companion.askSimilar) } }
+                    .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 14).frame(height: 40)
+                    .background(Theme.text, in: RoundedRectangle(cornerRadius: 12))
+                Button("Something new") { Task { await model.send(Companion.askPhoto) } }
+                    .font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
+                    .padding(.horizontal, 14).frame(height: 40)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.chipBorder))
+                Button("Not now") { model.photoConfirm = false }
+                    .font(.system(size: 14)).foregroundStyle(.white.opacity(0.6))
+                    .padding(.horizontal, 8).frame(height: 40)
             }
-            .padding(.horizontal, 16)
+            .buttonStyle(PressStyle())
         }
-        .padding(.bottom, 10)
+    }
+
+    // MARK: Footer
+
+    private var footer: some View {
+        VStack(spacing: 8) {
+            if let error = model.error {
+                HStack(spacing: 10) {
+                    Text(error).font(.system(size: 14)).foregroundStyle(Theme.errorText)
+                    Spacer(minLength: 0)
+                    if model.retry != nil {
+                        Button("Try again") { Task { await model.retryNow() } }
+                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(.black)
+                            .padding(.horizontal, 14).frame(height: 40)
+                            .background(.white, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                }
+                .padding(.horizontal, 4)
+            }
+            if showHint && model.ready {
+                Button { personalOpen = true } label: {
+                    Label("Personal photo & voice note", systemImage: "pencil.line")
+                        .font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
+                        .padding(.horizontal, 16).frame(height: 44)
+                        .background(Theme.button, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
+                }
+                .buttonStyle(PressStyle())
+                .disabled(model.ordering)
+            }
+            composer
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
     }
 
     private var composer: some View {
-        HStack(spacing: 10) {
-            TextField("", text: $draft, prompt: Text("Message Elena").foregroundColor(Theme.meta), axis: .vertical)
-                .lineLimit(1...4)
-                .font(.system(size: 15))
-                .foregroundStyle(Theme.text)
-                .focused($composerFocused)
-                .submitLabel(.send)
-                .onSubmit { sendDraft() }
-                .accessibilityLabel("Message Elena")
-            Button(action: sendDraft) {
-                Image(systemName: "arrow.up")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.background)
+        HStack(spacing: 6) {
+            Button { Task { await model.askPhoto() } } label: {
+                Image(systemName: "camera").font(.system(size: 18)).foregroundStyle(.white.opacity(0.7))
                     .frame(width: 44, height: 44)
-                    .background(Theme.text, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .opacity(canSend ? 1 : 0.4)
             }
-            .buttonStyle(.plain)
+            .disabled(model.sending)
+            .accessibilityLabel("Ask for a photo")
+            TextField("Message \(model.herName)", text: $input)
+                .font(.system(size: 16))
+                .autocorrectionDisabled(false)
+                .focused($inputFocused)
+                .submitLabel(.send)
+                .onSubmit(sendInput)
+                .onChange(of: input) { _, v in if v.count > 4000 { input = String(v.prefix(4000)) } }
+            Button(action: sendInput) {
+                HStack(spacing: 4) {
+                    Text("Send").font(.system(size: 14, weight: .medium))
+                    Image(systemName: "arrow.right").font(.system(size: 13, weight: .semibold))
+                }
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 14).frame(height: 44)
+                .background(Theme.text, in: RoundedRectangle(cornerRadius: 12))
+                .opacity(canSend ? 1 : 0.4)
+            }
+            .buttonStyle(PressStyle(scale: 0.95))
             .disabled(!canSend)
-            .accessibilityLabel("Send")
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 4)
-        .padding(.vertical, 4)
-        .frame(minHeight: 52)
-        .background(Theme.button, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.composerBorder, lineWidth: 1))
-        .padding(.horizontal, 16)
-        .padding(.bottom, 12)
+        .padding(6)
+        .background(Theme.button, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.composerBorder))
     }
 
     private var canSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !store.isTyping
+        !model.sending && model.ready && !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private func sendDraft() {
+    private func sendInput() {
         guard canSend else { return }
-        let text = draft
-        draft = ""
-        send(text)
+        let text = input
+        input = ""
+        Task { await model.send(text) }
     }
 
-    private func send(_ text: String) {
-        Task { await store.send(text, userName: Conversation.cleanName(userName), in: context) }
-    }
+    // MARK: Menu
 
-    /// A photo that was still on its way when the app closed can't arrive any more: offer a retry.
-    private func recoverUnfinishedPhotos() {
-        guard !store.isTyping else { return }
-        for m in messages where m.messageKind == .pendingPhoto {
-            m.kind = Message.Kind.failedPhoto.rawValue
-            m.text = "that photo got lost on the way. tap to try again?"
-        }
-        try? context.save()
-    }
-
-    @ViewBuilder
-    private func sheetView(_ which: Sheet) -> some View {
-        switch which {
-        case .menu:
-            MenuSheet(
-                messageCount: messages.count,
-                photoCount: photoCount,
-                open: { next in
-                    sheet = nil
-                    if let next {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { sheet = next }
-                    }
-                }
-            )
-            .presentationDetents([.medium, .large])
-        case .photos:
-            PhotosView(messages: messages.filter { $0.messageKind == .photo }) { message in
-                sheet = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { viewing = message }
-            }
-        case .memories:
-            MemoriesView()
-        case .settings:
-            SettingsView(onClear: { store.clear(in: context) })
-        }
-    }
-}
-
-// MARK: - Pieces
-
-struct Avatar: View {
-    let file: String
-    var size: CGFloat = 40
-
-    var body: some View {
-        Group {
-            if !file.isEmpty, let image = PhotoStorage.shared.image(file) {
-                Image(uiImage: image).resizable().scaledToFill()
-            } else if let image = Bundled.image(Bundled.collage[0]) {
-                Image(uiImage: image).resizable().scaledToFill()
-            } else {
-                Theme.card
-            }
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
-        .accessibilityHidden(true)
-    }
-}
-
-struct MessageRow: View {
-    let message: Message
-    let onOpen: () -> Void
-    let onRetry: () -> Void
-
-    var body: some View {
-        switch message.messageKind {
-        case .text:
-            Bubble(text: message.text, isUser: message.isUser)
-        case .photo:
-            PhotoCard(message: message, onOpen: onOpen)
-        case .pendingPhoto:
-            PendingPhotoCard()
-        case .failedPhoto:
-            Button(action: onRetry) {
-                HStack(spacing: 10) {
-                    Text(message.text)
-                        .font(.system(size: 15))
-                        .foregroundStyle(Theme.text)
-                        .multilineTextAlignment(.leading)
-                    Image(systemName: "arrow.clockwise")
-                        .foregroundStyle(Theme.meta)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 11)
-                .frame(minHeight: 44)
-                .background(Theme.card, in: UnevenRoundedRectangle(cornerRadii: .init(topLeading: 16, bottomLeading: 6, bottomTrailing: 16, topTrailing: 16), style: .continuous))
-                .overlay(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 16, bottomLeading: 6, bottomTrailing: 16, topTrailing: 16), style: .continuous).stroke(Theme.border, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityHint("Tries the photo again")
-        }
-    }
-}
-
-struct Bubble: View {
-    let text: String
-    let isUser: Bool
-
-    var body: some View {
-        let shape = UnevenRoundedRectangle(
-            cornerRadii: isUser
-                ? .init(topLeading: 16, bottomLeading: 16, bottomTrailing: 6, topTrailing: 16)
-                : .init(topLeading: 16, bottomLeading: 6, bottomTrailing: 16, topTrailing: 16),
-            style: .continuous)
-        HStack {
-            if isUser { Spacer(minLength: 60) }
-            Text(text)
-                .font(.system(size: 15))
-                .lineSpacing(3)
-                .foregroundStyle(isUser ? Theme.background : Theme.text)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 11)
-                .background(isUser ? Theme.text : Theme.card, in: shape)
-                .overlay(shape.stroke(isUser ? Color.clear : Theme.border, lineWidth: 1))
-                .textSelection(.enabled)
-            if !isUser { Spacer(minLength: 60) }
-        }
-    }
-}
-
-struct PhotoCard: View {
-    let message: Message
-
-    let onOpen: () -> Void
-
-    var body: some View {
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 8) {
-                Group {
-                    if let file = message.photoFile, let image = PhotoStorage.shared.image(file) {
-                        Image(uiImage: image).resizable().scaledToFill()
-                    } else {
-                        Theme.button
-                    }
-                }
-                .frame(width: 220, height: 280)
-                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                HStack {
-                    Text(Conversation.shortCaption(message.caption))
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.secondaryText)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    Text(message.createdAt.formatted(date: .omitted, time: .shortened))
-                        .font(Theme.mono(11))
-                        .foregroundStyle(Theme.meta)
-                }
-                .padding(.horizontal, 6)
-                .padding(.bottom, 4)
-            }
-            .padding(6)
-            .frame(width: 232)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.border, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Photo: \(Conversation.shortCaption(message.caption))")
-    }
-}
-
-struct PendingPhotoCard: View {
-    @State private var pulse = false
-
-    var body: some View {
+    private var menu: some View {
         VStack(alignment: .leading, spacing: 8) {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(Theme.button)
-                .frame(width: 220, height: 280)
-                .overlay {
-                    VStack(spacing: 10) {
-                        ProgressView().tint(Theme.meta)
-                        Text("sending a photo…")
-                            .font(Theme.mono(11))
-                            .foregroundStyle(Theme.meta)
-                    }
-                }
-                .opacity(pulse ? 0.6 : 1)
-            Text("this can take up to a minute")
-                .font(Theme.mono(11))
-                .foregroundStyle(Theme.faint)
-                .padding(.horizontal, 6)
+            Text(model.loggedIn ? "Private chat" : "Main chat").font(.system(size: 22, weight: .semibold)).padding(.trailing, 48)
                 .padding(.bottom, 4)
-        }
-        .padding(6)
-        .frame(width: 232)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.border, lineWidth: 1))
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1).repeatForever(autoreverses: true)) { pulse = true }
-        }
-    }
-}
-
-struct TypingIndicator: View {
-    @State private var phase = 0
-    private let timer = Timer.publish(every: 0.35, on: .main, in: .common).autoconnect()
-    private let shades = [Theme.meta, Theme.faint, Color(hex: 0x4A4A4E)]
-
-    var body: some View {
-        HStack(spacing: 5) {
-            ForEach(0..<3) { i in
-                Circle().fill(shades[(i + phase) % 3]).frame(width: 6, height: 6)
+            if model.loggedIn {
+                MenuRow(icon: "rectangle.portrait.and.arrow.right", title: "Log out") {
+                    menuOpen = false
+                    Task { await model.logOut() }
+                }
+            } else {
+                MenuRow(icon: "key", title: "Log in to a private chat") { menuOpen = false; onLogin() }
+            }
+            MenuRow(icon: "brain", title: "What \(model.herName) remembers") {
+                menuOpen = false
+                Task { try? await Task.sleep(for: .milliseconds(350)); memoriesOpen = true }
+            }
+            MenuRow(icon: "pencil.line", title: "Personal photo & voice note") {
+                menuOpen = false
+                Task { try? await Task.sleep(for: .milliseconds(350)); personalOpen = true }
+            }
+            if model.wallet.enabled {
+                MenuRow(icon: "circle.circle", title: "Coins", tint: Theme.gold, trailing: "\(model.wallet.balance)") {
+                    menuOpen = false
+                    Task { try? await Task.sleep(for: .milliseconds(350)); model.walletPrompt = WalletPrompt(reason: .browse) }
+                }
+            }
+            MenuRow(icon: "sparkles", title: "Customize \(model.herName)") { menuOpen = false; settingsOpen = true }
+            MenuRow(icon: "trash", title: "Delete this chat", tint: Theme.errorText, textTint: Theme.errorText) {
+                confirmDelete = true
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.border, lineWidth: 1))
-        .onReceive(timer) { _ in phase = (phase + 2) % 3 }
-        .accessibilityLabel("Elena is typing")
+    }
+
+    private func backUp() {
+        shareURL = model.exportBackup()
     }
 }
 
-struct Chip: View {
+struct MenuRow: View {
+    let icon: String
     let title: String
-    let color: Color
+    var tint: Color = .white.opacity(0.75)
+    var textTint: Color = .white
+    var trailing: String?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
-                Dot(color: color)
-                Text(title)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.secondaryText)
+            HStack(spacing: 12) {
+                Image(systemName: icon).font(.system(size: 18)).foregroundStyle(tint).frame(width: 24)
+                Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(textTint)
+                Spacer()
+                if let trailing { Text(trailing).font(Theme.mono(13)).foregroundStyle(.white.opacity(0.6)) }
             }
             .padding(.horizontal, 12)
-            .frame(height: 34)
-            .background(Theme.button, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.border, lineWidth: 1))
-            .contentShape(Rectangle().inset(by: -5))
-            .frame(minHeight: 44)
+            .frame(height: 48)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MenuRowStyle())
     }
 }
 
-struct ErrorBanner: View {
-    let text: String
-    let onClose: () -> Void
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Dot(color: Theme.red)
-            Text(text)
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.secondaryText)
-            Spacer()
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.meta)
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Dismiss")
-        }
-        .padding(.leading, 14)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.border, lineWidth: 1))
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+private struct MenuRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? Color.white.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 16))
+            .scaleEffect(configuration.isPressed ? 0.99 : 1)
     }
+}
+
+struct IdentifiedURL: Identifiable {
+    let url: URL
+    var id: String { url.absoluteString }
+}
+
+struct IdentifiedInt: Identifiable {
+    let value: Int
+    var id: Int { value }
+}
+
+/// The system share sheet (backups, saving photos).
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }

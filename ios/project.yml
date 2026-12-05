@@ -28,6 +28,10 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: Your microphone is used only during voice calls with her.
+        NSCameraUsageDescription: Take a photo to use as one of her reference photos.
+        NSPhotoLibraryAddUsageDescription: Save the photos she sends you to your library.
+        NSPhotoLibraryUsageDescription: Choose photos to use as her reference photos.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: co.capemount.elena
