@@ -163,6 +163,8 @@ export async function makePhoto(
   persona: Persona = DEFAULT_PERSONA,
   /** Words on a handwritten card she holds up (personal photos). */
   note?: string,
+  /** The references are the user's own photos: they decide her look over the written settings. */
+  photosFirst = false,
 ): Promise<{ bytes: Uint8Array | null; attempts: Attempt[]; sentAs: PhotoRequest }> {
   // Requests with something no model accepts are rewritten before the first try instead of
   // spending a round on attempts that are always refused.
@@ -178,7 +180,13 @@ export async function makePhoto(
   const refs = hasRefs ? { references } : {};
   // One camera angle and light per photo, shared by every attempt.
   const look = pickLook();
-  const vary = { avoid, look, persona, ...(note ? { note } : {}) };
+  const vary = {
+    avoid,
+    look,
+    persona,
+    ...(note ? { note } : {}),
+    ...(photosFirst && hasRefs ? { photosFirst: true } : {}),
+  };
   // The second model can't take her reference photos, so its photos keep her face out of frame.
   const facelessVary = { ...vary, faceless: pickFaceless() };
   const prop = findProp(`${req.outfit} ${req.pose} ${req.scene}`);
@@ -282,6 +290,17 @@ export async function makePhoto(
   // Underwear, swimwear, rear-facing or lying poses were never accepted with her reference
   // photos (composition audit, Dec 2026): start at round 2 for those.
   if (skipFirstRound) rounds.shift();
+
+  // Her own photos (custom look or a pinned favourite): a photo made from them beats a closer
+  // match to the request made without them, which only has the written settings to go on and
+  // drifts from how she looks. So in each round the steps that use them win first.
+  if (photosFirst && hasRefs) {
+    for (const round of rounds) {
+      round.sort(
+        (a, b) => Number(!a.step.includes("reference")) - Number(!b.step.includes("reference")),
+      );
+    }
+  }
 
   const attempts: Attempt[] = [];
   const began = Date.now();
@@ -457,6 +476,8 @@ export async function deliverPhoto(
   persona: Persona = DEFAULT_PERSONA,
   /** Her custom reference portraits; when absent, the default ones (only for her default look). */
   customReferences: Blob[] | null = null,
+  /** A photo of her the user pinned (her contact photo): sent first, so new photos match it. */
+  anchor: Blob | null = null,
 ): Promise<string> {
   const fail = async (reason: string) => {
     console.warn(`No photo sent: ${reason}`);
@@ -466,9 +487,12 @@ export async function deliverPhoto(
   if (!req) return fail("The photo request was malformed.");
   if (!photoRequestAllowed(req)) return fail("Blocked: the request hinted at a minor.");
 
-  // Custom portraits when she has them; the default photos only fit her default look.
-  const references =
-    customReferences ?? (isDefaultLook(persona) ? await loadReferences(origin) : []);
+  const { references, photosFirst } = await referencesFor(
+    origin,
+    persona,
+    customReferences,
+    anchor,
+  );
   const { bytes, attempts, sentAs } = await makePhoto(
     req,
     references,
@@ -476,6 +500,8 @@ export async function deliverPhoto(
     (attempt, expectMs) => send({ type: "photo_progress", attempt, expectMs }),
     recentPhotoCaptions(history),
     persona,
+    undefined,
+    photosFirst,
   );
   if (!bytes) {
     // Out of credits: tell the person what to fix rather than having her blame the camera.
@@ -495,6 +521,25 @@ export async function deliverPhoto(
   return `${character.name} sent a photo: ${caption}`;
 }
 
+/** The most reference photos sent with one request. */
+export const MAX_REFERENCES = 4;
+
+/**
+ * Her reference photos for one request: a pinned favourite first, then her custom portraits, or
+ * the default photos (only for her default look). photosFirst: they are the user's own photos,
+ * so they decide how she looks over the written settings.
+ */
+export async function referencesFor(
+  origin: string,
+  persona: Persona,
+  custom: Blob[] | null,
+  anchor: Blob | null,
+): Promise<{ references: Blob[]; photosFirst: boolean }> {
+  const base = custom ?? (isDefaultLook(persona) ? await loadReferences(origin) : []);
+  const references = [...(anchor ? [anchor] : []), ...base].slice(0, MAX_REFERENCES);
+  return { references, photosFirst: !!custom || !!anchor || !isDefaultLook(persona) };
+}
+
 /** True when her look (not just name or personality) is the default Elena. */
 export function isDefaultLook(p: Persona): boolean {
   return (
@@ -512,11 +557,11 @@ export function isDefaultLook(p: Persona): boolean {
   ).every((k) => p[k] === DEFAULT_PERSONA[k]);
 }
 
-/** Decodes up to 3 base64 JPEG/PNG reference images sent by the browser. */
+/** Decodes up to MAX_REFERENCES base64 JPEG/PNG reference images sent by the browser. */
 export function decodeReferences(raw: unknown): Blob[] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const out: Blob[] = [];
-  for (const item of raw.slice(0, 3)) {
+  for (const item of raw.slice(0, MAX_REFERENCES)) {
     if (typeof item !== "string" || item.length > 2_000_000) continue;
     try {
       const bin = atob(item.replace(/^data:image\/[a-z]+;base64,/, ""));

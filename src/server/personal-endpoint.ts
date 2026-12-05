@@ -18,7 +18,7 @@ import {
 } from "@/lib/personal";
 
 import { chatJSON, moderateText, speak } from "./openai";
-import { decodeReferences, isDefaultLook, loadReferences, makePhoto, toBase64 } from "./photos";
+import { decodeReferences, makePhoto, referencesFor, toBase64 } from "./photos";
 import { coinsEnabled, refund, spend } from "./wallet";
 
 const WINDOW_MS = 60_000;
@@ -43,6 +43,7 @@ export type PersonalOrder = {
   message: string;
   persona: Persona;
   references: Blob[] | null;
+  anchor: Blob | null;
   walletId: unknown;
 };
 
@@ -67,6 +68,7 @@ export function parseOrder(body: unknown): PersonalOrder | string {
     message,
     persona: parsePersona(b["persona"]),
     references: decodeReferences(b["references"]),
+    anchor: decodeReferences([b["anchor"]])?.[0] ?? null,
     walletId: b["walletId"],
   };
 }
@@ -170,8 +172,12 @@ export async function handlePersonal(request: Request): Promise<Response> {
               })
             : Promise.resolve(null);
 
-        const references =
-          order.references ?? (isDefaultLook(order.persona) ? await loadReferences(origin) : []);
+        const { references, photosFirst } = await referencesFor(
+          origin,
+          order.persona,
+          order.references,
+          order.anchor,
+        );
         const { bytes, sentAs } = await makePhoto(
           photoReq,
           references,
@@ -180,6 +186,7 @@ export async function handlePersonal(request: Request): Promise<Response> {
           [],
           order.persona,
           noteText(order.name),
+          photosFirst,
         );
         if (!bytes) {
           owed = cost;

@@ -15,7 +15,7 @@ conversations, and sends flirty photos of herself on request.
 
 ## Set up
 
-1. Add `OPENAI_API_KEY` in Lovable under **Project Settings > Secrets** (or copy `.env.example`
+1. Add `OMEGLE_OPENAI_KEY` (this project's own OpenAI key; `OPENAI_API_KEY` works as a fallback) in Lovable under **Project Settings > Secrets** (or copy `.env.example`
    to `.env` for local development).
 2. `npm install` then `npm run dev`.
 

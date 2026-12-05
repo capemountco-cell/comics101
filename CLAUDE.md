@@ -10,7 +10,8 @@ Read `AGENTS.md` first (Lovable rules). Project-specific lessons:
   project is configured with:
   - `WALLET_DB_URL`: the Supabase project URL (`https://<ref>.supabase.co`)
   - `WALLET_DB_SERVICE_KEY`: that project's service_role key
-- Other secrets this app reads: `OPENAI_API_KEY` (plus optional `OPENAI_*` model overrides),
+- Other secrets this app reads: `OMEGLE_OPENAI_KEY` (this project's own OpenAI key, set in
+  Lovable secrets; `OPENAI_API_KEY` is only a fallback) plus optional `OPENAI_*` model overrides,
   `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Secret values never go in the repo or chat.
 
 ## Supabase
