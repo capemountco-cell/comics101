@@ -32,6 +32,7 @@
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Oswald", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -153,7 +154,7 @@
   /* The whole app is dark: a black page lets Safari's toolbars and the status bar blend in. */
   html,
   body {
-    background-color: #000;
+    background-color: #0e0e0f;
     color: #fff;
     color-scheme: dark;
   }

@@ -76,7 +76,7 @@ export function PersonalSheet({
     `flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition active:scale-[0.97] ${
       active
         ? "border-white bg-white text-black"
-        : "border-white/10 bg-white/[0.04] text-white/85 hover:bg-white/[0.08]"
+        : "border-[#262628] bg-[#171718] text-white/85 hover:bg-[#171718]"
     }`;
 
   return (
@@ -85,7 +85,7 @@ export function PersonalSheet({
         {/* The fields scroll; the order button stays pinned at full size below them. */}
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-4">
           <div className="flex flex-col gap-1 pr-12">
-            <h2 id="personal-title" className="text-2xl font-extrabold tracking-tight">
+            <h2 id="personal-title" className="text-2xl font-semibold tracking-tight">
               A personal photo from {name}
             </h2>
             <p className="text-sm leading-snug text-white/65">
@@ -101,13 +101,13 @@ export function PersonalSheet({
                 role="radio"
                 aria-checked={tier === t.id}
                 onClick={() => setTier(t.id)}
-                className={`flex flex-col gap-1 rounded-[22px] border p-3.5 text-left transition active:scale-[0.99] ${
+                className={`flex flex-col gap-1 rounded-2xl border p-3.5 text-left transition active:scale-[0.99] ${
                   tier === t.id
                     ? "border-white/70 bg-white/[0.1]"
-                    : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]"
+                    : "border-[#262628] bg-[#171718] hover:bg-[#171718]"
                 }`}
               >
-                <span className="flex items-center gap-1.5 text-base font-bold">
+                <span className="flex items-center gap-1.5 text-base font-semibold">
                   {t.id === "full" ? (
                     <Mic className="size-4" strokeWidth={2} />
                   ) : (
@@ -131,7 +131,7 @@ export function PersonalSheet({
               onChange={(e) => setNoteName(e.target.value)}
               placeholder="Your name"
               autoComplete="given-name"
-              className="h-12 rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-base outline-none placeholder:text-white/40 focus:border-white/30"
+              className="h-12 rounded-2xl border border-[#262628] bg-[#171718] px-4 text-base outline-none placeholder:text-white/40 focus:border-white/30"
             />
           </label>
 
@@ -167,7 +167,7 @@ export function PersonalSheet({
                 maxLength={CUSTOM_SCENE_MAX}
                 onChange={(e) => setCustomScene(e.target.value)}
                 placeholder="e.g. a ski lodge by the fire, snowy window behind her"
-                className="mt-1 h-12 rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-base outline-none placeholder:text-white/40 focus:border-white/30"
+                className="mt-1 h-12 rounded-2xl border border-[#262628] bg-[#171718] px-4 text-base outline-none placeholder:text-white/40 focus:border-white/30"
               />
             )}
           </fieldset>
@@ -183,7 +183,7 @@ export function PersonalSheet({
                 rows={2}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="e.g. Happy birthday, wish I was there to celebrate with you"
-                className="resize-none rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-base outline-none placeholder:text-white/40 focus:border-white/30"
+                className="resize-none rounded-2xl border border-[#262628] bg-[#171718] px-4 py-3 text-base outline-none placeholder:text-white/40 focus:border-white/30"
               />
               <span className="text-xs text-white/45">
                 She says your name and puts your message in her own words.
@@ -192,7 +192,7 @@ export function PersonalSheet({
           )}
         </div>
 
-        <div className="flex shrink-0 flex-col gap-2.5 border-t border-white/[0.08] px-6 pt-3.5">
+        <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#262628] px-6 pt-3.5">
           {error && (
             <p role="alert" className="text-center text-sm text-red-300">
               {error}
@@ -201,7 +201,7 @@ export function PersonalSheet({
           <button
             type="submit"
             disabled={busy}
-            className="flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-base font-bold text-black transition active:scale-[0.98] disabled:opacity-50"
+            className="flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-base font-semibold text-black transition active:scale-[0.98] disabled:opacity-50"
           >
             {busy ? "She's on it…" : `Order for ${chosen.cost} coins`}
           </button>

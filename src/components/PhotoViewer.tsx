@@ -247,7 +247,7 @@ export function PhotoViewer({
           type="button"
           aria-label="Close photo"
           onClick={onClose}
-          className="grid size-12 place-items-center rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-2xl"
+          className="grid size-12 place-items-center rounded-xl border border-[#262628] bg-white/10 text-white backdrop-blur-2xl"
         >
           <X className="size-5" />
         </button>
@@ -260,7 +260,7 @@ export function PhotoViewer({
                 if (src !== contactSrc) onSetContact(src);
               }}
               aria-pressed={src === contactSrc}
-              className="flex h-12 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-[15px] font-semibold text-white backdrop-blur-2xl"
+              className="flex h-12 items-center gap-2 rounded-xl border border-[#2E2E31] bg-white/10 px-4 text-[15px] font-semibold text-white backdrop-blur-2xl"
             >
               {src === contactSrc ? (
                 <Check className="size-4" strokeWidth={2.5} />
@@ -277,7 +277,7 @@ export function PhotoViewer({
               void save();
             }}
             disabled={saving}
-            className="flex h-12 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-semibold text-black disabled:opacity-60"
+            className="flex h-12 items-center gap-2 rounded-xl bg-white px-5 text-[15px] font-semibold text-black disabled:opacity-60"
           >
             <Download className="size-4" strokeWidth={2.25} />
             {saving ? "Saving…" : "Save"}
@@ -332,7 +332,7 @@ export function PhotoViewer({
             e.stopPropagation();
             go(-1);
           }}
-          className="grid size-12 place-items-center rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-2xl transition active:scale-[0.94] disabled:opacity-30"
+          className="grid size-12 place-items-center rounded-xl border border-[#262628] bg-white/10 text-white backdrop-blur-2xl transition active:scale-[0.94] disabled:opacity-30"
         >
           <ChevronLeft className="size-5" />
         </button>
@@ -342,7 +342,7 @@ export function PhotoViewer({
             e.stopPropagation();
             onClose();
           }}
-          className="flex h-12 items-center rounded-full px-5 text-[15px] font-semibold text-white/80"
+          className="flex h-12 items-center rounded-xl px-5 text-[15px] font-semibold text-white/80"
         >
           Close
           {photos.length > 1 && index >= 0 && (
@@ -359,7 +359,7 @@ export function PhotoViewer({
             e.stopPropagation();
             go(1);
           }}
-          className="grid size-12 place-items-center rounded-full border border-white/10 bg-white/10 text-white backdrop-blur-2xl transition active:scale-[0.94] disabled:opacity-30"
+          className="grid size-12 place-items-center rounded-xl border border-[#262628] bg-white/10 text-white backdrop-blur-2xl transition active:scale-[0.94] disabled:opacity-30"
         >
           <ChevronRight className="size-5" />
         </button>

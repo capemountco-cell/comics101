@@ -864,15 +864,15 @@ function ChatPage() {
   const typing = sending && !draft && !photoPending;
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-black font-sans text-white">
-      <header className="relative z-10 flex items-center gap-2 px-3.5 pt-[max(1rem,env(safe-area-inset-top))]">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-[#0e0e0f] font-sans text-white">
+      <header className="relative z-10 flex items-center gap-2 border-b border-[#222224] px-3.5 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <Link
           to="/settings"
           aria-label={`Customize ${name}`}
           className="flex min-w-0 flex-1 items-center gap-3 rounded-full py-1 pr-2 text-white no-underline transition active:opacity-80"
         >
           <span aria-hidden className="relative size-[46px] shrink-0">
-            <span className="grid size-[46px] place-items-center overflow-hidden rounded-full bg-[#5a4034] text-base font-bold ring-2 ring-white/15">
+            <span className="grid size-[46px] place-items-center overflow-hidden rounded-xl bg-[#5a4034] text-base font-semibold">
               {avatarUrl ? (
                 <img src={avatarUrl} alt="" className="size-full object-cover" />
               ) : (
@@ -880,16 +880,18 @@ function ChatPage() {
               )}
             </span>
             {loggedIn ? (
-              <span className="absolute -bottom-0.5 -right-0.5 grid size-[18px] place-items-center rounded-full border-2 border-black bg-white">
+              <span className="absolute -bottom-0.5 -right-0.5 grid size-[18px] place-items-center rounded-full border-2 border-[#0e0e0f] bg-white">
                 <Lock className="size-2.5 text-black" strokeWidth={3.5} />
               </span>
             ) : (
-              <span className="absolute bottom-px right-px size-2 rounded-full bg-[#2fa36b] ring-2 ring-black" />
+              <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-[#5fd39a] ring-2 ring-[#0e0e0f]" />
             )}
           </span>
-          <span className="flex min-w-0 flex-col leading-tight [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">
-            <span className="truncate text-[17px] font-bold tracking-tight">{name}</span>
-            <span className="truncate text-[13px] text-white/65">
+          <span className="flex min-w-0 flex-col gap-0.5 leading-tight">
+            <span className="truncate text-[17px] font-semibold tracking-tight">{name}</span>
+            <span
+              className={`truncate font-mono text-[11px] ${loggedIn && !sending ? "text-white/60" : "text-[#5fd39a]"}`}
+            >
               {sending
                 ? "typing…"
                 : loggedIn
@@ -903,22 +905,22 @@ function ChatPage() {
           aria-label={`Call ${name}`}
           disabled={!ready}
           onClick={() => setCallOpen(true)}
-          className="grid size-[46px] shrink-0 place-items-center rounded-full bg-[#2fa36b] text-[#04210d] transition hover:brightness-105 active:scale-[0.94] disabled:opacity-50"
+          className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#262628] bg-[#161617] text-white transition hover:bg-[#1d1d1f] active:scale-[0.94] disabled:opacity-50"
         >
-          <Phone className="size-5" strokeWidth={2.25} />
+          <Phone className="size-[18px]" strokeWidth={1.8} />
         </button>
         <button
           type="button"
           aria-label="More options"
           onClick={() => setMenuOpen(true)}
-          className="grid size-[46px] shrink-0 place-items-center rounded-full bg-white/10 text-white backdrop-blur-2xl transition hover:bg-white/15 active:scale-[0.94]"
+          className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#262628] bg-[#161617] text-white/80 transition hover:bg-[#1d1d1f] active:scale-[0.94]"
         >
           <MoreHorizontal className="size-5" strokeWidth={2} />
         </button>
       </header>
 
       {loginTip && ready && (
-        <div className="relative z-10 mx-3 mt-3 flex items-start gap-3 rounded-[20px] border border-white/10 bg-black/55 py-3.5 pl-4 pr-2 backdrop-blur-2xl">
+        <div className="relative z-10 mx-3 mt-3 flex items-start gap-3 rounded-2xl border border-[#262628] bg-[#141415] py-3.5 pl-4 pr-2 backdrop-blur-2xl">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-white/75" strokeWidth={1.8} />
           <button type="button" onClick={logIn} className="flex flex-1 flex-col gap-1 text-left">
             <span className="text-sm font-semibold">Keep your chats private</span>
@@ -930,7 +932,7 @@ function ChatPage() {
             type="button"
             aria-label="Dismiss"
             onClick={dismissLoginTip}
-            className="-mt-1.5 grid size-9 shrink-0 place-items-center rounded-full text-white/50 hover:text-white"
+            className="-mt-1.5 grid size-9 shrink-0 place-items-center rounded-xl text-white/50 hover:text-white"
           >
             <X className="size-4" />
           </button>
@@ -940,7 +942,7 @@ function ChatPage() {
       {unreadable && (
         <div
           role="alert"
-          className="relative z-10 mx-3 mt-4 rounded-3xl border border-white/10 bg-neutral-950/90 p-5 text-sm leading-relaxed text-white/80 backdrop-blur-2xl"
+          className="relative z-10 mx-3 mt-4 rounded-3xl border border-[#262628] bg-[#141415] p-5 text-sm leading-relaxed text-white/80 backdrop-blur-2xl"
         >
           <p className="font-semibold text-white">Your saved chat couldn't be opened</p>
           <p className="mt-1">
@@ -957,11 +959,11 @@ function ChatPage() {
               await openDeviceVault();
               await loadAll();
             }}
-            className="mt-4 h-11 rounded-full bg-white px-5 font-semibold text-black"
+            className="mt-4 h-11 rounded-xl bg-white px-5 font-semibold text-black"
           >
             Start a new chat
           </button>
-          <label className="ml-2 inline-flex h-11 cursor-pointer items-center rounded-full border border-white/15 px-5 font-semibold text-white">
+          <label className="ml-2 inline-flex h-11 cursor-pointer items-center rounded-xl border border-[#2E2E31] px-5 font-semibold text-white">
             Restore a backup
             <input
               type="file"
@@ -1018,21 +1020,21 @@ function ChatPage() {
                 <button
                   type="button"
                   onClick={() => choosePhoto(ASK_SIMILAR)}
-                  className="h-11 rounded-full bg-white px-4 text-sm font-semibold text-black active:scale-[0.97]"
+                  className="h-11 rounded-xl bg-[#ededed] px-4 text-sm font-medium text-[#0e0e0f] active:scale-[0.97]"
                 >
                   Yes, a similar one
                 </button>
                 <button
                   type="button"
                   onClick={() => choosePhoto(ASK_PHOTO)}
-                  className="h-11 rounded-full border border-white/15 bg-white/[0.06] px-4 text-sm font-semibold backdrop-blur-2xl active:scale-[0.97]"
+                  className="h-11 rounded-xl border border-[#2E2E31] bg-[#171718] px-4 text-sm font-semibold backdrop-blur-2xl active:scale-[0.97]"
                 >
                   Something new
                 </button>
                 <button
                   type="button"
                   onClick={() => choosePhoto(null)}
-                  className="h-11 rounded-full px-3 text-sm font-semibold text-white/60 hover:text-white"
+                  className="h-11 rounded-xl px-3 text-sm font-semibold text-white/60 hover:text-white"
                 >
                   Not now
                 </button>
@@ -1043,7 +1045,7 @@ function ChatPage() {
           {typing && (
             <div
               aria-label={`${name} is typing`}
-              className="flex w-fit gap-1 rounded-[20px] rounded-bl-md border border-white/[0.08] bg-white/[0.08] px-4 py-3.5 backdrop-blur-2xl"
+              className="flex w-fit gap-1 rounded-2xl rounded-bl-md border border-[#262628] bg-[#171718] px-4 py-3.5"
             >
               {[0, 1, 2].map((i) => (
                 <span
@@ -1073,7 +1075,7 @@ function ChatPage() {
                     setRetryPhoto(false);
                     void resumePhoto();
                   }}
-                  className="h-10 shrink-0 rounded-full bg-white px-4 font-semibold text-black"
+                  className="h-10 shrink-0 rounded-xl bg-white px-4 font-semibold text-black"
                 >
                   Try again
                 </button>
@@ -1083,7 +1085,7 @@ function ChatPage() {
                   type="button"
                   onClick={() => void send(retryText, { resend: true })}
                   disabled={sending}
-                  className="h-10 shrink-0 rounded-full bg-white px-4 font-semibold text-black disabled:opacity-50"
+                  className="h-10 shrink-0 rounded-xl bg-white px-4 font-semibold text-black disabled:opacity-50"
                 >
                   Try again
                 </button>
@@ -1096,7 +1098,7 @@ function ChatPage() {
                 type="button"
                 disabled={!ready || ordering}
                 onClick={() => setPersonalOpen(true)}
-                className="flex h-11 items-center gap-2 rounded-full bg-white/[0.1] px-[18px] text-sm font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-white/[0.14] active:scale-[0.97] disabled:opacity-50"
+                className="flex h-11 items-center gap-2 rounded-xl border border-[#262628] bg-[#161617] px-4 text-sm font-medium text-white/90 transition hover:bg-[#1d1d1f] active:scale-[0.97] disabled:opacity-50"
               >
                 <PenLine className="size-4" strokeWidth={2} />
                 Personal photo &amp; voice note
@@ -1105,14 +1107,14 @@ function ChatPage() {
           )}
           <form
             onSubmit={onSubmit}
-            className="flex items-center gap-1.5 rounded-[28px] border border-white/[0.08] bg-black/55 p-2 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
+            className="flex items-center gap-1.5 rounded-2xl border border-[#2a2a2d] bg-[#161617] p-1.5"
           >
             <button
               type="button"
               aria-label="Ask for a photo"
               disabled={sending || !ready}
               onClick={askForPhoto}
-              className="grid size-12 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/85 transition hover:border-white/20 hover:bg-white/[0.08] active:scale-[0.94] disabled:opacity-50"
+              className="grid size-11 shrink-0 place-items-center rounded-xl text-white/70 transition hover:bg-[#1d1d1f] hover:text-white active:scale-[0.94] disabled:opacity-50"
             >
               <Camera className="size-5" strokeWidth={1.75} />
             </button>
@@ -1126,12 +1128,12 @@ function ChatPage() {
               autoComplete="off"
               onChange={(e) => setInput(e.target.value)}
               placeholder={`Message ${name}`}
-              className="h-12 min-w-0 flex-1 bg-transparent px-1.5 text-base outline-none placeholder:text-white/45"
+              className="h-11 min-w-0 flex-1 bg-transparent px-1 text-base outline-none placeholder:text-white/40"
             />
             <button
               type="submit"
               disabled={sending || !input.trim() || !ready}
-              className="flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-semibold tracking-tight text-black shadow-[0_10px_30px_-10px_rgba(255,255,255,0.5)] transition hover:bg-white/95 active:scale-[0.98] disabled:opacity-50 disabled:shadow-none"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#ededed] px-4 text-sm font-medium text-[#0e0e0f] transition hover:bg-white active:scale-[0.98] disabled:opacity-40"
             >
               Send
               <ArrowRight className="size-4" strokeWidth={2.25} />
@@ -1146,7 +1148,7 @@ function ChatPage() {
           <span className="text-[11px] tracking-[0.25em] text-white/55">
             {aboutYou.length} {aboutYou.length === 1 ? "THING" : "THINGS"}
           </span>
-          <h2 id="mem-title" className="text-2xl font-extrabold tracking-tight">
+          <h2 id="mem-title" className="text-2xl font-semibold tracking-tight">
             What {name} remembers about you
           </h2>
           <p className="text-sm leading-relaxed text-white/65">
@@ -1162,7 +1164,7 @@ function ChatPage() {
           {aboutYou.map((m) => (
             <li
               key={m.id}
-              className="flex items-center gap-3 rounded-[18px] border border-white/[0.08] bg-white/[0.04] py-3 pl-3.5 pr-2"
+              className="flex items-center gap-3 rounded-[18px] border border-[#262628] bg-[#171718] py-3 pl-3.5 pr-2"
             >
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-[11px] font-semibold tracking-[0.15em] text-white/50">
@@ -1177,7 +1179,7 @@ function ChatPage() {
                   await forgetMemory(m.id);
                   setMemories((ms) => ms.filter((x) => x.id !== m.id));
                 }}
-                className="grid size-11 shrink-0 place-items-center rounded-full border border-red-500/25 bg-red-500/10 text-red-200 transition hover:bg-red-500/20"
+                className="grid size-11 shrink-0 place-items-center rounded-xl border border-red-500/25 bg-red-500/10 text-red-200 transition hover:bg-red-500/20"
               >
                 <Trash2 className="size-4" />
               </button>
@@ -1189,14 +1191,14 @@ function ChatPage() {
           <button
             type="button"
             onClick={() => void backup()}
-            className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.06] text-sm font-semibold transition hover:bg-white/10"
+            className="flex h-12 items-center justify-center gap-2 rounded-xl border border-[#262628] bg-[#171718] text-sm font-semibold transition hover:bg-white/10"
           >
             <Download className="size-4" /> Back up
           </button>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.06] text-sm font-semibold transition hover:bg-white/10"
+            className="flex h-12 items-center justify-center gap-2 rounded-xl border border-[#262628] bg-[#171718] text-sm font-semibold transition hover:bg-white/10"
           >
             <Upload className="size-4" /> Restore
           </button>
@@ -1214,14 +1216,14 @@ function ChatPage() {
         <button
           type="button"
           onClick={() => void eraseAll()}
-          className="h-11 rounded-full text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
+          className="h-11 rounded-xl text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
         >
           Delete this chat
         </button>
       </GlassSheet>
 
       <GlassSheet open={menuOpen} onClose={() => setMenuOpen(false)} labelledBy="menu-title">
-        <h2 id="menu-title" className="pr-12 text-lg font-bold">
+        <h2 id="menu-title" className="pr-12 text-lg font-semibold">
           {loggedIn ? "Private chat" : "Main chat"}
         </h2>
         <nav className="flex flex-col gap-1">
@@ -1229,7 +1231,7 @@ function ChatPage() {
             <button
               type="button"
               onClick={() => void logOut()}
-              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
+              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#171718]"
             >
               <LogOut className="size-5 text-white/75" strokeWidth={1.75} /> Log out
             </button>
@@ -1237,7 +1239,7 @@ function ChatPage() {
             <button
               type="button"
               onClick={logIn}
-              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
+              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#171718]"
             >
               <KeyRound className="size-5 text-white/75" strokeWidth={1.75} /> Log in to a private
               chat
@@ -1249,7 +1251,7 @@ function ChatPage() {
               setMenuOpen(false);
               void openMemories();
             }}
-            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
+            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#171718]"
           >
             <Brain className="size-5 text-white/75" strokeWidth={1.75} /> What {name} remembers
           </button>
@@ -1259,7 +1261,7 @@ function ChatPage() {
               setMenuOpen(false);
               setPersonalOpen(true);
             }}
-            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
+            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#171718]"
           >
             <PenLine className="size-5 text-white/75" strokeWidth={1.75} /> Personal photo &amp;
             voice note
@@ -1271,7 +1273,7 @@ function ChatPage() {
                 setMenuOpen(false);
                 openWalletSheet("browse");
               }}
-              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-white/[0.06]"
+              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#171718]"
             >
               <Coins className="size-5 text-[#e9c46a]" strokeWidth={1.75} /> Coins
               <span className="ml-auto text-sm font-semibold text-white/60">{wallet.balance}</span>
@@ -1279,7 +1281,7 @@ function ChatPage() {
           )}
           <Link
             to="/settings"
-            className="flex h-12 items-center gap-3 rounded-2xl px-3 font-semibold text-white no-underline hover:bg-white/[0.06]"
+            className="flex h-12 items-center gap-3 rounded-2xl px-3 font-semibold text-white no-underline hover:bg-[#171718]"
           >
             <Sparkles className="size-5 text-white/75" strokeWidth={1.75} /> Customize {name}
           </Link>
@@ -1398,12 +1400,12 @@ function Bubble({
   if (call) {
     const body = (
       <>
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#2fa36b]/20 text-[#5fd39a]">
+        <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#1f2a22] text-[#5fd39a]">
           <Phone className="size-[18px]" strokeWidth={2.25} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[15px] font-semibold">Voice call</span>
-          <span className="truncate text-[13px] text-white/60">
+          <span className="text-sm font-medium">Voice call</span>
+          <span className="truncate font-mono text-[11px] text-white/55">
             {call.length}
             {call.voice ? ` · ${call.voice} voice` : ""}
           </span>
@@ -1412,7 +1414,7 @@ function Bubble({
       </>
     );
     const cls =
-      "flex w-64 max-w-[78%] items-center gap-3 rounded-[20px] rounded-bl-md border border-white/[0.08] bg-white/[0.08] px-3 py-2.5 text-left backdrop-blur-2xl";
+      "flex w-64 max-w-[78%] items-center gap-3 rounded-2xl border border-[#262628] bg-[#171718] px-3.5 py-3 text-left";
     return onOpenCall ? (
       <button
         type="button"
@@ -1437,7 +1439,7 @@ function Bubble({
         type="button"
         aria-label={`Open photo from ${character.name}`}
         onClick={() => onOpenPhoto?.(photoUrl)}
-        className="block w-56 overflow-hidden rounded-[20px] rounded-bl-md border border-white/[0.08] text-left active:scale-[0.98]"
+        className="block w-56 overflow-hidden rounded-2xl rounded-bl-md border border-[#262628] text-left active:scale-[0.98]"
       >
         <img src={photoUrl} alt={`Photo from ${character.name}`} className="h-auto w-full" />
       </button>
@@ -1446,8 +1448,8 @@ function Bubble({
   const mine = msg.role === "user";
   const className = `max-w-[78%] whitespace-pre-wrap px-3.5 py-2.5 text-left text-[15px] leading-snug ${
     mine
-      ? "self-end rounded-[20px] rounded-br-md bg-white text-black"
-      : "rounded-[20px] rounded-bl-md border border-white/[0.08] bg-white/[0.08] backdrop-blur-2xl"
+      ? "self-end rounded-2xl rounded-br-md bg-[#ededed] text-[#0e0e0f]"
+      : "rounded-2xl rounded-bl-md border border-[#262628] bg-[#171718]"
   }`;
   if (!onCopy) return <div className={className}>{msg.content}</div>;
   // One tap copies the message.
@@ -1484,13 +1486,13 @@ function VoiceNote({ src, transcript }: { src: string; transcript: string }) {
   };
   const secs = Math.round(duration);
   return (
-    <div className="flex w-64 max-w-[78%] flex-col gap-2 rounded-[20px] rounded-bl-md border border-white/[0.08] bg-white/[0.08] px-3 py-2.5 backdrop-blur-2xl">
+    <div className="flex w-64 max-w-[78%] flex-col gap-2 rounded-2xl rounded-bl-md border border-[#262628] bg-[#171718] px-3 py-2.5">
       <div className="flex items-center gap-2.5">
         <button
           type="button"
           aria-label={playing ? "Pause voice note" : "Play voice note"}
           onClick={toggle}
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-black active:scale-[0.94]"
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-black active:scale-[0.94]"
         >
           {playing ? (
             <Pause className="size-4" fill="currentColor" />
@@ -1501,7 +1503,7 @@ function VoiceNote({ src, transcript }: { src: string; transcript: string }) {
         <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
           <div className="h-full rounded-full bg-white" style={{ width: `${progress * 100}%` }} />
         </div>
-        <span className="w-9 text-right text-xs tabular-nums text-white/60">
+        <span className="w-9 text-right font-mono text-[11px] tabular-nums text-white/55">
           {secs ? `0:${String(secs).padStart(2, "0")}` : "…"}
         </span>
       </div>

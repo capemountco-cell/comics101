@@ -32,14 +32,14 @@ export function GlassSheet({ open, onClose, labelledBy, children }: Props) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative flex max-h-[88dvh] w-full max-w-md flex-col gap-4 rounded-t-[28px] border border-white/[0.08] bg-neutral-950/95 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.6)] backdrop-blur-2xl animate-in slide-in-from-bottom-4 sm:rounded-3xl sm:pt-6"
+        className="relative flex max-h-[88dvh] w-full max-w-md flex-col gap-4 rounded-t-3xl border border-[#262628] bg-[#141415] px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.6)] backdrop-blur-2xl animate-in slide-in-from-bottom-4 sm:rounded-3xl sm:pt-6"
       >
         <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-white/15 sm:hidden" />
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
+          className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-xl border border-[#262628] bg-[#171718] text-white/70 transition-colors hover:bg-[#171718] hover:text-white"
         >
           <X className="size-4" strokeWidth={2} />
         </button>

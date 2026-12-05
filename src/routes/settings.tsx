@@ -352,27 +352,27 @@ function Settings() {
     `inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition ${
       on
         ? "border-white bg-white text-black"
-        : "border-white/15 bg-white/[0.04] text-white/85 hover:bg-white/10"
+        : "border-[#2E2E31] bg-[#171718] text-white/85 hover:bg-white/10"
     }`;
 
   return (
-    <div className="min-h-dvh bg-black font-sans text-white">
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/[0.06] bg-black/80 px-3 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-2xl">
+    <div className="min-h-dvh bg-[#0e0e0f] font-sans text-white">
+      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-[#222224] bg-[#0e0e0f]/85 px-3 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-2xl">
         <Link
           to="/"
           aria-label="Back to chat"
-          className="grid size-11 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-white"
+          className="grid size-11 place-items-center rounded-xl border border-[#262628] bg-[#171718] text-white"
         >
           <ArrowLeft className="size-5" />
         </Link>
-        <h1 className="text-lg font-bold">Customize her</h1>
+        <h1 className="text-lg font-semibold">Customize her</h1>
       </header>
 
       <main className="mx-auto flex max-w-xl flex-col gap-8 px-4 pb-40 pt-6">
         <section aria-labelledby="photos-title" className="flex flex-col gap-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5">
-              <h2 id="photos-title" className="text-base font-bold">
+              <h2 id="photos-title" className="text-base font-semibold">
                 Her photos
               </h2>
               <span className="text-xs text-white/55">
@@ -390,7 +390,7 @@ function Settings() {
               <button
                 type="button"
                 onClick={undoPhotos}
-                className="h-10 shrink-0 rounded-full border border-white/15 px-4 text-[13px] font-semibold text-white/85"
+                className="h-10 shrink-0 rounded-xl border border-[#2E2E31] px-4 text-[13px] font-semibold text-white/85"
               >
                 Undo
               </button>
@@ -399,7 +399,7 @@ function Settings() {
                 type="button"
                 disabled={!ready || adding || !!creating}
                 onClick={() => pick(null)}
-                className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-black disabled:opacity-50"
+                className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-white px-4 text-[13px] font-semibold text-black disabled:opacity-50"
               >
                 <Upload className="size-4" strokeWidth={2.2} /> {adding ? "Adding…" : "Upload"}
               </button>
@@ -432,9 +432,9 @@ function Settings() {
                 type="button"
                 disabled={!ready || adding}
                 onClick={() => pick(null)}
-                className="flex h-[168px] flex-col items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-white/35 bg-white/[0.04] text-[13px] font-semibold disabled:opacity-50"
+                className="flex h-[168px] flex-col items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-white/35 bg-[#171718] text-[13px] font-semibold disabled:opacity-50"
               >
-                <span className="grid size-10 place-items-center rounded-full bg-white text-black">
+                <span className="grid size-10 place-items-center rounded-xl bg-white text-black">
                   <Plus className="size-5" strokeWidth={2.4} />
                 </span>
                 {adding ? "Adding…" : "Add photo"}
@@ -507,7 +507,7 @@ function Settings() {
             value={draft.name}
             maxLength={20}
             onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-            className="h-12 rounded-2xl border border-white/10 bg-white/5 px-4 text-base font-normal text-white outline-none focus:border-white/30"
+            className="h-12 rounded-2xl border border-[#262628] bg-white/5 px-4 text-base font-normal text-white outline-none focus:border-white/30"
           />
         </label>
 
@@ -559,7 +559,7 @@ function Settings() {
         <button
           type="button"
           onClick={() => void resetToDefault()}
-          className="flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold text-white/60 hover:text-white"
+          className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white/60 hover:text-white"
         >
           <RotateCcw className="size-4" /> Reset to the original {character.name}
         </button>
@@ -579,7 +579,7 @@ function Settings() {
                 className="h-[72px] w-14 rounded-xl object-cover"
               />
               <div className="flex flex-col gap-0.5">
-                <h2 id="replace-title" className="text-lg font-bold">
+                <h2 id="replace-title" className="text-lg font-semibold">
                   Replace photo {sheetIndex + 1}
                 </h2>
                 <span className="text-[13px] text-white/60">
@@ -598,14 +598,14 @@ function Settings() {
               <button
                 type="button"
                 onClick={() => pick(sheetIndex, true)}
-                className="flex h-14 items-center justify-center gap-2.5 rounded-full border border-white/15 bg-white/[0.06] text-base font-semibold"
+                className="flex h-14 items-center justify-center gap-2.5 rounded-full border border-[#2E2E31] bg-[#171718] text-base font-semibold"
               >
                 <Camera className="size-5" strokeWidth={1.9} /> Take a photo
               </button>
               <button
                 type="button"
                 onClick={() => void removePortrait(sheetIndex)}
-                className="flex h-12 items-center justify-center gap-2.5 rounded-full text-[15px] font-semibold text-red-300"
+                className="flex h-12 items-center justify-center gap-2.5 rounded-xl text-[15px] font-semibold text-red-300"
               >
                 <Trash2 className="size-[18px]" strokeWidth={1.9} /> Remove this photo
               </button>
@@ -632,7 +632,7 @@ function Settings() {
         </div>
       )}
 
-      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-white/[0.06] bg-black/85 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-2xl">
+      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-[#222224] bg-[#0e0e0f]/90 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-xl flex-col gap-2">
           {error && (
             <p role="alert" className="text-sm text-red-300">
@@ -648,7 +648,7 @@ function Settings() {
               <button
                 type="button"
                 onClick={() => void createLook()}
-                className="h-14 rounded-full border border-white/15 bg-white/[0.06] font-semibold"
+                className="h-14 rounded-full border border-[#2E2E31] bg-[#171718] font-semibold"
               >
                 Try again
               </button>
@@ -726,7 +726,7 @@ function PhotoCard({
     >
       <img src={src} alt="" className="size-full object-cover" />
       {isNew && (
-        <span className="absolute left-1.5 top-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold tracking-wide text-black">
+        <span className="absolute left-1.5 top-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold tracking-wide text-black">
           NEW
         </span>
       )}

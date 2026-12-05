@@ -328,7 +328,7 @@ export function CallScreen({
       <img src={avatarUrl} alt="" className={`${size} rounded-full object-cover`} />
     ) : (
       <span
-        className={`${size} grid place-items-center rounded-full bg-gradient-to-br from-[#c98b6b] to-[#5a4034] font-bold ${text}`}
+        className={`${size} grid place-items-center rounded-full bg-gradient-to-br from-[#c98b6b] to-[#5a4034] font-semibold ${text}`}
       >
         {name[0]}
       </span>
@@ -358,7 +358,7 @@ export function CallScreen({
       role="dialog"
       aria-modal="true"
       aria-label={`Call ${name}`}
-      className="fixed inset-0 z-50 flex flex-col bg-[radial-gradient(120%_70%_at_50%_0%,#3a2230_0%,#120b10_55%,#000_100%)] text-white"
+      className="fixed inset-0 z-50 flex flex-col bg-[#0e0e0f] text-white"
     >
       {stage === "pick" && showVoicemails ? (
         <VoicemailList
@@ -377,7 +377,7 @@ export function CallScreen({
               type="button"
               aria-label="Close"
               onClick={onClose}
-              className="grid size-11 place-items-center rounded-full border border-white/10 bg-white/[0.06]"
+              className="grid size-11 place-items-center rounded-xl border border-[#262628] bg-[#171718]"
             >
               <X className="size-5" />
             </button>
@@ -385,7 +385,7 @@ export function CallScreen({
           <div className="flex items-center gap-3.5">
             {avatar("size-14", "text-xl", "size-5")}
             <div className="flex flex-col gap-0.5">
-              <h2 className="text-[26px] font-extrabold tracking-tight">Call {name}</h2>
+              <h2 className="text-[26px] font-semibold tracking-tight">Call {name}</h2>
               <p className="text-sm text-white/65">Live voice, just the two of you</p>
             </div>
           </div>
@@ -394,14 +394,12 @@ export function CallScreen({
             <button
               type="button"
               onClick={() => setShowVoicemails(true)}
-              className="flex h-14 items-center gap-3.5 rounded-[18px] bg-white/[0.06] px-4 text-left transition hover:bg-white/[0.09] active:scale-[0.99]"
+              className="flex h-14 items-center gap-3.5 rounded-2xl border border-[#262628] bg-[#171718] px-4 text-left transition hover:bg-[#1d1d1f] active:scale-[0.99]"
             >
               <VoicemailIcon className="size-6 shrink-0" strokeWidth={2} />
-              <span className="flex-1 text-[17px] font-semibold">
-                Voicemails ({voicemails.length})
-              </span>
+              <span className="flex-1 text-base font-medium">Voicemails ({voicemails.length})</span>
               {unheard > 0 && (
-                <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#4c9ffe] px-1.5 text-xs font-bold text-white">
+                <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#4c9ffe] px-1.5 text-xs font-semibold text-white">
                   {unheard}
                 </span>
               )}
@@ -424,8 +422,8 @@ export function CallScreen({
                   return (
                     <div
                       key={v.id}
-                      className={`flex shrink-0 items-center gap-3 rounded-[22px] border py-3 pl-[18px] pr-3.5 ${
-                        selected ? "border-white/75 bg-white/10" : "border-white/10 bg-white/[0.03]"
+                      className={`flex shrink-0 items-center gap-3 rounded-2xl border py-3 pl-[18px] pr-3.5 ${
+                        selected ? "border-white/75 bg-white/10" : "border-[#262628] bg-[#171718]"
                       }`}
                     >
                       <button
@@ -435,7 +433,7 @@ export function CallScreen({
                         onClick={() => pickVoice(v.id)}
                         className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 text-left"
                       >
-                        <span className="text-[17px] font-bold">{v.name}</span>
+                        <span className="text-[17px] font-semibold">{v.name}</span>
                         <span className="text-[13px] text-white/65">{v.desc}</span>
                       </button>
                       {v.preview && (
@@ -443,7 +441,7 @@ export function CallScreen({
                           type="button"
                           aria-label={playing === v.id ? `Stop ${v.name}` : `Hear ${v.name}`}
                           onClick={() => togglePreview(v)}
-                          className="grid size-11 shrink-0 place-items-center rounded-full border border-white/20 bg-white/[0.06]"
+                          className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/20 bg-[#171718]"
                         >
                           {playing === v.id ? (
                             <Pause className="size-4" fill="currentColor" />
@@ -470,7 +468,7 @@ export function CallScreen({
             <button
               type="button"
               onClick={() => void startCall()}
-              className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-[#2fa36b] text-[17px] font-bold text-[#04210d] transition active:scale-[0.98]"
+              className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-[#ededed] text-base font-medium text-[#0e0e0f] transition hover:bg-white active:scale-[0.98]"
             >
               <Phone className="size-5" strokeWidth={2.25} />
               Call {name}
@@ -487,9 +485,9 @@ export function CallScreen({
             <p className="text-[16px] font-medium text-white/70">Calling…</p>
           ) : (
             <div className="flex items-center gap-2.5" aria-live="off">
-              <span className="text-[16px] font-medium tabular-nums text-white/70">{time}</span>
+              <span className="font-mono text-[15px] tabular-nums text-white/70">{time}</span>
               <span
-                className="flex h-[26px] items-center gap-1.5 rounded-full border border-[#e9c46a]/30 bg-[#e9c46a]/10 px-2.5 text-[13px] font-semibold tabular-nums text-[#e9c46a]"
+                className="flex h-[26px] items-center gap-1.5 rounded-lg border border-[#2e2e31] px-2 font-mono text-xs tabular-nums text-white/80"
                 aria-label={`${used} coins${CALLS_FREE ? ", free during preview" : ""}`}
               >
                 <Coins className="size-3.5" strokeWidth={2.25} />
@@ -497,8 +495,10 @@ export function CallScreen({
               </span>
             </div>
           )}
-          <h2 className="mt-1.5 text-[40px] font-extrabold leading-tight tracking-tight">{name}</h2>
-          <p className="mt-0.5 text-[13px] text-white/60">{chosen.name} voice</p>
+          <h2 className="mt-1.5 text-[40px] font-medium leading-tight tracking-[-0.035em]">
+            {name}
+          </h2>
+          <p className="mt-0.5 font-mono text-[11px] text-white/55">{chosen.name} voice</p>
 
           {/* With captions showing, her photo shrinks so her words get room of their own. */}
           {!showCaption && <div className="min-h-4 flex-1" />}
@@ -510,31 +510,18 @@ export function CallScreen({
             {(stage === "connecting" || speaking) && (
               <>
                 <span className="absolute inset-0 animate-ping rounded-full border-2 border-white/30 [animation-duration:1.8s]" />
-                <span className="absolute -inset-2.5 rounded-full border border-white/10" />
+                <span className="absolute -inset-2.5 rounded-full border border-[#262628]" />
               </>
             )}
             {face("size-full", showCaption ? "text-[56px]" : "text-[80px]")}
           </div>
 
-          <div aria-hidden className="mt-5 flex h-6 shrink-0 items-center gap-1">
-            {stage === "live" &&
-              [0.5, 0.9, 0.6, 1, 0.7, 0.95, 0.55, 0.8, 0.45].map((h, i) => (
-                <span
-                  key={i}
-                  className={`w-1 rounded-full bg-white/85 ${speaking ? "animate-pulse" : "opacity-40"}`}
-                  style={{
-                    height: speaking ? `${Math.round(24 * h)}px` : "4px",
-                    animationDelay: `${i * 110}ms`,
-                    transition: "height 200ms",
-                  }}
-                />
-              ))}
-          </div>
+          {stage === "live" && <VoiceCurves speaking={speaking} />}
 
           {showCaption ? (
             <div
               ref={captionBox}
-              className="mt-4 flex min-h-[72px] w-full flex-1 flex-col overflow-y-auto rounded-[20px] border border-white/[0.08] bg-white/[0.06] px-4 py-3.5"
+              className="mt-4 flex min-h-[72px] w-full flex-1 flex-col overflow-y-auto rounded-2xl border border-[#262628] bg-[#171718] px-4 py-3.5"
             >
               <p className="mt-auto text-[15px] leading-[1.45] text-white/90">{caption}</p>
             </div>
@@ -550,7 +537,7 @@ export function CallScreen({
               className="flex flex-col items-center gap-2"
             >
               <span
-                className={`grid size-16 place-items-center rounded-full transition ${captions ? "bg-white text-black" : "bg-white/[0.12]"}`}
+                className={`grid size-16 place-items-center rounded-[18px] transition ${captions ? "bg-[#ededed] text-[#0e0e0f]" : "border border-[#2c2c2f] bg-[#1c1c1e]"}`}
               >
                 <Captions className="size-6" />
               </span>
@@ -561,7 +548,7 @@ export function CallScreen({
               onClick={() => finish()}
               className="flex flex-col items-center gap-2"
             >
-              <span className="grid size-16 place-items-center rounded-full bg-[#e5352b]">
+              <span className="grid h-16 w-[76px] place-items-center rounded-[18px] bg-[#e5484d]">
                 <PhoneOff className="size-[26px]" />
               </span>
               <span className="text-[13px]">End</span>
@@ -574,14 +561,14 @@ export function CallScreen({
               className="flex flex-col items-center gap-2 disabled:opacity-50"
             >
               <span
-                className={`grid size-16 place-items-center rounded-full transition ${muted ? "bg-white text-black" : "bg-white/[0.12]"}`}
+                className={`grid size-16 place-items-center rounded-[18px] transition ${muted ? "bg-[#ededed] text-[#0e0e0f]" : "border border-[#2c2c2f] bg-[#1c1c1e]"}`}
               >
                 {muted ? <MicOff className="size-6" /> : <Mic className="size-6" />}
               </span>
               <span className="text-[13px]">Mute</span>
             </button>
           </div>
-          <p className="mt-4 shrink-0 text-center text-xs text-white/60">
+          <p className="mt-4 shrink-0 text-center font-mono text-[11px] text-white/55">
             {perMinute} coins a minute
             {CALLS_FREE
               ? " · free during preview"
@@ -592,5 +579,43 @@ export function CallScreen({
         </div>
       )}
     </div>
+  );
+}
+
+const CURVES = ["#f5c451", "#5fd39a", "#6ea8fe", "#f07fb3", "#a78bfa"];
+
+/** Her voice while live: five glowing curves that swell while she talks. */
+function VoiceCurves({ speaking }: { speaking: boolean }) {
+  return (
+    <svg aria-hidden viewBox="0 0 320 64" className="mt-4 h-14 w-full max-w-[320px] shrink-0">
+      <defs>
+        <filter id="voice-glow" x="-10%" y="-60%" width="120%" height="220%">
+          <feGaussianBlur stdDeviation="2.5" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <g fill="none" strokeWidth="2" strokeLinecap="round" filter="url(#voice-glow)">
+        {CURVES.map((c, i) => {
+          const peak = 6 + i * 10;
+          return (
+            <path
+              key={c}
+              d={`M0 60 C 70 60, 100 ${peak}, 160 ${peak} S 250 60, 320 60`}
+              stroke={c}
+              className={speaking ? "animate-pulse" : ""}
+              style={{
+                transformOrigin: "160px 60px",
+                transform: `scaleY(${speaking ? 1 : 0.08})`,
+                transition: "transform 300ms ease",
+                animationDelay: `${i * 120}ms`,
+              }}
+            />
+          );
+        })}
+      </g>
+    </svg>
   );
 }
