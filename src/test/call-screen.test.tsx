@@ -21,17 +21,14 @@ function show() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("CallScreen", () => {
-  it("offers three voices and remembers the pick", async () => {
+  it("shows no voice picker: every call uses her default voice", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response("{}", { status: 503 })),
     );
     show();
-    const radios = screen.getAllByRole("radio");
-    expect(radios).toHaveLength(3);
-    fireEvent.click(screen.getByRole("radio", { name: /Honey/ }));
-    expect(screen.getByRole("radio", { name: /Honey/ })).toHaveAttribute("aria-checked", "true");
-    expect(localStorage.getItem("elena.callVoice")).toBe("honey");
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.queryByText(/PICK HER VOICE/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Call Elena" })).toBeInTheDocument();
     expect(screen.getByText(/10 coins a minute/)).toBeInTheDocument();
   });

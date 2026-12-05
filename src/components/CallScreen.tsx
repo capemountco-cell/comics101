@@ -36,6 +36,8 @@ export const CALL_VOICES: CallVoice[] = [
 ];
 
 const VOICE_KEY = "elena.callVoice";
+/** Off for now: every call uses her default voice (set in the voice function), no picker. */
+const VOICE_PICKER = false;
 
 type Stage = "pick" | "connecting" | "live";
 
@@ -99,7 +101,8 @@ export function CallScreen({
   const [voices, setVoices] = useState<CallVoice[]>(CALL_VOICES);
   const [voice, setVoice] = useState<string>(() => {
     try {
-      return localStorage.getItem(VOICE_KEY) ?? "velvet";
+      // With no picker, "" lets the voice function use her default voice.
+      return VOICE_PICKER ? (localStorage.getItem(VOICE_KEY) ?? "velvet") : "";
     } catch {
       return "velvet";
     }
@@ -143,6 +146,9 @@ export function CallScreen({
         setVoices(list);
         // A voice picked before that's gone (or none picked): start on the default one.
         setVoice((cur) => {
+          const fallback =
+            b.defaultId && list.some((v) => v.id === b.defaultId) ? b.defaultId : list[0]!.id;
+          if (!VOICE_PICKER) return fallback;
           let saved: string | null = null;
           try {
             saved = localStorage.getItem(VOICE_KEY);
@@ -151,7 +157,7 @@ export function CallScreen({
           }
           if (saved && list.some((v) => v.id === saved)) return saved;
           if (list.some((v) => v.id === cur) && saved) return cur;
-          return b.defaultId && list.some((v) => v.id === b.defaultId) ? b.defaultId : list[0]!.id;
+          return fallback;
         });
       })
       .catch(() => {});
@@ -403,51 +409,57 @@ export function CallScreen({
             </button>
           )}
 
-          <p className="-mb-2 mt-1 text-xs font-semibold tracking-[0.2em] text-white/60">
-            PICK HER VOICE
-          </p>
-          <div
-            role="radiogroup"
-            aria-label="Her voice"
-            className="-mx-1 -my-1 flex min-h-[132px] flex-1 flex-col gap-2.5 overflow-y-auto px-1 py-1"
-          >
-            {voices.map((v) => {
-              const selected = v.id === voice;
-              return (
-                <div
-                  key={v.id}
-                  className={`flex shrink-0 items-center gap-3 rounded-[22px] border py-3 pl-[18px] pr-3.5 ${
-                    selected ? "border-white/75 bg-white/10" : "border-white/10 bg-white/[0.03]"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => pickVoice(v.id)}
-                    className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 text-left"
-                  >
-                    <span className="text-[17px] font-bold">{v.name}</span>
-                    <span className="text-[13px] text-white/65">{v.desc}</span>
-                  </button>
-                  {v.preview && (
-                    <button
-                      type="button"
-                      aria-label={playing === v.id ? `Stop ${v.name}` : `Hear ${v.name}`}
-                      onClick={() => togglePreview(v)}
-                      className="grid size-11 shrink-0 place-items-center rounded-full border border-white/20 bg-white/[0.06]"
+          {VOICE_PICKER ? (
+            <>
+              <p className="-mb-2 mt-1 text-xs font-semibold tracking-[0.2em] text-white/60">
+                PICK HER VOICE
+              </p>
+              <div
+                role="radiogroup"
+                aria-label="Her voice"
+                className="-mx-1 -my-1 flex min-h-[132px] flex-1 flex-col gap-2.5 overflow-y-auto px-1 py-1"
+              >
+                {voices.map((v) => {
+                  const selected = v.id === voice;
+                  return (
+                    <div
+                      key={v.id}
+                      className={`flex shrink-0 items-center gap-3 rounded-[22px] border py-3 pl-[18px] pr-3.5 ${
+                        selected ? "border-white/75 bg-white/10" : "border-white/10 bg-white/[0.03]"
+                      }`}
                     >
-                      {playing === v.id ? (
-                        <Pause className="size-4" fill="currentColor" />
-                      ) : (
-                        <Play className="size-4 translate-x-px" fill="currentColor" />
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => pickVoice(v.id)}
+                        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 text-left"
+                      >
+                        <span className="text-[17px] font-bold">{v.name}</span>
+                        <span className="text-[13px] text-white/65">{v.desc}</span>
+                      </button>
+                      {v.preview && (
+                        <button
+                          type="button"
+                          aria-label={playing === v.id ? `Stop ${v.name}` : `Hear ${v.name}`}
+                          onClick={() => togglePreview(v)}
+                          className="grid size-11 shrink-0 place-items-center rounded-full border border-white/20 bg-white/[0.06]"
+                        >
+                          {playing === v.id ? (
+                            <Pause className="size-4" fill="currentColor" />
+                          ) : (
+                            <Play className="size-4 translate-x-px" fill="currentColor" />
+                          )}
+                        </button>
                       )}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="flex-1" />
+          )}
 
           {error && (
             <p role="alert" className="text-center text-sm text-red-300">
