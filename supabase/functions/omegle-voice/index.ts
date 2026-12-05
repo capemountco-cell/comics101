@@ -22,8 +22,10 @@ const AGENT_PREFIX = "omegle-elena-v3";
  * ones are the fallback.
  */
 const PINNED: string[] = [];
-/** The voice a new caller starts on: "Hope - Your conversational bestie". */
-const DEFAULT_VOICE = "uYXf8XasLslADfZ2MB4u";
+/** Her default voice: "Hope - Smooth talker". */
+const DEFAULT_VOICE = "WAhoMTNdLdMoq1j3wf3I";
+/** For now every call uses DEFAULT_VOICE, whatever the app asks for (the app shows no picker). */
+const VOICE_LOCKED = true;
 const MAX_VOICES = 12;
 const DEFAULT_VOICES = [
   { id: "velvet", name: "Velvet", desc: "Soft, warm and velvety", xiName: "Lily", fallback: "pFZP5JQG7iQjIQuC4Bku" },
@@ -289,7 +291,9 @@ Deno.serve(async (req) => {
   }
   try {
     if (body.action === "voices") {
-      const v = await voices();
+      const all = await voices();
+      const locked = VOICE_LOCKED ? all.filter((x) => x.voiceId === DEFAULT_VOICE) : [];
+      const v = locked.length ? locked : all;
       return json(200, {
         voices: v.map(({ id, name, desc, preview }) => ({ id, name, desc, preview })),
         defaultId: (v.find((x) => x.voiceId === DEFAULT_VOICE) ?? v[0])?.id ?? null,
@@ -302,7 +306,8 @@ Deno.serve(async (req) => {
         return json(403, { error: "Open the app again to start a call." });
       }
       const all = await voices();
-      const v = all.find((x) => x.id === body.voice) ?? all.find((x) => x.voiceId === DEFAULT_VOICE) ?? all[0]!;
+      const byDefault = all.find((x) => x.voiceId === DEFAULT_VOICE);
+      const v = (VOICE_LOCKED ? byDefault : all.find((x) => x.id === body.voice) ?? byDefault) ?? all[0]!;
       const id = await ensureAgent(v.voiceId);
       const res = await xi(`/convai/conversation/get-signed-url?agent_id=${id}`, { method: "GET" });
       if (!res.ok) throw new Error(`Signed URL failed (${res.status}): ${await res.text()}`);
