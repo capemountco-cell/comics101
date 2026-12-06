@@ -4,6 +4,8 @@
 //
 // POST { action: "voices" }                         -> her voices with preview clips
 // POST { action: "session", walletId, voice }       -> { signedUrl, voiceId }
+// POST { action: "speak", text }                     -> audio/mpeg in her call voice (voicemails,
+//      voice notes). Only the app's server may use it: it must send this project's service key.
 //
 // The agent's prompt is fixed here (only dynamic variables can be set per call), so a caller can't
 // repurpose the agent. Her opening line is the {{first_message}} variable, and each voice has its
@@ -269,6 +271,44 @@ async function walletExists(id: unknown): Promise<boolean> {
   return typeof (await res.json()) === "number";
 }
 
+/** Service keys seen to work here (kept briefly, so each voicemail doesn't re-check). */
+const goodKeys = new Map<string, number>();
+
+/**
+ * Whether the request carries a working service_role key for this project. Checked by calling an
+ * RPC only service_role may run, so it works with either key format.
+ */
+async function isServer(req: Request): Promise<boolean> {
+  const key = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ?? "";
+  if (key.length < 20) return false;
+  if ((goodKeys.get(key) ?? 0) > Date.now()) return true;
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/omegle_wallet_balance`, {
+    method: "POST",
+    headers: { apikey: key, Authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({ p_wallet: "00000000-0000-0000-0000-000000000000" }),
+  });
+  await res.body?.cancel();
+  if (!res.ok) return false;
+  if (goodKeys.size > 20) goodKeys.clear();
+  goodKeys.set(key, Date.now() + 10 * 60_000);
+  return true;
+}
+
+/** Text in DEFAULT_VOICE with the same model and settings as her calls, so she sounds the same. */
+async function speak(text: string): Promise<Response> {
+  const res = await xi(`/text-to-speech/${DEFAULT_VOICE}?output_format=mp3_44100_128`, {
+    method: "POST",
+    headers: { accept: "audio/mpeg" },
+    body: JSON.stringify({
+      text,
+      model_id: "eleven_flash_v2",
+      voice_settings: { stability: 0.45, similarity_boost: 0.8 },
+    }),
+  });
+  if (!res.ok) throw new Error(`Speech failed (${res.status}): ${await res.text()}`);
+  return new Response(res.body, { headers: { ...cors, "content-type": "audio/mpeg" } });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json(405, { error: "POST only" });
@@ -298,6 +338,12 @@ Deno.serve(async (req) => {
         voices: v.map(({ id, name, desc, preview }) => ({ id, name, desc, preview })),
         defaultId: (v.find((x) => x.voiceId === DEFAULT_VOICE) ?? v[0])?.id ?? null,
       });
+    }
+    if (body.action === "speak") {
+      const text = typeof body.text === "string" ? body.text.trim() : "";
+      if (!text || text.length > 1500) return json(400, { error: "Bad text" });
+      if (!(await isServer(req))) return json(403, { error: "Not allowed" });
+      return await speak(text);
     }
     if (body.action === "session") {
       if (!allowed(req)) return json(429, { error: "Slow down a little." });
