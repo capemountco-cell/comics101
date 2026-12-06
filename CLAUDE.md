@@ -20,3 +20,9 @@ Read `AGENTS.md` first (Lovable rules). Project-specific lessons:
   "kazaa" project (ref `owmjaetntlnugtaelvkr`), shared with another app: tables in the private
   `omegle` schema, accessed only through `public.omegle_*` SECURITY DEFINER functions that
   only `service_role` may execute. Keep new objects in that schema / with that prefix.
+- Upload moderation: every uploaded reference photo goes through OpenAI omni-moderation
+  (`src/server/moderation.ts`); flagged ones are blocked and each check is logged to
+  `omegle.upload_moderation` via `public.omegle_log_moderation` (report:
+  `public.omegle_moderation_report`), shown publicly at `/admin/moderation` with wallet ids
+  replaced by anonymous tags (a wallet id spends that wallet's coins, so never expose it).
+  Images themselves are never stored.

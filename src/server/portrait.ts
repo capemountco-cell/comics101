@@ -16,6 +16,7 @@ import {
 } from "@/lib/persona";
 
 import { models, requestImage, type ImageRequest } from "./openai";
+import { screenReferences } from "./moderation";
 import { decodeReferences, loadReferences, toBase64 } from "./photos";
 import { coinsEnabled, needCoinsResponse, refund, spend } from "./wallet";
 
@@ -151,7 +152,8 @@ export async function handlePortrait(request: Request): Promise<Response> {
   const origin = new URL(request.url).origin;
   // Start from her current portraits if she has custom ones, else from the default photos.
   const references =
-    decodeReferences(raw.references) ?? (await loadReferences(origin).catch(() => []));
+    (await screenReferences(decodeReferences(raw.references), "portrait", raw.walletId)) ??
+    (await loadReferences(origin).catch(() => []));
 
   // Coins: paid up front, given back if no portraits come back.
   let paid: string | null = null;

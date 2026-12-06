@@ -14,14 +14,17 @@ import { Route as ChatRouteImport } from './routes/chat'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as UnlockRouteImport } from './routes/unlock'
 import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as AdminModerationRouteImport } from './routes/admin.moderation'
 import { Route as ApiCallRouteImport } from './routes/api/call'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiCheckoutRouteImport } from './routes/api/checkout'
 import { Route as ApiImageCheckRouteImport } from './routes/api/image-check'
+import { Route as ApiModerationReportRouteImport } from './routes/api/moderation-report'
 import { Route as ApiPersonalRouteImport } from './routes/api/personal'
 import { Route as ApiPhotoRouteImport } from './routes/api/photo'
 import { Route as ApiPortraitRouteImport } from './routes/api/portrait'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe-webhook'
+import { Route as ApiUploadCheckRouteImport } from './routes/api/upload-check'
 import { Route as ApiVoicemailRouteImport } from './routes/api/voicemail'
 import { Route as ApiWalletRouteImport } from './routes/api/wallet'
 
@@ -50,6 +53,11 @@ const WelcomeRoute = WelcomeRouteImport.update({
   path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminModerationRoute = AdminModerationRouteImport.update({
+  id: '/admin/moderation',
+  path: '/admin/moderation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCallRoute = ApiCallRouteImport.update({
   id: '/api/call',
   path: '/api/call',
@@ -68,6 +76,11 @@ const ApiCheckoutRoute = ApiCheckoutRouteImport.update({
 const ApiImageCheckRoute = ApiImageCheckRouteImport.update({
   id: '/api/image-check',
   path: '/api/image-check',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiModerationReportRoute = ApiModerationReportRouteImport.update({
+  id: '/api/moderation-report',
+  path: '/api/moderation-report',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPersonalRoute = ApiPersonalRouteImport.update({
@@ -90,6 +103,11 @@ const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
   path: '/api/stripe-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiUploadCheckRoute = ApiUploadCheckRouteImport.update({
+  id: '/api/upload-check',
+  path: '/api/upload-check',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiVoicemailRoute = ApiVoicemailRouteImport.update({
   id: '/api/voicemail',
   path: '/api/voicemail',
@@ -107,14 +125,17 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/welcome': typeof WelcomeRoute
+  '/admin/moderation': typeof AdminModerationRoute
   '/api/call': typeof ApiCallRoute
   '/api/chat': typeof ApiChatRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/image-check': typeof ApiImageCheckRoute
+  '/api/moderation-report': typeof ApiModerationReportRoute
   '/api/personal': typeof ApiPersonalRoute
   '/api/photo': typeof ApiPhotoRoute
   '/api/portrait': typeof ApiPortraitRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
+  '/api/upload-check': typeof ApiUploadCheckRoute
   '/api/voicemail': typeof ApiVoicemailRoute
   '/api/wallet': typeof ApiWalletRoute
 }
@@ -124,14 +145,17 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/welcome': typeof WelcomeRoute
+  '/admin/moderation': typeof AdminModerationRoute
   '/api/call': typeof ApiCallRoute
   '/api/chat': typeof ApiChatRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/image-check': typeof ApiImageCheckRoute
+  '/api/moderation-report': typeof ApiModerationReportRoute
   '/api/personal': typeof ApiPersonalRoute
   '/api/photo': typeof ApiPhotoRoute
   '/api/portrait': typeof ApiPortraitRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
+  '/api/upload-check': typeof ApiUploadCheckRoute
   '/api/voicemail': typeof ApiVoicemailRoute
   '/api/wallet': typeof ApiWalletRoute
 }
@@ -142,14 +166,17 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/welcome': typeof WelcomeRoute
+  '/admin/moderation': typeof AdminModerationRoute
   '/api/call': typeof ApiCallRoute
   '/api/chat': typeof ApiChatRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/image-check': typeof ApiImageCheckRoute
+  '/api/moderation-report': typeof ApiModerationReportRoute
   '/api/personal': typeof ApiPersonalRoute
   '/api/photo': typeof ApiPhotoRoute
   '/api/portrait': typeof ApiPortraitRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
+  '/api/upload-check': typeof ApiUploadCheckRoute
   '/api/voicemail': typeof ApiVoicemailRoute
   '/api/wallet': typeof ApiWalletRoute
 }
@@ -161,14 +188,17 @@ export interface FileRouteTypes {
     | '/settings'
     | '/unlock'
     | '/welcome'
+    | '/admin/moderation'
     | '/api/call'
     | '/api/chat'
     | '/api/checkout'
     | '/api/image-check'
+    | '/api/moderation-report'
     | '/api/personal'
     | '/api/photo'
     | '/api/portrait'
     | '/api/stripe-webhook'
+    | '/api/upload-check'
     | '/api/voicemail'
     | '/api/wallet'
   fileRoutesByTo: FileRoutesByTo
@@ -178,14 +208,17 @@ export interface FileRouteTypes {
     | '/settings'
     | '/unlock'
     | '/welcome'
+    | '/admin/moderation'
     | '/api/call'
     | '/api/chat'
     | '/api/checkout'
     | '/api/image-check'
+    | '/api/moderation-report'
     | '/api/personal'
     | '/api/photo'
     | '/api/portrait'
     | '/api/stripe-webhook'
+    | '/api/upload-check'
     | '/api/voicemail'
     | '/api/wallet'
   id:
@@ -195,14 +228,17 @@ export interface FileRouteTypes {
     | '/settings'
     | '/unlock'
     | '/welcome'
+    | '/admin/moderation'
     | '/api/call'
     | '/api/chat'
     | '/api/checkout'
     | '/api/image-check'
+    | '/api/moderation-report'
     | '/api/personal'
     | '/api/photo'
     | '/api/portrait'
     | '/api/stripe-webhook'
+    | '/api/upload-check'
     | '/api/voicemail'
     | '/api/wallet'
   fileRoutesById: FileRoutesById
@@ -213,14 +249,17 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   UnlockRoute: typeof UnlockRoute
   WelcomeRoute: typeof WelcomeRoute
+  AdminModerationRoute: typeof AdminModerationRoute
   ApiCallRoute: typeof ApiCallRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiCheckoutRoute: typeof ApiCheckoutRoute
   ApiImageCheckRoute: typeof ApiImageCheckRoute
+  ApiModerationReportRoute: typeof ApiModerationReportRoute
   ApiPersonalRoute: typeof ApiPersonalRoute
   ApiPhotoRoute: typeof ApiPhotoRoute
   ApiPortraitRoute: typeof ApiPortraitRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
+  ApiUploadCheckRoute: typeof ApiUploadCheckRoute
   ApiVoicemailRoute: typeof ApiVoicemailRoute
   ApiWalletRoute: typeof ApiWalletRoute
 }
@@ -262,6 +301,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/moderation': {
+      id: '/admin/moderation'
+      path: '/admin/moderation'
+      fullPath: '/admin/moderation'
+      preLoaderRoute: typeof AdminModerationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/call': {
       id: '/api/call'
       path: '/api/call'
@@ -288,6 +334,13 @@ declare module '@tanstack/react-router' {
       path: '/api/image-check'
       fullPath: '/api/image-check'
       preLoaderRoute: typeof ApiImageCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/moderation-report': {
+      id: '/api/moderation-report'
+      path: '/api/moderation-report'
+      fullPath: '/api/moderation-report'
+      preLoaderRoute: typeof ApiModerationReportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/personal': {
@@ -318,6 +371,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStripeWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/upload-check': {
+      id: '/api/upload-check'
+      path: '/api/upload-check'
+      fullPath: '/api/upload-check'
+      preLoaderRoute: typeof ApiUploadCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/voicemail': {
       id: '/api/voicemail'
       path: '/api/voicemail'
@@ -341,14 +401,17 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   UnlockRoute: UnlockRoute,
   WelcomeRoute: WelcomeRoute,
+  AdminModerationRoute: AdminModerationRoute,
   ApiCallRoute: ApiCallRoute,
   ApiChatRoute: ApiChatRoute,
   ApiCheckoutRoute: ApiCheckoutRoute,
   ApiImageCheckRoute: ApiImageCheckRoute,
+  ApiModerationReportRoute: ApiModerationReportRoute,
   ApiPersonalRoute: ApiPersonalRoute,
   ApiPhotoRoute: ApiPhotoRoute,
   ApiPortraitRoute: ApiPortraitRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
+  ApiUploadCheckRoute: ApiUploadCheckRoute,
   ApiVoicemailRoute: ApiVoicemailRoute,
   ApiWalletRoute: ApiWalletRoute,
 }

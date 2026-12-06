@@ -35,6 +35,8 @@ import {
 import { newProgress, type ProgressState } from "@/lib/progress";
 import { handleNeedCoins, refreshWallet, useWallet, walletId } from "@/lib/wallet-client";
 
+class UploadCheckError extends Error {}
+
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
@@ -236,6 +238,33 @@ function Settings() {
     showNotice(`Photo ${index + 1} removed`);
   }
 
+  /** Runs picked photos through upload moderation; keeps the ones that pass. */
+  async function allowedOnly(photos: string[]): Promise<string[]> {
+    const res = await fetch("/api/upload-check", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ images: photos, walletId: walletId() }),
+    }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as {
+      results?: { ok: boolean; reason?: string }[];
+    } | null;
+    if (!res?.ok || !data?.results) {
+      throw new UploadCheckError("Couldn't check that photo right now. Try again shortly.");
+    }
+    const kept = photos.filter((_, i) => data.results?.[i]?.ok);
+    const refused = photos.length - kept.length;
+    if (refused) {
+      setError(
+        data.results.some((r) => r.reason === "unchecked")
+          ? "Couldn't check that photo right now. Try again shortly."
+          : refused === 1 && photos.length === 1
+            ? "That photo isn't allowed. Use a clothed, face-and-upper-body AI image."
+            : `${refused} of ${photos.length} photos aren't allowed and were skipped.`,
+      );
+    }
+    return kept;
+  }
+
   async function onFiles(input: HTMLInputElement) {
     const files = [...(input.files ?? [])].filter((f) => f.type.startsWith("image/") || !f.type);
     input.value = "";
@@ -249,13 +278,17 @@ function Settings() {
         // Replace one photo.
         const [file] = files;
         if (!file) return;
-        const photo = await toPortrait(file);
+        const [photo] = await allowedOnly([await toPortrait(file)]);
+        if (!photo) return;
         list[index] = photo;
         setAdded((a) => new Set(a).add(photo));
         showNotice(`Photo ${index + 1} replaced`);
       } else {
         // Add into free slots; when all three are used, replace from the first.
-        const fresh = await Promise.all(files.slice(0, MAX_PORTRAITS).map((f) => toPortrait(f)));
+        const fresh = await allowedOnly(
+          await Promise.all(files.slice(0, MAX_PORTRAITS).map((f) => toPortrait(f))),
+        );
+        if (!fresh.length) return;
         const room = MAX_PORTRAITS - list.length;
         const into = fresh.slice(0, Math.max(room, 0));
         const over = fresh.slice(into.length);
@@ -272,8 +305,12 @@ function Settings() {
       }
       setPreview(null);
       setPortraits(list);
-    } catch {
-      setError("Couldn't read that photo. Try a JPEG or PNG.");
+    } catch (err) {
+      setError(
+        err instanceof UploadCheckError
+          ? err.message
+          : "Couldn't read that photo. Try a JPEG or PNG.",
+      );
     } finally {
       setAdding(false);
     }

@@ -7,6 +7,7 @@ import { parsePersona, type Persona } from "@/lib/persona";
 
 import { COIN_PRICES } from "@/lib/coins";
 
+import { screenReferences } from "./moderation";
 import { decodeReferences, deliverPhoto } from "./photos";
 import { coinsEnabled, refund, spend } from "./wallet";
 
@@ -95,6 +96,12 @@ export async function handlePhoto(request: Request): Promise<Response> {
   }
   const parsed = parse(raw);
   if (!parsed) return json(400, { error: "Missing photo request." });
+  // Uploaded reference photos that fail moderation are never used.
+  parsed.references = await screenReferences(parsed.references, "photo", parsed.walletId);
+  parsed.anchor =
+    (
+      await screenReferences(parsed.anchor ? [parsed.anchor] : null, "photo", parsed.walletId)
+    )?.[0] ?? null;
 
   const origin = new URL(request.url).origin;
   const encoder = new TextEncoder();
