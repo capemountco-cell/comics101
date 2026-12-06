@@ -40,6 +40,9 @@ final class AppModel {
     var photoConfirm = false
     var ordering = false
     var coinBlocked = false
+    /// The locked photo being unlocked, and one waiting for a purchase to finish.
+    var unlocking: String?
+    private var unlockAfterPurchase: String?
     var toast: Toast?
     var readyAt: Date?
 
@@ -73,7 +76,7 @@ final class AppModel {
     var visibleMessages: [StoredMessage] { contents.messages.filter(\.isVisible) }
     var memoriesAboutUser: [StoredMemory] { contents.memories.filter { Companion.isAboutUser($0, herName: herName) } }
     /// Every photo she sent, oldest first.
-    var photos: [StoredMessage] { contents.messages.filter { $0.photoId != nil } }
+    var photos: [StoredMessage] { contents.messages.filter { $0.photoId != nil && $0.locked == nil } }
     var references: [String] { contents.customization?.portraits ?? [] }
 
     var avatar: UIImage? {
@@ -409,6 +412,29 @@ final class AppModel {
                         progress = nil
                         gotPhoto = true
                         Task { await refreshWallet() }
+                    case "photo_locked":
+                        // Made but not paid for: show it blurred, with a button to unlock it.
+                        guard let token = e["token"]?.string, let tokenBytes = Data(base64Encoded: token) else { continue }
+                        progress?.done = true
+                        try? await Task.sleep(for: .milliseconds(400))
+                        let caption = e["caption"]?.string ?? "[photo]"
+                        let preview = LockedPreview.png(
+                            rgbBase64: e["preview"]?.string ?? "", width: e["w"]?.int ?? 0, height: e["h"]?.int ?? 0)
+                        if let rec = try? vault?.addMedia(preview, mime: "image/png", caption: caption),
+                            let tok = try? vault?.addMedia(tokenBytes, mime: "application/octet-stream", caption: "[locked photo]")
+                        {
+                            contents = vault?.contents ?? contents
+                            mutate { $0.pendingPhoto = nil }
+                            let m = StoredMessage(
+                                id: UUID().uuidString.lowercased(), role: .assistant, content: caption, photoId: rec.id,
+                                createdAt: max(Clock.ms(), (contents.messages.last?.createdAt ?? 0) + 1),
+                                locked: LockedPhoto(tokenId: tok.id, cost: e["cost"]?.int ?? wallet.prices.photo))
+                            mutate { $0.messages.append(m) }
+                            Notifier.herMessage(name: herName, text: "sent you a photo 🔒", image: nil)
+                        }
+                        photoPending = false
+                        progress = nil
+                        gotPhoto = true
                     case "photo_note":
                         if let t = e["text"]?.string, !t.isEmpty { add(.assistant, t) }
                         mutate { $0.pendingPhoto = nil }
@@ -522,7 +548,54 @@ final class AppModel {
             show("\(added) coins added", ms: 2400)
             mutate { $0.voicemails = Voicemails.afterPurchase($0.voicemails, now: Clock.ms()) }
             coinBlocked = false
+            if let id = unlockAfterPurchase {
+                unlockAfterPurchase = nil
+                Task { await unlockPhoto(id) }
+            }
             Task { await resumePhoto() }
+        }
+    }
+
+    /// Pays a locked photo's coins and swaps its blurred preview for the real photo.
+    func unlockPhoto(_ messageId: String) async {
+        guard unlocking == nil, let msg = contents.messages.first(where: { $0.id == messageId }),
+            let locked = msg.locked, let photoId = msg.photoId
+        else { return }
+        let token = locked.token ?? locked.tokenId.flatMap { media($0) }?.base64EncodedString()
+        guard let token else {
+            show("This photo can't be unlocked anymore.", ms: 2600)
+            return
+        }
+        unlocking = messageId
+        defer { unlocking = nil }
+        let body: [String: Any] = [
+            "walletId": orNull(wallet.walletId ?? WalletInfo.storedId),
+            "token": token,
+            "cost": locked.cost,
+        ]
+        do {
+            let res = try await api.post("photo-unlock", body)
+            if res.status == 402 {
+                unlockAfterPurchase = messageId
+                needCoins(.photo, cost: res.body["cost"]?.int, balance: res.body["balance"]?.int)
+                return
+            }
+            guard (200..<300).contains(res.status), let b64 = res.body["base64"]?.string,
+                let bytes = Data(base64Encoded: b64)
+            else {
+                show(res.body["error"]?.string ?? "Couldn't unlock that photo. Try again.", ms: 2600)
+                return
+            }
+            if let balance = res.body["balance"]?.int { wallet.balance = balance }
+            try vault?.replaceMedia(photoId, bytes: bytes, mime: res.body["mime"]?.string ?? "image/jpeg")
+            if let tokenId = locked.tokenId { vault?.removeMedia(tokenId) }
+            mediaCache.removeObject(forKey: photoId as NSString)
+            contents = vault?.contents ?? contents
+            mutate { c in
+                if let i = c.messages.firstIndex(where: { $0.id == messageId }) { c.messages[i].locked = nil }
+            }
+        } catch {
+            show("Couldn't unlock that photo. Check your connection.", ms: 2600)
         }
     }
 

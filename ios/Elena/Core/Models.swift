@@ -55,9 +55,20 @@ struct StoredMessage: Codable, Equatable, Identifiable, Hashable {
     /// Milliseconds since 1970, like the web (the opener is 0).
     var createdAt: Double
     var summarized: Bool?
+    /// A photo made but not paid for: photoId is its blurred preview, the real photo is locked.
+    var locked: LockedPhoto?
 
     var date: Date { Date(timeIntervalSince1970: createdAt / 1000) }
     var isVisible: Bool { photoId != nil || audioId != nil || !content.isEmpty }
+}
+
+/// A photo the server made but sent locked: the real photo, encrypted with a key only the server
+/// holds, opened by paying `cost` coins at photo-unlock. The app keeps the encrypted photo as a
+/// media file (`tokenId`); a web backup carries it inline (`token`, base64).
+struct LockedPhoto: Codable, Equatable, Hashable {
+    var tokenId: String?
+    var token: String?
+    var cost: Int
 }
 
 /// Something she remembers (StoredMemory).

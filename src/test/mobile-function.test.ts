@@ -16,7 +16,17 @@ describe("omegle-mobile", () => {
 
   it("serves every web API endpoint the app needs", () => {
     expect(Object.keys(ROUTES).sort()).toEqual(
-      ["call", "chat", "checkout", "personal", "photo", "portrait", "voicemail", "wallet"].sort(),
+      [
+        "call",
+        "chat",
+        "checkout",
+        "personal",
+        "photo",
+        "photo-unlock",
+        "portrait",
+        "voicemail",
+        "wallet",
+      ].sort(),
     );
     expect(WEB_ORIGIN).toBe("https://omegle.omniiii.com");
   });

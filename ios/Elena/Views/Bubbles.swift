@@ -13,6 +13,8 @@ struct MessageRow: View {
             CallLogCard(length: call.length, voice: call.voice, action: onCall)
         } else if let audioId = message.audioId {
             VoiceNoteBubble(audioId: audioId, transcript: message.content.replacingOccurrences(of: "[voice note] ", with: ""))
+        } else if let photoId = message.photoId, let locked = message.locked {
+            LockedPhotoCard(photoId: photoId, messageId: message.id, cost: locked.cost)
         } else if let photoId = message.photoId {
             Button(action: onPhoto) {
                 Group {
@@ -31,6 +33,60 @@ struct MessageRow: View {
         } else {
             TextBubble(text: message.content, role: message.role)
         }
+    }
+}
+
+/// A photo she sent that isn't paid for yet: the server's few-pixel preview, blurred, and a
+/// button that pays its coins and reveals the real photo.
+struct LockedPhotoCard: View {
+    @Environment(AppModel.self) private var model
+    let photoId: String
+    let messageId: String
+    let cost: Int
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 6, bottomTrailingRadius: 16, topTrailingRadius: 16)
+        let busy = model.unlocking == messageId
+        ZStack {
+            if let img = model.image(photoId) {
+                Image(uiImage: img).resizable().interpolation(.high).scaledToFill()
+                    .blur(radius: 18).scaleEffect(1.25)
+            } else {
+                Theme.card
+            }
+            LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.2), .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+            VStack(spacing: 12) {
+                Spacer()
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(.ultraThinMaterial, in: Circle())
+                Text("\(model.herName)'s photo is ready")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                Button {
+                    Task { await model.unlockPhoto(messageId) }
+                } label: {
+                    Text(busy ? "Unlocking…" : "Unlock · \(cost) coins")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(PressStyle(scale: 0.98))
+                .disabled(busy)
+                .opacity(busy ? 0.6 : 1)
+            }
+            .padding(16)
+        }
+        .frame(width: 224, height: 336)
+        .clipShape(shape)
+        .overlay(shape.stroke(Theme.border))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Locked photo from \(model.herName)")
     }
 }
 

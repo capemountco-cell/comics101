@@ -148,6 +148,20 @@ final class Vault {
         return record
     }
 
+    /// Puts new bytes under an existing media id (a locked photo's preview → the real photo).
+    func replaceMedia(_ id: String, bytes: Data, mime: String) throws {
+        try FileManager.default.createDirectory(at: mediaDir, withIntermediateDirectories: true)
+        try Seal.seal(bytes, key: key).write(to: mediaDir.appendingPathComponent("\(id).bin"), options: .atomic)
+        update { c in
+            if let i = c.media.firstIndex(where: { $0.id == id }) { c.media[i].mime = mime }
+        }
+    }
+
+    func removeMedia(_ id: String) {
+        try? FileManager.default.removeItem(at: mediaDir.appendingPathComponent("\(id).bin"))
+        update { $0.media.removeAll { $0.id == id } }
+    }
+
     func media(_ id: String) -> Data? {
         guard let data = try? Data(contentsOf: mediaDir.appendingPathComponent("\(id).bin")) else { return nil }
         return try? Seal.open(data, key: key)
