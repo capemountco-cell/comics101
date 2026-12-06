@@ -1,7 +1,8 @@
 // POST /api/upload-check {images: base64[], walletId?}: moderates photos the customer just picked,
 // before they are saved as her reference photos. Reply: {results: [{ok, categories}]}.
-// GET /api/moderation-report?days=30&limit=200: the dashboard's data (admin token required).
-import { isAdmin, moderateImage, moderationReport } from "./moderation";
+// GET /api/moderation-report?days=30&limit=200: the dashboard's data. Public, so wallet ids
+// (which work like a password for that wallet's coins) are replaced by a short anonymous tag.
+import { moderateImage, moderationReport } from "./moderation";
 
 const MAX_IMAGES = 6;
 const MAX_B64 = 2_000_000;
@@ -63,15 +64,30 @@ export async function handleUploadCheck(request: Request): Promise<Response> {
   return Response.json({ results });
 }
 
+/** A stable, non-reversible tag for a wallet, so repeat uploaders can be spotted publicly. */
+async function uploaderTag(walletId: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`omegle-uploader:${walletId}`),
+  );
+  return [...new Uint8Array(digest).slice(0, 4)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 export async function handleModerationReport(request: Request): Promise<Response> {
-  if (!isAdmin(request)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const q = new URL(request.url).searchParams;
   const days = Math.min(365, Math.max(1, Number(q.get("days")) || 30));
   const limit = Math.min(1000, Math.max(1, Number(q.get("limit")) || 200));
   try {
-    return Response.json(await moderationReport(days, limit), {
-      headers: { "cache-control": "no-store" },
-    });
+    const report = await moderationReport(days, limit);
+    const rows = await Promise.all(
+      report.rows.map(async ({ wallet_id, ...row }) => ({
+        ...row,
+        uploader: wallet_id ? await uploaderTag(wallet_id) : null,
+      })),
+    );
+    return Response.json({ ...report, rows }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     console.error(err);
     return Response.json({ error: String(err).slice(0, 300) }, { status: 502 });

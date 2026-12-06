@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { RefreshCw, ShieldAlert } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 // Owner-only scorecard of upload moderation: what was checked, what OpenAI flagged and why.
-// Data comes from /api/moderation-report, which needs the MODERATION_ADMIN_TOKEN secret.
+// Data comes from /api/moderation-report (public; uploaders appear as anonymous tags).
 
 export const Route = createFileRoute("/admin/moderation")({
   head: () => ({
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/admin/moderation")({
 type Row = {
   id: number;
   created_at: string;
-  wallet_id: string | null;
+  uploader: string | null;
   source: string;
   sha256: string;
   size_bytes: number | null;
@@ -37,7 +37,6 @@ type Report = {
   rows: Row[];
 };
 
-const TOKEN_KEY = "moderation.adminToken";
 // Categories omni-moderation scores for images.
 const IMAGE_CATEGORIES = [
   "sexual",
@@ -47,14 +46,6 @@ const IMAGE_CATEGORIES = [
   "self-harm/intent",
   "self-harm/instructions",
 ];
-
-function readToken(): string {
-  try {
-    return sessionStorage.getItem(TOKEN_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "bad" }) {
   return (
@@ -93,34 +84,17 @@ function Bars({ data, total }: { data: [string, number][]; total: number }) {
 }
 
 function ModerationDashboard() {
-  const [token, setToken] = useState("");
-  const [draft, setDraft] = useState("");
   const [days, setDays] = useState(30);
   const [flaggedOnly, setFlaggedOnly] = useState(true);
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => setToken(readToken()), []);
-
   const load = useCallback(async () => {
-    if (!token) return;
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/moderation-report?days=${days}&limit=500`, {
-        headers: { authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) {
-        setError("Wrong admin token.");
-        setToken("");
-        try {
-          sessionStorage.removeItem(TOKEN_KEY);
-        } catch {
-          // ignore
-        }
-        return;
-      }
+      const res = await fetch(`/api/moderation-report?days=${days}&limit=500`);
       const data = (await res.json()) as Report & { error?: string };
       if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
       setReport(data);
@@ -129,22 +103,9 @@ function ModerationDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [token, days]);
+  }, [days]);
 
   useEffect(() => void load(), [load]);
-
-  function signIn(e: FormEvent) {
-    e.preventDefault();
-    const t = draft.trim();
-    if (!t) return;
-    try {
-      sessionStorage.setItem(TOKEN_KEY, t);
-    } catch {
-      // ignore
-    }
-    setToken(t);
-    setDraft("");
-  }
 
   const categories = useMemo(() => {
     if (!report) return [];
@@ -159,35 +120,6 @@ function ModerationDashboard() {
     () => (report?.rows ?? []).filter((r) => !flaggedOnly || r.flagged || r.blocked),
     [report, flaggedOnly],
   );
-
-  if (!token) {
-    return (
-      <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 bg-black px-4 text-white">
-        <ShieldAlert className="size-8 text-white/80" />
-        <h1 className="text-xl font-semibold">Upload moderation</h1>
-        <p className="text-sm text-white/60">
-          Enter the admin token (the <code>MODERATION_ADMIN_TOKEN</code> secret).
-        </p>
-        <form onSubmit={signIn} className="flex flex-col gap-3">
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            className="h-11 rounded-xl border border-[#2E2E31] bg-[#171718] px-3 text-sm outline-none focus:border-white/40"
-            placeholder="Admin token"
-          />
-          <button
-            type="submit"
-            className="h-11 rounded-xl bg-white text-sm font-semibold text-black"
-          >
-            Open dashboard
-          </button>
-        </form>
-        {error && <p className="text-sm text-[#FF6B6B]">{error}</p>}
-      </main>
-    );
-  }
 
   const total = report?.total ?? 0;
   const pct = (n: number) => (total ? `${Math.round((n / total) * 100)}%` : "0%");
@@ -286,7 +218,7 @@ function ModerationDashboard() {
                 <tr>
                   <th className="py-2 pr-3 font-medium">When</th>
                   <th className="py-2 pr-3 font-medium">Source</th>
-                  <th className="py-2 pr-3 font-medium">Wallet</th>
+                  <th className="py-2 pr-3 font-medium">Uploader</th>
                   <th className="py-2 pr-3 font-medium">Result</th>
                   <th className="py-2 pr-3 font-medium">Why</th>
                   <th className="py-2 pr-3 font-medium">Top scores</th>
@@ -305,7 +237,7 @@ function ModerationDashboard() {
                       </td>
                       <td className="py-2 pr-3">{r.source}</td>
                       <td className="py-2 pr-3 font-mono text-xs text-white/60">
-                        {r.wallet_id ? r.wallet_id.slice(0, 8) : "—"}
+                        {r.uploader ?? "—"}
                       </td>
                       <td className="py-2 pr-3">
                         {r.error ? (

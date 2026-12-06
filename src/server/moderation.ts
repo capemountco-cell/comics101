@@ -158,17 +158,6 @@ export async function screenReferences(
   return kept.length ? kept : null;
 }
 
-/** Constant-time check of the dashboard's admin token (MODERATION_ADMIN_TOKEN). */
-export function isAdmin(request: Request): boolean {
-  const expected = env("MODERATION_ADMIN_TOKEN");
-  if (!expected || expected.length < 16) return false;
-  const given = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (given.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
-  return diff === 0;
-}
-
 export type ModerationReport = {
   total: number;
   flagged: number;

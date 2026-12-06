@@ -37,7 +37,6 @@ beforeEach(() => {
   process.env["OMEGLE_OPENAI_KEY"] = "test-key";
   process.env["WALLET_DB_URL"] = "https://db.example.co";
   process.env["WALLET_DB_SERVICE_KEY"] = "service";
-  process.env["MODERATION_ADMIN_TOKEN"] = "0123456789abcdef-token";
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -70,17 +69,5 @@ describe("upload moderation", () => {
     await screenReferences([img(4)], "photo", null);
     await screenReferences([img(4)], "photo", null);
     expect(calls.filter((c) => c.url.endsWith("/moderations"))).toHaveLength(1);
-  });
-
-  it("requires the admin token for the report", async () => {
-    const { isAdmin } = await import("@/server/moderation");
-    const req = (t?: string) =>
-      new Request(
-        "https://x/api/moderation-report",
-        t ? { headers: { authorization: `Bearer ${t}` } } : {},
-      );
-    expect(isAdmin(req())).toBe(false);
-    expect(isAdmin(req("wrong"))).toBe(false);
-    expect(isAdmin(req("0123456789abcdef-token"))).toBe(true);
   });
 });
