@@ -2,6 +2,13 @@
 
 Read `AGENTS.md` first (Lovable rules). Project-specific lessons:
 
+## Publishing
+
+- **Always auto-publish on Lovable.** Once a change reaches `main` (a merged PR, or Lovable
+  edits), publish it right away with the Lovable MCP `deploy_project` for the Omegle App
+  project (`42c0da62-4f32-41f4-bbac-9c47718a3db8`, live at https://comics101.lovable.app)
+  without asking first, then confirm it went live.
+
 ## Secrets in Lovable
 
 - **Never name a secret with the `SUPABASE_` prefix.** Lovable reserves it for its own
