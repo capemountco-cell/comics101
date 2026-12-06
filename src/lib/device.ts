@@ -19,6 +19,11 @@ export type StoredMessage = {
   audioId?: string;
   createdAt: number;
   summarized?: boolean;
+  /**
+   * A photo made but not paid for: photoId points at its blurred preview, and the real photo
+   * is here encrypted (only the server can open it, at /api/photo-unlock, for `cost` coins).
+   */
+  locked?: { token: string; cost: number };
 };
 export type StoredPhoto = { id: string; blob: Blob; caption: string; createdAt: number };
 export type StoredMemory = Memory & { id: string; createdAt: number };
@@ -400,6 +405,11 @@ export async function addMessage(
   return row;
 }
 
+/** Saves changes to a message (e.g. a photo that was just unlocked). */
+export async function updateMessage(m: StoredMessage): Promise<void> {
+  await putRows("messages", [await sealRecord(m)]);
+}
+
 /** Saves her first message once, even if called twice (e.g. React strict mode). */
 export async function ensureOpener(text: string): Promise<StoredMessage> {
   const row: StoredMessage = { id: "opener", role: "assistant", content: text, createdAt: 0 };
@@ -412,9 +422,17 @@ export async function ensureOpener(text: string): Promise<StoredMessage> {
 type PhotoRow = Row & { mime: string; captionSealed: Sealed };
 
 export async function addPhoto(blob: Blob, caption: string): Promise<StoredPhoto> {
+  return putPhoto(newId(), Date.now(), blob, caption);
+}
+
+/** Saves a photo under an id, replacing what was there (e.g. a preview by the real photo). */
+export async function putPhoto(
+  id: string,
+  createdAt: number,
+  blob: Blob,
+  caption: string,
+): Promise<StoredPhoto> {
   const { key } = current();
-  const id = newId();
-  const createdAt = Date.now();
   const sealedImage = await sealBytes(key, new Uint8Array(await blob.arrayBuffer()));
   const row: PhotoRow = {
     id,

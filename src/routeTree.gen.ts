@@ -22,6 +22,7 @@ import { Route as ApiImageCheckRouteImport } from './routes/api/image-check'
 import { Route as ApiModerationReportRouteImport } from './routes/api/moderation-report'
 import { Route as ApiPersonalRouteImport } from './routes/api/personal'
 import { Route as ApiPhotoRouteImport } from './routes/api/photo'
+import { Route as ApiPhotoUnlockRouteImport } from './routes/api/photo-unlock'
 import { Route as ApiPortraitRouteImport } from './routes/api/portrait'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe-webhook'
 import { Route as ApiUploadCheckRouteImport } from './routes/api/upload-check'
@@ -93,6 +94,11 @@ const ApiPhotoRoute = ApiPhotoRouteImport.update({
   path: '/api/photo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPhotoUnlockRoute = ApiPhotoUnlockRouteImport.update({
+  id: '/api/photo-unlock',
+  path: '/api/photo-unlock',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPortraitRoute = ApiPortraitRouteImport.update({
   id: '/api/portrait',
   path: '/api/portrait',
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/api/moderation-report': typeof ApiModerationReportRoute
   '/api/personal': typeof ApiPersonalRoute
   '/api/photo': typeof ApiPhotoRoute
+  '/api/photo-unlock': typeof ApiPhotoUnlockRoute
   '/api/portrait': typeof ApiPortraitRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/api/upload-check': typeof ApiUploadCheckRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/api/moderation-report': typeof ApiModerationReportRoute
   '/api/personal': typeof ApiPersonalRoute
   '/api/photo': typeof ApiPhotoRoute
+  '/api/photo-unlock': typeof ApiPhotoUnlockRoute
   '/api/portrait': typeof ApiPortraitRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/api/upload-check': typeof ApiUploadCheckRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/api/moderation-report': typeof ApiModerationReportRoute
   '/api/personal': typeof ApiPersonalRoute
   '/api/photo': typeof ApiPhotoRoute
+  '/api/photo-unlock': typeof ApiPhotoUnlockRoute
   '/api/portrait': typeof ApiPortraitRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/api/upload-check': typeof ApiUploadCheckRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/api/moderation-report'
     | '/api/personal'
     | '/api/photo'
+    | '/api/photo-unlock'
     | '/api/portrait'
     | '/api/stripe-webhook'
     | '/api/upload-check'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/api/moderation-report'
     | '/api/personal'
     | '/api/photo'
+    | '/api/photo-unlock'
     | '/api/portrait'
     | '/api/stripe-webhook'
     | '/api/upload-check'
@@ -236,6 +247,7 @@ export interface FileRouteTypes {
     | '/api/moderation-report'
     | '/api/personal'
     | '/api/photo'
+    | '/api/photo-unlock'
     | '/api/portrait'
     | '/api/stripe-webhook'
     | '/api/upload-check'
@@ -257,6 +269,7 @@ export interface RootRouteChildren {
   ApiModerationReportRoute: typeof ApiModerationReportRoute
   ApiPersonalRoute: typeof ApiPersonalRoute
   ApiPhotoRoute: typeof ApiPhotoRoute
+  ApiPhotoUnlockRoute: typeof ApiPhotoUnlockRoute
   ApiPortraitRoute: typeof ApiPortraitRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   ApiUploadCheckRoute: typeof ApiUploadCheckRoute
@@ -357,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPhotoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/photo-unlock': {
+      id: '/api/photo-unlock'
+      path: '/api/photo-unlock'
+      fullPath: '/api/photo-unlock'
+      preLoaderRoute: typeof ApiPhotoUnlockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/portrait': {
       id: '/api/portrait'
       path: '/api/portrait'
@@ -409,6 +429,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiModerationReportRoute: ApiModerationReportRoute,
   ApiPersonalRoute: ApiPersonalRoute,
   ApiPhotoRoute: ApiPhotoRoute,
+  ApiPhotoUnlockRoute: ApiPhotoUnlockRoute,
   ApiPortraitRoute: ApiPortraitRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   ApiUploadCheckRoute: ApiUploadCheckRoute,

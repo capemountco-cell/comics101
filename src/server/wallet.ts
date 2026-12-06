@@ -76,6 +76,16 @@ export async function chargeMessage(
   return { ok: r.ok, balance: r.balance, freeLeft: r.free_left ?? 0, charged: r.charged ?? 0 };
 }
 
+/** Takes one of today's locked (blurred, unpaid) photos; false when none are left. */
+export async function takeLockedPhoto(id: string, perDay: number): Promise<boolean> {
+  return (await rpc<boolean>("use_locked_photo", { p_wallet: id, p_per_day: perDay })) === true;
+}
+
+/** Gives a locked photo back when none came out (e.g. the model refused). */
+export async function returnLockedPhoto(id: string): Promise<void> {
+  await rpc<null>("return_locked_photo", { p_wallet: id }).catch((err) => console.error(err));
+}
+
 /** Adds a paid pack's coins once (repeat calls for the same checkout do nothing). */
 export async function creditPurchase(
   sessionId: string,

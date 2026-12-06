@@ -536,6 +536,17 @@ export type ChatEvent =
   | { type: "photo_pending"; request?: PhotoRequest }
   | { type: "photo_progress"; attempt: number; expectMs: number }
   | { type: "photo"; base64: string; mime: string; caption: string }
+  // A photo that was made but not paid for: a tiny pixel preview (w × h RGB, base64) and the
+  // real photo encrypted, unlocked by paying `cost` coins at /api/photo-unlock.
+  | {
+      type: "photo_locked";
+      preview: string;
+      w: number;
+      h: number;
+      token: string;
+      cost: number;
+      caption: string;
+    }
   // A personal voice note (full tier): mp3 audio plus what she says, for the chat and memory.
   | { type: "voice"; base64: string; mime: string; transcript: string }
   // Sent after a photo that isn't what the user asked for: her cheeky apology.

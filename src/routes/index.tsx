@@ -57,6 +57,8 @@ import {
   addMemories,
   addMessage,
   addPhoto,
+  putPhoto,
+  updateMessage,
   loadCustomization,
   blobToDataUrl,
   loadContactPhoto,
@@ -111,6 +113,39 @@ function base64ToBlob(b64: string, mime: string): Blob {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new Blob([bytes], { type: mime });
+}
+
+/**
+ * A locked photo's blurred preview: the server's few RGB pixels drawn on a canvas (the browser
+ * smooths them when scaled up), or a plain gradient when there's no preview.
+ */
+async function previewBlob(rgbBase64: string, w: number, h: number): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  const bin = rgbBase64 ? atob(rgbBase64) : "";
+  if (ctx && bin.length === w * h * 3) {
+    canvas.width = w;
+    canvas.height = h;
+    const img = ctx.createImageData(w, h);
+    for (let i = 0, j = 0; i < w * h; i++, j += 3) {
+      img.data[i * 4] = bin.charCodeAt(j);
+      img.data[i * 4 + 1] = bin.charCodeAt(j + 1);
+      img.data[i * 4 + 2] = bin.charCodeAt(j + 2);
+      img.data[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  } else if (ctx) {
+    canvas.width = 2;
+    canvas.height = 3;
+    const g = ctx.createLinearGradient(0, 0, 2, 3);
+    g.addColorStop(0, "#6b5a55");
+    g.addColorStop(1, "#2a2a33");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 2, 3);
+  }
+  return new Promise((resolve) =>
+    canvas.toBlob((b) => resolve(b ?? new Blob([], { type: "image/png" })), "image/png"),
+  );
 }
 
 /** How long the personal-photo shortcut stays above the composer. */
@@ -347,6 +382,24 @@ function ChatPage() {
       setPhotoPending(false);
       setProgress(null);
       void refreshWallet();
+      return true;
+    } else if (e.type === "photo_locked") {
+      // Made but not paid for: show it blurred, with a button to unlock it.
+      setProgress((p) => (p ? { ...p, done: true } : p));
+      await new Promise((r) => setTimeout(r, 400));
+      const photo = await addPhoto(await previewBlob(e.preview, e.w, e.h), e.caption);
+      setPhotoUrls((m) => new Map(m).set(photo.id, URL.createObjectURL(photo.blob)));
+      push(
+        await addMessage({
+          role: "assistant",
+          content: e.caption,
+          photoId: photo.id,
+          locked: { token: e.token, cost: e.cost },
+        }),
+      );
+      await clearPendingPhoto();
+      setPhotoPending(false);
+      setProgress(null);
       return true;
     } else if (e.type === "photo_note") {
       // Her apology when the photo isn't quite what was asked for.
@@ -619,7 +672,7 @@ function ChatPage() {
               const e = JSON.parse(raw) as ChatEvent;
               if (gotPhoto && e.type === "done") return;
               if (await handlePhotoEvent(e)) {
-                if (e.type !== "photo") return;
+                if (e.type !== "photo" && e.type !== "photo_locked") return;
                 gotPhoto = true;
               }
             }
@@ -640,6 +693,58 @@ function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A locked photo waiting for a purchase, unlocked as soon as the coins arrive.
+  const unlockAfterPurchase = useRef<string | null>(null);
+  const [unlocking, setUnlocking] = useState<string | null>(null);
+  const unlockPhoto = useCallback(async (messageId: string) => {
+    const msg = messagesRef.current.find((m) => m.id === messageId);
+    if (!msg?.locked || !msg.photoId) return;
+    setUnlocking(messageId);
+    setError(null);
+    try {
+      const res = await fetch("/api/photo-unlock", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          walletId: walletId(),
+          token: msg.locked.token,
+          cost: msg.locked.cost,
+        }),
+      });
+      if (await handleNeedCoins(res, "photo")) {
+        unlockAfterPurchase.current = messageId;
+        return;
+      }
+      const body = (await res.json().catch(() => ({}))) as {
+        base64?: string;
+        mime?: string;
+        balance?: number;
+        error?: string;
+      };
+      if (!res.ok || !body.base64) {
+        setError(body.error ?? "Couldn't unlock that photo. Try again.");
+        return;
+      }
+      setBalance(body.balance ?? null);
+      const blob = base64ToBlob(body.base64, body.mime ?? "image/jpeg");
+      await putPhoto(msg.photoId, msg.createdAt, blob, msg.content);
+      const { locked: _locked, ...unlocked } = msg;
+      await updateMessage(unlocked);
+      messagesRef.current = messagesRef.current.map((m) => (m.id === msg.id ? unlocked : m));
+      setMessages(messagesRef.current);
+      const photoId = msg.photoId;
+      setPhotoUrls((m) => {
+        const old = m.get(photoId);
+        if (old) URL.revokeObjectURL(old);
+        return new Map(m).set(photoId, URL.createObjectURL(blob));
+      });
+    } catch {
+      setError("Couldn't unlock that photo. Check your connection.");
+    } finally {
+      setUnlocking(null);
+    }
+  }, []);
+
   // Coins arrived (a purchase): thank them and send the photo that was waiting.
   useEffect(() => {
     if (!wallet.justAdded || !ready) return;
@@ -653,8 +758,11 @@ function ChatPage() {
       void saveVoicemails(vm).catch(() => {});
     }
     coinBlocked.current = false;
+    const toUnlock = unlockAfterPurchase.current;
+    unlockAfterPurchase.current = null;
+    if (toUnlock) void unlockPhoto(toUnlock);
     void resumePhoto();
-  }, [wallet.justAdded, ready, showToast, resumePhoto]);
+  }, [wallet.justAdded, ready, showToast, resumePhoto, unlockPhoto]);
 
   // Coming back to the app (or reopening it) finishes any photo that was still being made.
   useEffect(() => {
@@ -1016,6 +1124,8 @@ function ChatPage() {
               photoUrl={m.photoId ? photoUrls.get(m.photoId) : undefined}
               audioUrl={m.audioId ? photoUrls.get(m.audioId) : undefined}
               onOpenPhoto={setViewing}
+              onUnlock={unlockPhoto}
+              unlocking={unlocking === m.id}
               onCopy={copyMessage}
               onOpenCall={() => {
                 setCallToVoicemails(true);
@@ -1406,6 +1516,8 @@ function Bubble({
   photoUrl,
   audioUrl,
   onOpenPhoto,
+  onUnlock,
+  unlocking = false,
   onCopy,
   onOpenCall,
 }: {
@@ -1413,6 +1525,8 @@ function Bubble({
   photoUrl?: string | undefined;
   audioUrl?: string | undefined;
   onOpenPhoto?: (url: string) => void;
+  onUnlock?: (messageId: string) => void;
+  unlocking?: boolean;
   onCopy?: (text: string) => void;
   onOpenCall?: () => void;
 }) {
@@ -1451,6 +1565,36 @@ function Bubble({
   if (msg.audioId) {
     if (!audioUrl) return null;
     return <VoiceNote src={audioUrl} transcript={msg.content.replace(/^\[voice note\]\s*/, "")} />;
+  }
+  if (msg.photoId && msg.locked) {
+    if (!photoUrl) return null;
+    return (
+      <div className="relative aspect-[2/3] w-56 overflow-hidden rounded-2xl rounded-bl-md border border-[#262628]">
+        <img
+          src={photoUrl}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 size-full scale-125 object-cover blur-xl"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/20 to-black/60" />
+        <div className="absolute inset-0 flex flex-col items-center justify-end gap-3 p-4 text-center">
+          <span className="grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur">
+            <Lock className="size-4 text-white" strokeWidth={2.5} />
+          </span>
+          <p className="text-[14px] font-medium leading-snug text-white">
+            {character.name}&apos;s photo is ready
+          </p>
+          <button
+            type="button"
+            disabled={unlocking}
+            onClick={() => onUnlock?.(msg.id)}
+            className="w-full rounded-xl bg-white px-3 py-2.5 text-[15px] font-semibold text-black transition active:scale-[0.98] disabled:opacity-60"
+          >
+            {unlocking ? "Unlocking…" : `Unlock · ${msg.locked.cost} coins`}
+          </button>
+        </div>
+      </div>
+    );
   }
   if (msg.photoId) {
     if (!photoUrl) return null;
