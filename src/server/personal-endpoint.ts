@@ -17,7 +17,8 @@ import {
   type PersonalTier,
 } from "@/lib/personal";
 
-import { chatJSON, moderateText, speak } from "./openai";
+import { herVoice } from "./her-voice";
+import { chatJSON, moderateText } from "./openai";
 import { screenReferences } from "./moderation";
 import { decodeReferences, makePhoto, referencesFor, toBase64 } from "./photos";
 import { coinsEnabled, refund, spend } from "./wallet";
@@ -91,7 +92,7 @@ export async function voiceScript(order: PersonalOrder, sceneLabel: string): Pro
 async function makeVoice(order: PersonalOrder, sceneLabel: string) {
   const transcript = await voiceScript(order, sceneLabel);
   const looks = personaAppearance(order.persona);
-  const bytes = await speak(
+  const bytes = await herVoice(
     transcript,
     `Speak as ${order.persona.name || "Elena"} (${looks.split(",")[0]}), recording an intimate voice note on her phone for someone she adores: warm, soft, playful and smiling, unhurried, a little breathy, natural pauses. Pronounce the name "${order.name}" clearly.`,
   );

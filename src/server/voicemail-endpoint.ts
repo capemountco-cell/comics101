@@ -7,7 +7,8 @@ import { cleanText } from "@/lib/personal";
 import { spokenSeconds } from "@/lib/voicemail";
 
 import { parseContext, type CallContext } from "./call-endpoint";
-import { chatJSON, speak } from "./openai";
+import { herVoice } from "./her-voice";
+import { chatJSON } from "./openai";
 import { toBase64 } from "./photos";
 import { coinsEnabled, needCoinsResponse, refund, spend } from "./wallet";
 
@@ -82,7 +83,7 @@ export async function handleVoicemail(request: Request): Promise<Response> {
   }
   try {
     const transcript = await voicemailScript(ctx, when);
-    const bytes = await speak(
+    const bytes = await herVoice(
       transcript,
       `Speak as ${ctx.herName}, leaving a voicemail on her phone for a man she adores who didn't pick up: warm, soft, intimate and a little teasing, smiling as she talks, unhurried, natural pauses, slightly breathy, like a real late-night voicemail.`,
     );
