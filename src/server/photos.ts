@@ -21,6 +21,8 @@ import { chatJSON, models, requestImage, type ImageRequest } from "./openai";
 import type { ChatEvent } from "@/lib/companion";
 import { DEFAULT_PERSONA, type Persona } from "@/lib/persona";
 
+import { lockPhoto } from "./photo-lock";
+
 export type Attempt = {
   step: string;
   ok: boolean;
@@ -478,6 +480,8 @@ export async function deliverPhoto(
   customReferences: Blob[] | null = null,
   /** A photo of her the user pinned (her contact photo): sent first, so new photos match it. */
   anchor: Blob | null = null,
+  /** Not paid for yet: send it locked (preview + encrypted photo) for this wallet and price. */
+  lock: { walletId: string; cost: number } | null = null,
 ): Promise<string> {
   const fail = async (reason: string) => {
     console.warn(`No photo sent: ${reason}`);
@@ -515,7 +519,12 @@ export async function deliverPhoto(
 
   // The caption is saved with the photo so she remembers what she sent.
   const caption = `[photo: ${sentAs.framing}, ${sentAs.outfit}, ${sentAs.scene}]`;
-  send({ type: "photo", base64: toBase64(bytes), mime: "image/jpeg", caption });
+  if (lock) {
+    const locked = await lockPhoto(bytes, lock.walletId, lock.cost);
+    send({ type: "photo_locked", ...locked, caption });
+  } else {
+    send({ type: "photo", base64: toBase64(bytes), mime: "image/jpeg", caption });
+  }
   const note = await photoMismatchLine(history, sentAs);
   if (note) send({ type: "photo_note", text: note });
   return `${character.name} sent a photo: ${caption}`;
