@@ -5,11 +5,11 @@ import { LIMITS, type ChatEvent, type PhotoRequest, type Turn } from "@/lib/comp
 
 import { parsePersona, type Persona } from "@/lib/persona";
 
-import { COIN_PRICES, isWalletId } from "@/lib/coins";
+import { COIN_PRICES, isWalletId, LOCKED_PHOTOS_PER_DAY } from "@/lib/coins";
 
 import { screenReferences } from "./moderation";
 import { decodeReferences, deliverPhoto } from "./photos";
-import { coinsEnabled, refund, spend } from "./wallet";
+import { coinsEnabled, refund, returnLockedPhoto, spend, takeLockedPhoto } from "./wallet";
 
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 6;
@@ -126,7 +126,14 @@ export async function handlePhoto(request: Request): Promise<Response> {
           try {
             const c = await spend(parsed.walletId, COIN_PRICES.photo);
             if (!c.ok) {
-              if (!isWalletId(parsed.walletId)) {
+              // One locked photo a day at most: past that, no photo is made until they pay.
+              const canLock =
+                isWalletId(parsed.walletId) &&
+                (await takeLockedPhoto(parsed.walletId, LOCKED_PHOTOS_PER_DAY).catch((err) => {
+                  console.error(err);
+                  return false;
+                }));
+              if (!canLock || !isWalletId(parsed.walletId)) {
                 send({ type: "need_coins", cost: COIN_PRICES.photo, balance: c.balance });
                 send({ type: "done" });
                 return;
@@ -155,6 +162,7 @@ export async function handlePhoto(request: Request): Promise<Response> {
         send({ type: "error", message: "The photo didn't come through. Try again." });
       } finally {
         if (paid && !delivered) await refund(paid, COIN_PRICES.photo);
+        if (lock && !delivered) await returnLockedPhoto(lock.walletId);
         clearInterval(keepAlive);
         closed = true;
         controller.close();
