@@ -24,11 +24,14 @@ enum LockedPreview {
 
     private static func makeImage(_ rgba: [UInt8], width: Int, height: Int) -> UIImage? {
         var bytes = rgba
-        guard let ctx = CGContext(
-            data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
-            let cg = ctx.makeImage()
-        else { return nil }
-        return UIImage(cgImage: cg)
+        // The context draws straight into `bytes`, so it is made and read inside this closure.
+        let cg: CGImage? = bytes.withUnsafeMutableBytes { buf in
+            CGContext(
+                data: buf.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )?.makeImage()
+        }
+        return cg.map { UIImage(cgImage: $0) }
     }
 }
