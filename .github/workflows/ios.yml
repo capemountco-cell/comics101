@@ -1,0 +1,95 @@
+name: iOS
+
+# Builds and tests the native iOS app (ios/) on a macOS runner and packages an unsigned
+# Release .ipa (Payload/Elena.app, zipped) for sideloading, e.g. with Sideloadly.
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "supabase/functions/omegle-mobile/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", "supabase/functions/omegle-mobile/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Unit tests (iOS Simulator)
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in devices if "iOS" in k), key=lambda k: [int(x) for x in k.split("iOS-")[1].split("-")])
+          for runtime in reversed(ios):
+              for d in devices[runtime]:
+                  if d["name"].startswith("iPhone"):
+                      print(d["udid"]); sys.exit()
+          ')
+          echo "Simulator: $UDID"
+          xcodebuild test \
+            -project Elena.xcodeproj -scheme Elena \
+            -destination "id=$UDID" \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || {
+              grep -E "error:|failed|Test Case" test.log | tail -150
+              tail -60 test.log
+              exit 1
+            }
+          grep -E "Test Case .*(passed|failed)|Executed" test.log | tail -80
+
+      - name: Build the Release app (unsigned)
+        run: |
+          xcodebuild build \
+            -project Elena.xcodeproj -scheme Elena \
+            -configuration Release -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > build.log 2>&1 || {
+              grep -E "error:" build.log | tail -100
+              tail -60 build.log
+              exit 1
+            }
+          tail -5 build.log
+
+      - name: Package Elena.ipa
+        run: |
+          rm -rf Payload Elena.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Elena.app Payload/
+          zip -qry Elena.ipa Payload
+          ls -lh Elena.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Elena-ipa
+          path: ios/Elena.ipa
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results
+          path: |
+            ios/test.log
+            ios/TestResults.xcresult
+          if-no-files-found: ignore

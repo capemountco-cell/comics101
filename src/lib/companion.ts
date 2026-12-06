@@ -578,3 +578,32 @@ export const isOutOfCredits = (text: string) =>
   /no credits remaining|insufficient_quota|exceeded your current quota|billing hard limit/i.test(
     text,
   );
+
+/** The tool she calls to send a photo (shared by the web chat and the mobile app's function). */
+export const SEND_PHOTO_TOOL = {
+  type: "function",
+  function: {
+    name: "send_photo",
+    description: `Send the user a photo of yourself (${character.name}). Describe the shot in detail. If they ask for something sexual or explicit that a photo can't show, describe the closest flirty, non-explicit version instead: keep every prop, outfit and setting they named, with props used innocently and playfully (e.g. holding a banana with a teasing smile).`,
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      required: ["scene", "outfit", "pose", "framing", "mood"],
+      properties: {
+        scene: {
+          type: "string",
+          description:
+            "Where you are and the lighting, e.g. 'my bedroom, warm lamp light, late evening'",
+        },
+        outfit: {
+          type: "string",
+          description:
+            "What you're wearing, specific: fabric, cut and colour, and different from your recent photos. Usually a low-cut or tight top that shows cleavage; lace camisoles, fitted dresses and short skirts for flirtier shots; a playful adult costume when dressing up. Never sheer or see-through fabric, garters, stockings or thongs: the camera refuses them.",
+        },
+        pose: { type: "string", description: "Pose and facial expression" },
+        framing: { type: "string", enum: ["selfie", "mirror selfie", "photo taken by a friend"] },
+        mood: { type: "string", description: "e.g. playful, sultry, cosy, sleepy" },
+      },
+    },
+  },
+};
