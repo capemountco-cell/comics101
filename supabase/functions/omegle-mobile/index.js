@@ -4028,6 +4028,35 @@ ${transcript}`
 // src/server/personal-endpoint.ts
 init_define_import_meta_env();
 
+// src/server/her-voice.ts
+init_define_import_meta_env();
+async function herVoice(text, instructions) {
+  const base = env("WALLET_DB_URL")?.replace(/\/+$/, "");
+  const key = env("WALLET_DB_SERVICE_KEY");
+  if (base && key) {
+    try {
+      const res = await fetch(`${base}/functions/v1/omegle-voice`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${key}`,
+          apikey: key
+        },
+        body: JSON.stringify({ action: "speak", text }),
+        signal: AbortSignal.timeout(45e3)
+      });
+      if (res.ok && res.headers.get("content-type")?.startsWith("audio/")) {
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        if (bytes.length > 0) return bytes;
+      }
+      console.warn(`Her call voice failed (${res.status}); using the fallback voice.`);
+    } catch (err) {
+      console.warn("Her call voice failed; using the fallback voice.", err);
+    }
+  }
+  return speak(text, instructions);
+}
+
 // src/server/moderation.ts
 init_define_import_meta_env();
 var BASE2 = env("OPENAI_BASE_URL") || "https://api.openai.com/v1";
@@ -4187,7 +4216,7 @@ Their message for her to say: ${order.message || "(none)"}`
 async function makeVoice(order, sceneLabel) {
   const transcript = await voiceScript(order, sceneLabel);
   const looks = personaAppearance(order.persona);
-  const bytes = await speak(
+  const bytes = await herVoice(
     transcript,
     `Speak as ${order.persona.name || "Elena"} (${looks.split(",")[0]}), recording an intimate voice note on her phone for someone she adores: warm, soft, playful and smiling, unhurried, a little breathy, natural pauses. Pronounce the name "${order.name}" clearly.`
   );
@@ -4725,7 +4754,7 @@ async function handleVoicemail(request) {
   }
   try {
     const transcript = await voicemailScript(ctx, when);
-    const bytes = await speak(
+    const bytes = await herVoice(
       transcript,
       `Speak as ${ctx.herName}, leaving a voicemail on her phone for a man she adores who didn't pick up: warm, soft, intimate and a little teasing, smiling as she talks, unhurried, natural pauses, slightly breathy, like a real late-night voicemail.`
     );
