@@ -28,6 +28,12 @@ export const callCost = (seconds: number, perMinute: number = COIN_PRICES.callPe
 /** Messages a day that cost nothing. */
 export const FREE_MESSAGES_PER_DAY = 20;
 
+/**
+ * Photos a day made for someone without the coins, sent blurred until paid. Each one costs an
+ * image generation, so this stays small; past it, the wallet opens and no photo is made.
+ */
+export const LOCKED_PHOTOS_PER_DAY = 1;
+
 /** Coins every new wallet starts with, so people can try photos before paying. */
 export const STARTER_COINS = 30;
 
