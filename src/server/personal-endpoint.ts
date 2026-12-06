@@ -18,6 +18,7 @@ import {
 } from "@/lib/personal";
 
 import { chatJSON, moderateText, speak } from "./openai";
+import { screenReferences } from "./moderation";
 import { decodeReferences, makePhoto, referencesFor, toBase64 } from "./photos";
 import { coinsEnabled, refund, spend } from "./wallet";
 
@@ -116,6 +117,12 @@ export async function handlePersonal(request: Request): Promise<Response> {
   }
   const order = parseOrder(raw);
   if (typeof order === "string") return json(400, { error: order });
+  // Uploaded reference photos that fail moderation are never used.
+  order.references = await screenReferences(order.references, "personal", order.walletId);
+  order.anchor =
+    (
+      await screenReferences(order.anchor ? [order.anchor] : null, "personal", order.walletId)
+    )?.[0] ?? null;
 
   // Customer-written words are checked before anything is charged or generated.
   try {

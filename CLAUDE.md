@@ -12,7 +12,8 @@ Read `AGENTS.md` first (Lovable rules). Project-specific lessons:
   - `WALLET_DB_SERVICE_KEY`: that project's service_role key
 - Other secrets this app reads: `OMEGLE_OPENAI_KEY` (this project's own OpenAI key, set in
   Lovable secrets; `OPENAI_API_KEY` is only a fallback) plus optional `OPENAI_*` model overrides,
-  `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Secret values never go in the repo or chat.
+  `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `MODERATION_ADMIN_TOKEN` (16+ chars; unlocks
+  `/admin/moderation`). Secret values never go in the repo or chat.
 
 ## Supabase
 
@@ -20,3 +21,7 @@ Read `AGENTS.md` first (Lovable rules). Project-specific lessons:
   "kazaa" project (ref `owmjaetntlnugtaelvkr`), shared with another app: tables in the private
   `omegle` schema, accessed only through `public.omegle_*` SECURITY DEFINER functions that
   only `service_role` may execute. Keep new objects in that schema / with that prefix.
+- Upload moderation: every uploaded reference photo goes through OpenAI omni-moderation
+  (`src/server/moderation.ts`); flagged ones are blocked and each check is logged to
+  `omegle.upload_moderation` via `public.omegle_log_moderation` (report:
+  `public.omegle_moderation_report`). Images themselves are never stored.
