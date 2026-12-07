@@ -4,13 +4,12 @@ import { DECK_SIZE, buildDeck, parseFilters } from "@/lib/discover";
 import { DEFAULT_VOICE_ID, VOICES, parseVoice } from "@/lib/voices";
 
 describe("Discover deck", () => {
-  it("deals 11 women after card 1, each with her own name and voice", () => {
+  it("deals 11 women after card 1, each with her own name, all in Hope's voice", () => {
     const deck = buildDeck(12345, {}, "Elena");
     expect(deck).toHaveLength(DECK_SIZE - 1);
     expect(new Set(deck.map((w) => w.persona.name)).size).toBe(deck.length);
     expect(deck.map((w) => w.persona.name)).not.toContain("Elena");
-    expect(new Set(deck.map((w) => w.voice)).size).toBe(deck.length);
-    expect(deck.map((w) => w.voice)).not.toContain(DEFAULT_VOICE_ID);
+    for (const w of deck) expect(w.voice).toBe(DEFAULT_VOICE_ID);
     for (const w of deck) expect(w.persona.relationship).toBe("stranger");
   });
 
@@ -31,6 +30,8 @@ describe("Discover deck", () => {
       age: "26-30",
     });
     expect(parseVoice("not-a-voice")).toBeUndefined();
-    expect(parseVoice(VOICES[3]!.id)).toBe(VOICES[3]!.id);
+    // Every voice but Hope is ignored, even one of the old Discover voices.
+    expect(parseVoice("DFsSziEcElk6CchtHxRP")).toBeUndefined();
+    expect(VOICES.map((v) => v.id)).toEqual([DEFAULT_VOICE_ID]);
   });
 });

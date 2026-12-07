@@ -608,7 +608,11 @@ export type Customization = {
 
 export const loadCustomization = async () =>
   (await getMeta<Customization | null>("customization")) ?? null;
-export const saveCustomization = (c: Customization) => putMeta("customization", c);
+/** Saves her look. Her own voice (a Discover match's) stays when her look is edited. */
+export async function saveCustomization(c: Customization): Promise<void> {
+  const voice = c.voice ?? (await loadCustomization())?.voice;
+  await putMeta("customization", voice ? { ...c, voice } : c);
+}
 export const clearCustomization = () => putMeta("customization", null);
 
 // ---------- her contact photo ----------
