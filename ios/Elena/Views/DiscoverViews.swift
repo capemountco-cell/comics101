@@ -23,16 +23,19 @@ struct MainTabs: View {
     @Environment(AppModel.self) private var model
     @Binding var tab: MainTab
     let onOpenChat: () -> Void
+    @State private var openFilters = false
 
     var body: some View {
         VStack(spacing: 0) {
             Group {
                 switch tab {
-                case .discover: DiscoverView(onOpenChat: onOpenChat, onChats: { tab = .chats })
+                case .discover: DiscoverView(onOpenChat: onOpenChat, onChats: { tab = .chats }, onMe: { tab = .me }, openFilters: $openFilters)
                 case .chats: ChatListView(mode: .chats, onOpenChat: onOpenChat, onDiscover: { tab = .discover })
                 case .calls: ChatListView(mode: .calls, onOpenChat: onOpenChat, onDiscover: { tab = .discover })
                 case .likes: ChatListView(mode: .likes, onOpenChat: onOpenChat, onDiscover: { tab = .discover })
-                case .me: NavigationStack { SettingsView() }.environment(\.colorScheme, .dark)
+                case .me:
+                    NavigationStack { SettingsView(onDiscoverFilters: { openFilters = true; tab = .discover }) }
+                        .environment(\.colorScheme, .dark)
                 }
             }
             .frame(maxHeight: .infinity)
@@ -52,7 +55,7 @@ struct TabBar: View {
             item(.chats, "bubble.left.fill", "Chats")
             item(.calls, "phone.fill", "Calls and voicemails")
             item(.likes, "heart.fill", "Likes")
-            item(.me, "person.fill", "Me")
+            item(.me, "slider.horizontal.3", "Customize her")
         }
         .padding(.horizontal, 8)
         .padding(.top, 10)
@@ -109,6 +112,12 @@ final class HelloPlayer: NSObject, AVAudioPlayerDelegate {
         playing = nil
     }
 
+    /// How far the note has played (0-1); read inside a TimelineView while it plays.
+    var fraction: Double {
+        guard let p = player, p.duration > 0 else { return 0 }
+        return min(1, p.currentTime / p.duration)
+    }
+
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in self.playing = nil }
     }
@@ -120,6 +129,8 @@ struct DiscoverView: View {
     @Environment(AppModel.self) private var model
     let onOpenChat: () -> Void
     let onChats: () -> Void
+    let onMe: () -> Void
+    @Binding var openFilters: Bool
 
     @State private var cards: [Card] = []
     @State private var filters: [PersonaKey: String] = [:]
@@ -172,6 +183,8 @@ struct DiscoverView: View {
         }
         .background(Light.bg)
         .task { load() }
+        .onAppear { if openFilters { openFilters = false; filtersOpen = true } }
+        .onChange(of: openFilters) { _, on in if on { openFilters = false; filtersOpen = true } }
         .onChange(of: cards) { _, _ in prefetch() }
         .fullScreenCover(item: Binding(get: { profile.map(IdentifiedString.init) }, set: { profile = $0?.value })) { item in
             if let c = cards.first(where: { $0.id == item.value }) {
@@ -201,8 +214,7 @@ struct DiscoverView: View {
                 .opacity(history.isEmpty ? 0.4 : 1).disabled(history.isEmpty)
             Text(top.map { c in "\((cards.firstIndex(of: c) ?? 0) + 1) of \(Discover.deckSize)" } ?? "All caught up")
                 .font(.system(size: 13, weight: .bold)).foregroundStyle(Light.sub).frame(maxWidth: .infinity)
-            circle("slider.horizontal.3", tint: Light.purple, label: "Shuffle her look") { filtersOpen = true }
-            if model.wallet.enabled { CoinChip(balance: model.wallet.balance) }
+            circle("person.fill", tint: Light.ink, label: "Your profile and coins") { onMe() }
         }
         .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 10)
     }
@@ -244,20 +256,18 @@ struct DiscoverView: View {
                     ForEach(0..<4) { i in Capsule().fill(.white.opacity(i == 0 ? 1 : 0.45)).frame(height: 4) }
                 }
                 Button { profile = c.id } label: {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 6) {
                         Text("\(c.persona.name), \(c.persona.age)").font(.system(size: 34, weight: .heavy)).foregroundStyle(.white)
-                        HStack(spacing: 8) { chip(tag, Light.blue); chip(vibe, Light.pink) }
+                        TagLine(tag: tag, vibe: vibe)
                     }
                 }
                 .buttonStyle(.plain).padding(.top, 16)
                 Spacer()
-                VoicePill(name: Voices.name(c.voice.isEmpty ? nil : c.voice), playing: player.playing == c.id, loading: helloLoading == c.id) {
-                    Task { await playHello(c) }
-                }
-                .padding(.bottom, 22)
                 HStack(spacing: 26) {
                     round("xmark", Light.red, .white, "Not her look") { decide(c, .passed) }
-                    round("photo.on.rectangle", .white, Light.purple, "See her profile") { profile = c.id }
+                    VoiceButton(player: player, id: c.id, loading: helloLoading == c.id, unheard: !c.hasHello) {
+                        Task { await playHello(c) }
+                    }
                     round("heart.fill", Light.green, .white, "Like her") { decide(c, .liked) }
                 }
                 .frame(maxWidth: .infinity)
@@ -266,6 +276,8 @@ struct DiscoverView: View {
             if drag > 30 { stamp("LIKE", Light.green, -12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.top, 100).padding(.leading, 24) }
             if drag < -30 { stamp("NOPE", Light.red, 12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 100).padding(.trailing, 24) }
         }
+        .contentShape(Rectangle())
+        .onTapGesture { profile = c.id }
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         .shadow(color: Color(hex: 0x28145A).opacity(0.18), radius: 15, y: 10)
     }
@@ -274,11 +286,6 @@ struct DiscoverView: View {
         Text(t).font(.system(size: 30, weight: .heavy)).foregroundStyle(c)
             .padding(.horizontal, 12).padding(.vertical, 4)
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(c, lineWidth: 4)).rotationEffect(.degrees(deg))
-    }
-
-    private func chip(_ t: String, _ c: Color) -> some View {
-        Text(t).font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-            .padding(.horizontal, 11).padding(.vertical, 5).background(c, in: RoundedRectangle(cornerRadius: 9))
     }
 
     private func round(_ icon: String, _ fg: Color, _ bg: Color, _ label: String, action: @escaping () -> Void) -> some View {
@@ -430,28 +437,68 @@ struct PillButton: ButtonStyle {
     }
 }
 
-struct VoicePill: View {
-    let name: String
-    let playing: Bool
+/// Her look and personality under her name: one quiet line of small capitals.
+struct TagLine: View {
+    let tag: String
+    let vibe: String
+    var body: some View {
+        Text("\(tag) · \(vibe)".uppercased())
+            .font(.system(size: 12, weight: .bold)).tracking(1.4).foregroundStyle(.white.opacity(0.9))
+    }
+}
+
+/// Her 10-second voice note as one round play button: a soft pulse until you've heard it, a
+/// spinner while it loads, then pause with a ring that fills as it plays.
+struct VoiceButton: View {
+    let player: HelloPlayer
+    let id: String
     let loading: Bool
+    let unheard: Bool
+    var small = false
     let action: () -> Void
 
+    @State private var pulse = false
+
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                ZStack {
-                    Circle().fill(Light.purple).frame(width: 32, height: 32)
-                    if loading { ProgressView().tint(.white).scaleEffect(0.7) }
-                    else { Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(.white) }
-                }
-                Image(systemName: "waveform").font(.system(size: 18, weight: .bold)).foregroundStyle(Light.purple)
-                Text("0:10 · \(name)").font(.system(size: 13, weight: .bold)).foregroundStyle(Light.ink)
+        let playing = player.playing == id
+        let outer: CGFloat = small ? 60 : 88
+        let inner: CGFloat = small ? 50 : 76
+        let ring: Color = small ? Light.purple : .white
+        ZStack {
+            if unheard && !playing && !loading {
+                Circle().fill(Light.purple.opacity(0.45))
+                    .scaleEffect(pulse ? 1.25 : 0.9).opacity(pulse ? 0 : 1)
+                    .animation(.easeOut(duration: 1.8).repeatForever(autoreverses: false), value: pulse)
+                    .onAppear { pulse = true }
             }
-            .padding(.leading, 6).padding(.trailing, 14).frame(height: 44)
-            .background(.white.opacity(0.92), in: Capsule())
+            if playing || loading {
+                Circle().stroke(ring.opacity(0.3), lineWidth: 4).padding(2)
+            }
+            if playing {
+                TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+                    Circle().trim(from: 0, to: player.fraction)
+                        .stroke(ring, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .rotationEffect(.degrees(-90)).padding(2)
+                        .animation(.linear(duration: 0.1), value: player.fraction)
+                }
+            }
+            Button(action: action) {
+                ZStack {
+                    Circle().fill(Light.purple)
+                    if loading { ProgressView().tint(.white) }
+                    else {
+                        Image(systemName: playing ? "pause.fill" : "play.fill")
+                            .font(.system(size: small ? 20 : 28, weight: .bold)).foregroundStyle(.white)
+                            .offset(x: playing ? 0 : (small ? 2 : 3))
+                    }
+                }
+                .frame(width: inner, height: inner)
+                .shadow(color: Light.purple.opacity(0.45), radius: 11, y: 8)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(playing ? "Pause her voice note" : "Play her voice note")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(playing ? "Stop her voice note" : "Play her 10-second voice note")
+        .frame(width: outer, height: outer)
     }
 }
 
@@ -485,11 +532,7 @@ struct ProfileView: View {
                         LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
                         VStack(alignment: .leading, spacing: 6) {
                             Text("\(card.persona.name), \(card.persona.age)").font(.system(size: 32, weight: .heavy)).foregroundStyle(.white)
-                            HStack(spacing: 8) {
-                                Text(tag).padding(.horizontal, 11).padding(.vertical, 5).background(Light.blue, in: RoundedRectangle(cornerRadius: 9))
-                                Text(vibe).padding(.horizontal, 11).padding(.vertical, 5).background(Light.pink, in: RoundedRectangle(cornerRadius: 9))
-                            }
-                            .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                            TagLine(tag: tag, vibe: vibe)
                         }
                         .padding(20)
                     }
@@ -498,7 +541,10 @@ struct ProfileView: View {
                         Text(card.blurb ?? "…").font(.system(size: 15, weight: .semibold)).foregroundStyle(Light.ink)
                             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
                             .background(.white, in: RoundedRectangle(cornerRadius: 20))
-                        VoicePill(name: Voices.name(card.voice.isEmpty ? nil : card.voice), playing: player.playing == card.id, loading: helloLoading, action: onPlay)
+                        HStack(spacing: 12) {
+                            VoiceButton(player: player, id: card.id, loading: helloLoading, unheard: !card.hasHello, small: true, action: onPlay)
+                            Text("HER VOICE NOTE · 0:10").font(.system(size: 13, weight: .heavy)).foregroundStyle(Light.sub)
+                        }
                         Text("HER PHOTOS · FREE").font(.system(size: 13, weight: .heavy)).foregroundStyle(Light.sub)
                         ForEach(Discover.photoKinds, id: \.self) { kind in
                             ZStack(alignment: .topLeading) {

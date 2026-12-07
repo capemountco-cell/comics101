@@ -19,7 +19,6 @@ struct ChatView: View {
     @State private var importing = false
     @State private var importForUnreadable = false
     @State private var shareURL: URL?
-    @State private var showHint = true
     @FocusState private var inputFocused: Bool
 
     var body: some View {
@@ -55,8 +54,6 @@ struct ChatView: View {
                 model.justLoggedIn = false
                 model.show("Logged in · your private chat is open", ms: 2600)
             }
-            try? await Task.sleep(for: .seconds(Companion.personalHint))
-            showHint = false
         }
         .navigationDestination(isPresented: $settingsOpen) { SettingsView() }
         .glassSheet(isPresented: $menuOpen) { menu }
@@ -274,17 +271,6 @@ struct ChatView: View {
                     }
                 }
                 .padding(.horizontal, 4)
-            }
-            if showHint && model.ready {
-                Button { personalOpen = true } label: {
-                    Label("Personal photo & voice note", systemImage: "pencil.line")
-                        .font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
-                        .padding(.horizontal, 16).frame(height: 44)
-                        .background(Theme.button, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
-                }
-                .buttonStyle(PressStyle())
-                .disabled(model.ordering)
             }
             composer
         }

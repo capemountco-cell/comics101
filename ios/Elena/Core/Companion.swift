@@ -10,7 +10,6 @@ enum Companion {
     static let askSimilar = "send me another one like that last pic 📸 same vibe, new pose"
     static let recentWindow = 30
     static let summarizeAt = 20
-    static let personalHint: TimeInterval = 60
     static let callsFree = true
     static let outOfCredits = "She's unavailable right now. Try again in a little while."
 

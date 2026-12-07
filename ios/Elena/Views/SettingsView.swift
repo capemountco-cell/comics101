@@ -6,6 +6,12 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    /// In the Customize her tab: a row that opens Discover's filters ("Who you see in Discover").
+    var onDiscoverFilters: (() -> Void)?
+
+    init(onDiscoverFilters: (() -> Void)? = nil) {
+        self.onDiscoverFilters = onDiscoverFilters
+    }
 
     @State private var draft = Persona.default
     @State private var saved = Customization(persona: .default, portraits: [])
@@ -33,6 +39,19 @@ struct SettingsView: View {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
+                    if let onDiscoverFilters {
+                        Button(action: onDiscoverFilters) {
+                            HStack {
+                                Text("Who you see in Discover").font(.system(size: 15, weight: .medium))
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.5))
+                            }
+                            .foregroundStyle(.white).padding(.horizontal, 16).frame(height: 56)
+                            .background(Theme.button, in: RoundedRectangle(cornerRadius: 16))
+                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.border))
+                        }
+                        .buttonStyle(.plain)
+                    }
                     photosSection
                     closenessSection
                     nameField
