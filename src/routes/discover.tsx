@@ -1,7 +1,7 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 
-import { CoinChip, LightScreen, TabBar } from "@/components/discover/TabBar";
+import { LightScreen, TabBar } from "@/components/discover/TabBar";
 import { APP_NAME, character } from "@/lib/character";
 import { base64ToBlob } from "@/lib/media";
 import {
@@ -39,8 +39,7 @@ import {
   personaAge,
   type Persona,
 } from "@/lib/persona";
-import { refreshWallet, useWallet } from "@/lib/wallet-client";
-import { voiceName } from "@/lib/voices";
+import { refreshWallet } from "@/lib/wallet-client";
 
 export const Route = createFileRoute("/discover")({
   head: () => ({
@@ -57,7 +56,6 @@ const imgSrc = (b64: string) => (b64.startsWith("/") ? b64 : `data:image/png;bas
 
 function DiscoverPage() {
   const navigate = useNavigate();
-  const wallet = useWallet();
   const [cards, setCards] = useState<Card[]>([]);
   const [filters, setFilters] = useState<DeckFilters>({});
   const [history, setHistory] = useState<string[]>([]);
@@ -67,12 +65,24 @@ function DiscoverPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [drag, setDrag] = useState(0);
   const [playing, setPlaying] = useState<string | null>(null);
+  /** How far her voice note has played (0-1), for the ring around the center button. */
+  const [progress, setProgress] = useState(0);
   const [helloLoading, setHelloLoading] = useState<string | null>(null);
   const [failed, setFailed] = useState<Set<string>>(new Set());
   const cardsRef = useRef<Card[]>([]);
   const inFlight = useRef(new Set<string>());
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const dragStart = useRef<number | null>(null);
+
+  // "Who you see in Discover" (in the Customize tab) opens the filters here.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("filters") === "1") {
+      setFiltersOpen(true);
+      url.searchParams.delete("filters");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
+  }, []);
 
   const update = useCallback((c: Card) => {
     cardsRef.current = cardsRef.current.map((x) => (x.id === c.id ? c : x));
@@ -178,6 +188,7 @@ function DiscoverPage() {
     audioRef.current?.pause();
     audioRef.current = null;
     setPlaying(null);
+    setProgress(0);
   }
 
   async function playHello(c: Card) {
@@ -200,7 +211,13 @@ function DiscoverPage() {
     }
     const audio = new Audio(URL.createObjectURL(base64ToBlob(hello.base64, "audio/mpeg")));
     audioRef.current = audio;
-    audio.onended = () => setPlaying(null);
+    audio.onended = () => {
+      setPlaying(null);
+      setProgress(0);
+    };
+    audio.ontimeupdate = () => {
+      if (audio.duration > 0) setProgress(audio.currentTime / audio.duration);
+    };
     setPlaying(c.id);
     void audio.play().catch(() => setPlaying(null));
   }
@@ -285,27 +302,7 @@ function DiscoverPage() {
         <div className="flex-1 text-center text-[13px] font-bold text-[#5B5670]">
           {top ? `${topIndex + 1} of ${DECK_SIZE}` : "All caught up"}
         </div>
-        <button
-          onClick={() => setFiltersOpen(true)}
-          aria-label="Shuffle her look"
-          className="grid h-12 w-12 place-items-center rounded-full border-0 bg-white shadow-[0_2px_8px_rgba(40,20,90,.08)]"
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#7B2FF2"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-            <circle cx="16" cy="7" r="2.3" />
-            <circle cx="8" cy="17" r="2.3" />
-          </svg>
-        </button>
-        {wallet.enabled && <CoinChip balance={wallet.balance} />}
+        <ProfileButton />
       </header>
 
       {error && (
@@ -348,6 +345,7 @@ function DiscoverPage() {
               card={top}
               drag={drag}
               playing={playing === top.id}
+              progress={playing === top.id ? progress : 0}
               helloLoading={helloLoading === top.id}
               failed={failed.has(top.id)}
               onRetry={() =>
@@ -392,6 +390,7 @@ function DiscoverPage() {
         <ProfileSheet
           card={cardsRef.current.find((c) => c.id === profile.id) ?? profile}
           playing={playing === profile.id}
+          progress={playing === profile.id ? progress : 0}
           helloLoading={helloLoading === profile.id}
           onPlay={() => void playHello(profile)}
           onClose={() => setProfile(null)}
@@ -436,6 +435,7 @@ function CardFace({
   card,
   drag,
   playing,
+  progress,
   helloLoading,
   failed,
   onRetry,
@@ -447,6 +447,7 @@ function CardFace({
   card: Card;
   drag: number;
   playing: boolean;
+  progress: number;
   helloLoading: boolean;
   failed: boolean;
   onRetry: () => void;
@@ -517,23 +518,8 @@ function CardFace({
         <div className="text-[34px] font-extrabold tracking-tight">
           {card.persona.name}, {personaAge(card.persona)}
         </div>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <span className="rounded-[9px] bg-[#2F8CF0] px-[11px] py-[5px] text-[13px] font-bold">
-            {tag}
-          </span>
-          <span className="rounded-[9px] bg-[#E556B4] px-[11px] py-[5px] text-[13px] font-bold">
-            {vibe}
-          </span>
-        </div>
+        <Tags tag={tag} vibe={vibe} className="mt-1.5" />
       </button>
-
-      <VoiceButton
-        className="absolute bottom-[112px] left-[18px]"
-        name={voiceName(card.voice || undefined)}
-        playing={playing}
-        loading={helloLoading}
-        onClick={onPlay}
-      />
 
       <div className="absolute inset-x-0 bottom-[22px] flex items-center justify-center gap-[26px]">
         <button
@@ -554,26 +540,13 @@ function CardFace({
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>
-        <button
-          onClick={onProfile}
-          aria-label="See her profile"
-          className="grid h-[72px] w-[72px] place-items-center rounded-full border-0 bg-[#7B2FF2] shadow-[0_6px_18px_rgba(123,47,242,.45)]"
-        >
-          <svg
-            width="30"
-            height="30"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#fff"
-            strokeWidth="2.2"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="3" y="5" width="18" height="14" rx="3" />
-            <circle cx="9" cy="10" r="2" fill="#fff" />
-            <path d="m4 18 5-5 4 4 3-3 4 4" />
-          </svg>
-        </button>
+        <VoiceButton
+          playing={playing}
+          progress={progress}
+          loading={helloLoading}
+          unheard={!card.hello}
+          onClick={onPlay}
+        />
         <button
           onClick={onLike}
           aria-label="Like her"
@@ -591,58 +564,127 @@ function CardFace({
   );
 }
 
-function VoiceButton({
-  name,
-  playing,
-  loading,
-  onClick,
-  className = "",
-}: {
-  name: string;
-  playing: boolean;
-  loading: boolean;
-  onClick: () => void;
-  className?: string;
-}) {
+/** Her look and personality under her name: one quiet line of small capitals. */
+function Tags({ tag, vibe, className = "" }: { tag: string; vibe: string; className?: string }) {
   return (
-    <button
-      onClick={onClick}
-      aria-label={playing ? "Stop her voice note" : "Play her 10-second voice note"}
-      className={`flex h-11 items-center gap-2.5 rounded-full border-0 bg-white/90 pr-3.5 pl-1.5 text-[#111] ${className}`}
+    <div className={`text-[12px] font-bold tracking-[.12em] text-white/90 uppercase ${className}`}>
+      {tag} · {vibe}
+    </div>
+  );
+}
+
+/** Your profile and coins (Me), top right of Discover. */
+function ProfileButton() {
+  return (
+    <Link
+      to="/settings"
+      aria-label="Your profile and coins"
+      className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-[0_2px_8px_rgba(40,20,90,.08)]"
     >
-      <span className="grid h-8 w-8 place-items-center rounded-full bg-[#7B2FF2]">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="7.5" r="4.5" fill="#111" />
+        <path d="M3.5 21c.6-4.6 4-7.5 8.5-7.5s7.9 2.9 8.5 7.5z" fill="#111" />
+      </svg>
+    </Link>
+  );
+}
+
+const RING = 2 * Math.PI * 41;
+
+/**
+ * Her 10-second voice note as one round play button: a soft pulse until you've heard it, a
+ * spinner while it loads, then pause with a ring that fills as it plays.
+ */
+function VoiceButton({
+  playing,
+  progress,
+  loading,
+  unheard,
+  onClick,
+  size = "large",
+}: {
+  playing: boolean;
+  progress: number;
+  loading: boolean;
+  unheard: boolean;
+  onClick: () => void;
+  size?: "large" | "small";
+}) {
+  const outer = size === "large" ? 88 : 60;
+  const inner = size === "large" ? 76 : 50;
+  const icon = size === "large" ? 30 : 22;
+  // On her photo the ring is white; on the light profile page, purple.
+  const ring = size === "large" ? "#fff" : "#7B2FF2";
+  const track = size === "large" ? "rgba(255,255,255,.35)" : "rgba(123,47,242,.25)";
+  return (
+    <div
+      className="relative grid shrink-0 place-items-center"
+      style={{ width: outer, height: outer }}
+    >
+      {unheard && !playing && !loading && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 animate-ping rounded-full bg-[#7B2FF2] opacity-40 [animation-duration:1.8s]"
+        />
+      )}
+      <svg
+        width={outer}
+        height={outer}
+        viewBox="0 0 88 88"
+        aria-hidden="true"
+        className="absolute inset-0 -rotate-90"
+      >
+        {(playing || loading) && (
+          <circle cx="44" cy="44" r="41" fill="none" stroke={track} strokeWidth="4" />
+        )}
+        {playing && (
+          <circle
+            cx="44"
+            cy="44"
+            r="41"
+            fill="none"
+            stroke={ring}
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray={RING}
+            strokeDashoffset={RING * (1 - progress)}
+            style={{ transition: "stroke-dashoffset .25s linear" }}
+          />
+        )}
+      </svg>
+      <button
+        onClick={onClick}
+        aria-label={playing ? "Pause her voice note" : "Play her voice note"}
+        className="relative grid place-items-center rounded-full border-0 bg-[#7B2FF2] shadow-[0_8px_22px_rgba(123,47,242,.45)]"
+        style={{ width: inner, height: inner }}
+      >
         {loading ? (
-          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+          <span className="h-7 w-7 animate-spin rounded-full border-[3px] border-white/35 border-t-white" />
         ) : playing ? (
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-            <rect x="2" y="1.5" width="3" height="9" rx="1" fill="#fff" />
-            <rect x="7" y="1.5" width="3" height="9" rx="1" fill="#fff" />
+          <svg width={icon} height={icon} viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="4.5" width="4" height="15" rx="1.4" fill="#fff" />
+            <rect x="14" y="4.5" width="4" height="15" rx="1.4" fill="#fff" />
           </svg>
         ) : (
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M3 1.5v9l7.5-4.5z" fill="#fff" />
+          <svg
+            width={icon}
+            height={icon}
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            style={{ marginLeft: icon / 8 }}
+          >
+            <path d="M7 4.5v15l12.5-7.5z" fill="#fff" />
           </svg>
         )}
-      </span>
-      <svg
-        width="54"
-        height="18"
-        viewBox="0 0 54 18"
-        aria-hidden="true"
-        className={playing ? "animate-pulse" : ""}
-      >
-        <g stroke="#7B2FF2" strokeWidth="3" strokeLinecap="round">
-          <path d="M2 7v4M9 4v10M16 1v16M23 5v8M30 3v12M37 7v4M44 2v14M51 6v6" />
-        </g>
-      </svg>
-      <span className="text-[13px] font-bold">0:10 · {name}</span>
-    </button>
+      </button>
+    </div>
   );
 }
 
 function ProfileSheet({
   card,
   playing,
+  progress,
   helloLoading,
   onPlay,
   onClose,
@@ -652,6 +694,7 @@ function ProfileSheet({
 }: {
   card: Card;
   playing: boolean;
+  progress: number;
   helloLoading: boolean;
   onPlay: () => void;
   onClose: () => void;
@@ -730,14 +773,7 @@ function ProfileSheet({
           <div className="text-[32px] font-extrabold tracking-tight">
             {card.persona.name}, {personaAge(card.persona)}
           </div>
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            <span className="rounded-[9px] bg-[#2F8CF0] px-[11px] py-[5px] text-[13px] font-bold">
-              {tag}
-            </span>
-            <span className="rounded-[9px] bg-[#E556B4] px-[11px] py-[5px] text-[13px] font-bold">
-              {vibe}
-            </span>
-          </div>
+          <Tags tag={tag} vibe={vibe} className="mt-1" />
         </div>
       </div>
 
@@ -745,13 +781,19 @@ function ProfileSheet({
         <p className="m-0 rounded-[20px] bg-white p-4 text-[15px] leading-snug font-semibold shadow-[0_2px_8px_rgba(40,20,90,.06)]">
           {card.blurb ?? "…"}
         </p>
-        <VoiceButton
-          className="self-start shadow-[0_2px_8px_rgba(40,20,90,.08)]"
-          name={voiceName(card.voice || undefined)}
-          playing={playing}
-          loading={helloLoading}
-          onClick={onPlay}
-        />
+        <div className="flex items-center gap-3">
+          <VoiceButton
+            size="small"
+            playing={playing}
+            progress={progress}
+            loading={helloLoading}
+            unheard={!card.hello}
+            onClick={onPlay}
+          />
+          <span className="text-[13px] font-extrabold tracking-[.06em] text-[#5B5670] uppercase">
+            Her voice note · 0:10
+          </span>
+        </div>
         <div className="text-[13px] font-extrabold tracking-[.06em] text-[#5B5670] uppercase">
           Her photos · free
         </div>
