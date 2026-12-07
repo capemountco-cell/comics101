@@ -49,6 +49,25 @@ export function seededRandom(seed: number): () => number {
 const pickFrom = <T>(list: readonly T[], r: () => number): T =>
   list[Math.floor(r() * list.length)]!;
 
+/**
+ * Some options are weighted in Discover so the deck has a real mix of body types instead of
+ * mostly the biggest choices. Shares must add up to 1; same weights in the iOS app.
+ */
+const WEIGHTS: Partial<Record<PersonaKey, Record<string, number>>> = {
+  bust: { medium: 0.4, large: 0.35, "very-large": 0.15, huge: 0.1 },
+};
+
+function pickWeighted(key: PersonaKey, ids: string[], r: () => number): string {
+  const w = WEIGHTS[key];
+  if (!w) return pickFrom(ids, r);
+  let x = r();
+  for (const id of ids) {
+    x -= w[id] ?? 0;
+    if (x < 0) return id;
+  }
+  return ids[ids.length - 1]!;
+}
+
 /** One random woman: every option random unless the filters fix it. */
 export function randomPersona(
   r: () => number,
@@ -59,7 +78,7 @@ export function randomPersona(
   for (const key of Object.keys(PERSONA_OPTIONS) as PersonaKey[]) {
     const fixed = (filters as Record<string, string | undefined>)[key];
     const ids = PERSONA_OPTIONS[key].map((o) => o.id);
-    p[key] = fixed && ids.includes(fixed) ? fixed : pickFrom(ids, r);
+    p[key] = fixed && ids.includes(fixed) ? fixed : pickWeighted(key, ids, r);
   }
   // Discover is about meeting someone new.
   p.relationship = "stranger";

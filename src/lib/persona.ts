@@ -2,6 +2,7 @@
 // choice from these lists, validated on the server, so the description sent to the models is
 // always one we wrote. Ages start at 21: nothing framed as young is offered.
 import { character } from "./character";
+import { personaStyle } from "./persona-style";
 
 type Option = { id: string; label: string; prompt: string };
 
@@ -223,14 +224,18 @@ export function personaJewelry(p: Persona): string {
 
 /** Her look in words, used for every photo (jewellery last; leave it out with jewelry: false). */
 export function personaAppearance(p: Persona, opts: { jewelry?: boolean } = {}): string {
+  const style = personaStyle(p);
   return [
     `${pick("age", p.age).prompt} ${pick("ethnicity", p.ethnicity).prompt} woman`,
     `${pick("hairColor", p.hairColor).prompt}, ${pick("hairStyle", p.hairStyle).prompt}`,
     pick("eyes", p.eyes).prompt,
     SKIN[p.ethnicity] ?? SKIN["nordic"],
-    "full natural lips, softly defined brows",
+    ...(style
+      ? [style.feature]
+      : ["light freckles across her nose and cheeks", "full natural lips, softly defined brows"]),
     `${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt} and ${pick("butt", p.butt).prompt}`,
-    "minimal no-makeup look",
+    style ? style.makeup : "minimal no-makeup look",
+    ...(style ? [`her style: ${style.aesthetic}`] : []),
     pick("tattoos", p.tattoos).prompt,
     ...(opts.jewelry === false ? [] : [personaJewelry(p)]),
   ].join(", ");
@@ -238,9 +243,8 @@ export function personaAppearance(p: Persona, opts: { jewelry?: boolean } = {}):
 
 /** Skin tone and features for each ethnicity, so the image model doesn't drift to a default. */
 const SKIN: Record<string, string> = {
-  nordic: "fair Nordic skin with a few freckles and rosy cheeks, Scandinavian facial features",
-  european:
-    "sun-kissed olive European skin with light freckles and rosy cheeks, Southern European facial features",
+  nordic: "fair Nordic skin with rosy cheeks, Scandinavian facial features",
+  european: "sun-kissed olive European skin with rosy cheeks, Southern European facial features",
   latina: "warm golden-tan Latina skin, Latin American facial features",
   black: "deep brown skin, Black African facial features",
   "east-asian":

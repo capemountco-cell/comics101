@@ -30,9 +30,10 @@ import { screenReferences } from "./moderation";
 import { decodeReferences, makePhoto, referencesFor, toBase64 } from "./photos";
 import { freshPortrait, isPortraitOutOfCredits } from "./portrait";
 import { coinsEnabled, returnDiscover, takeDiscover } from "./wallet";
+import { personaStyle } from "@/lib/persona-style";
 
 /** The three profile shots. Outdoors, the background is blurred and nobody else is in it. */
-const SHOTS: Record<ProfilePhotoKind, PhotoRequest> = {
+const BASE_SHOTS: Record<ProfilePhotoKind, PhotoRequest> = {
   bikini: {
     scene:
       "a sunny beach at golden hour, the sea and sand softly blurred behind her, an empty stretch of beach with nobody else around",
@@ -62,13 +63,50 @@ const BLURB_PROMPT = `You write the one-line bio on a dating-app style profile f
 
 const HELLO_PROMPT = `You write a 10-second voice note (about 25 spoken words) a fictional adult woman leaves for a man who is looking at her profile in a dating-style app. She introduces herself by first name, says one specific, playful thing about herself, and ends with a flirty invitation to swipe right and say hi. Warm and teasing, never explicit. Natural speech with commas and full stops. No emojis, no stage directions, no dashes, no quotation marks. Reply as JSON: {"script": "..."}`;
 
-const describe = (p: Persona) =>
-  [
+/** Her three profile shots in her own settings and outfits (Elena keeps the defaults). */
+function profileShot(kind: ProfilePhotoKind, p: Persona): PhotoRequest {
+  const base = BASE_SHOTS[kind];
+  const s = personaStyle(p);
+  if (!s) return base;
+  if (kind === "bikini")
+    return {
+      ...base,
+      scene: `${s.swim.scene}, softly blurred behind her, nobody else around`,
+      outfit: s.swim.outfit,
+      pose: `standing in the sun, with ${s.expression}`,
+    };
+  if (kind === "lingerie")
+    return {
+      ...base,
+      scene: s.lingerie.scene,
+      outfit: s.lingerie.outfit,
+      pose: `posing for the camera, with ${s.expression}`,
+    };
+  return {
+    ...base,
+    scene: `${s.casualScene}, the background softly blurred, no other people in focus`,
+    outfit: s.outfit,
+    pose: `candid and natural, with ${s.expression}`,
+  };
+}
+
+const describe = (p: Persona) => {
+  const s = personaStyle(p);
+  return [
     `Name: ${p.name}`,
     `Age: ${personaAge(p)}`,
     `Look: ${personaAppearance(p, { jewelry: false })}`,
     `Personality: ${personaLabel("personality", p.personality)}, ${personaPersonality(p)}`,
+    ...(s
+      ? [
+          `Lives in: ${s.city}`,
+          `Job: ${s.job}`,
+          `Into: ${s.hobbies}`,
+          `A detail about her: she ${s.quirk}`,
+        ]
+      : []),
   ].join("\n");
+};
 
 // ---------- daily caps ----------
 
@@ -263,7 +301,7 @@ export async function handleDiscover(request: Request): Promise<Response> {
             null,
           );
       const r = await makePhoto(
-        SHOTS[kind],
+        profileShot(kind, persona),
         references,
         "medium",
         undefined,

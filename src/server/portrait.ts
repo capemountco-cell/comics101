@@ -15,6 +15,8 @@ import {
   type Persona,
 } from "@/lib/persona";
 
+import { personaPhotoStyle, personaStyle } from "@/lib/persona-style";
+
 import { models, requestImage, type ImageRequest } from "./openai";
 import { screenReferences } from "./moderation";
 import { decodeReferences, loadReferences, toBase64 } from "./photos";
@@ -58,7 +60,7 @@ function portraitPrompt(p: Persona, shot: string, start: Start): string {
     lead,
     `She is clearly an adult, ${personaAge(p)} years old.`,
     `The shot: ${shot}. Her face is clearly visible and in sharp focus.`,
-    `Style: ${character.photoStyle}. Non-explicit. No text, no watermark, no other people.`,
+    `Style: ${personaPhotoStyle(p)}. Non-explicit. No text, no watermark, no other people.`,
   ].join(" ");
 }
 
@@ -93,7 +95,12 @@ async function onePortrait(
 
 /** One portrait of a brand-new woman from her description alone (a Discover card). */
 export async function freshPortrait(persona: Persona): Promise<Uint8Array | null> {
-  return onePortrait(persona, SHOTS[0], [], "fresh");
+  const s = personaStyle(persona);
+  // Each new face has her own setting, outfit and kind of photo, not one shared café selfie.
+  const shot = s
+    ? `a head-to-chest ${s.portrait.shot} in ${s.portrait.scene}, wearing ${s.outfit}, with ${s.expression}`
+    : SHOTS[0];
+  return onePortrait(persona, shot, [], "fresh");
 }
 
 /** True when an error means the image account is out of credits. */
