@@ -738,6 +738,8 @@ struct MatchView: View {
         .foregroundStyle(.white).padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(LinearGradient(colors: [Light.purple, Light.pink], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        // Light status-bar text over the purple.
+        .preferredColorScheme(.dark)
     }
 }
 
