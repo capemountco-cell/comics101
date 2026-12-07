@@ -901,12 +901,7 @@ function ProfileSheet({
           unheard={!card.hello}
           onClick={onPlay}
         />
-        <div className="mt-2 flex items-center gap-2">
-          <span className="text-[17px] font-extrabold">Her photos</span>
-          <span className="rounded-full bg-[#EEF6DF] px-2.5 py-0.5 text-[11px] font-extrabold text-[#4F7A0B]">
-            Free
-          </span>
-        </div>
+        <div className="mt-2 text-[17px] font-extrabold">Her photos</div>
         <div className="grid grid-cols-1 gap-3">
           {PROFILE_PHOTOS.map((kind) => (
             <figure
@@ -929,9 +924,6 @@ function ProfileSheet({
                   </span>
                 </div>
               )}
-              <figcaption className="absolute top-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-extrabold">
-                {PROFILE_PHOTO_LABELS[kind]}
-              </figcaption>
             </figure>
           ))}
         </div>

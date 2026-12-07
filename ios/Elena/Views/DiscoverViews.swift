@@ -635,12 +635,8 @@ struct ProfileView: View {
                             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
                             .background(.white, in: RoundedRectangle(cornerRadius: 20))
                         VoiceCard(player: player, id: card.id, loading: helloLoading, unheard: !card.hasHello, action: onPlay)
-                        HStack(spacing: 8) {
-                            Text("Her photos").font(.system(size: 17, weight: .heavy)).foregroundStyle(Light.ink)
-                            Text("Free").font(.system(size: 11, weight: .heavy)).foregroundStyle(Light.coin)
-                                .padding(.horizontal, 9).padding(.vertical, 3).background(Color(hex: 0xEEF6DF), in: Capsule())
-                        }
-                        .padding(.top, 4)
+                        Text("Her photos").font(.system(size: 17, weight: .heavy)).foregroundStyle(Light.ink)
+                            .padding(.top, 4)
                         ForEach(Discover.photoKinds, id: \.self) { kind in
                             ZStack(alignment: .topLeading) {
                                 Color(hex: 0xD9D5EA)
@@ -653,8 +649,6 @@ struct ProfileView: View {
                                     }
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 }
-                                Text(Discover.photoLabels[kind] ?? kind).font(.system(size: 12, weight: .heavy)).foregroundStyle(Light.ink)
-                                    .padding(.horizontal, 12).padding(.vertical, 4).background(.white.opacity(0.9), in: Capsule()).padding(12)
                             }
                             .aspectRatio(4 / 5, contentMode: .fit)
                             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
