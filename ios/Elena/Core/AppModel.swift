@@ -99,7 +99,7 @@ final class AppModel {
             return img
         }
         if let id = photos.last?.photoId { return image(id) }
-        return nil
+        return openChatId == AppModel.mainChat ? Bundled.image("ref-3") : nil
     }
 
     func image(_ id: String) -> UIImage? {

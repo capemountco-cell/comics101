@@ -25,8 +25,8 @@ struct MessageRow: View {
                     }
                 }
                 .frame(width: 224)
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 6, bottomTrailingRadius: 16, topTrailingRadius: 16))
-                .overlay(UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 6, bottomTrailingRadius: 16, topTrailingRadius: 16).stroke(Theme.border))
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 6, bottomTrailingRadius: 20, topTrailingRadius: 20))
+                .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.05), radius: 2, y: 1)
             }
             .buttonStyle(PressStyle(scale: 0.98))
             .accessibilityLabel("Photo from \(model.herName)")
@@ -45,7 +45,7 @@ struct LockedPhotoCard: View {
     let cost: Int
 
     var body: some View {
-        let shape = UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 6, bottomTrailingRadius: 16, topTrailingRadius: 16)
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 6, bottomTrailingRadius: 20, topTrailingRadius: 20)
         let busy = model.unlocking == messageId
         ZStack {
             if let img = model.image(photoId) {
@@ -84,7 +84,6 @@ struct LockedPhotoCard: View {
         }
         .frame(width: 224, height: 336)
         .clipShape(shape)
-        .overlay(shape.stroke(Theme.border))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Locked photo from \(model.herName)")
     }
@@ -99,17 +98,17 @@ struct TextBubble: View {
     var body: some View {
         let user = role == .user
         let shape = UnevenRoundedRectangle(
-            topLeadingRadius: 16, bottomLeadingRadius: user ? 16 : 6,
-            bottomTrailingRadius: user ? 6 : 16, topTrailingRadius: 16)
+            topLeadingRadius: 20, bottomLeadingRadius: user ? 20 : 6,
+            bottomTrailingRadius: user ? 6 : 20, topTrailingRadius: 20)
         HStack {
             if user { Spacer(minLength: 0) }
             Text(text)
                 .font(.system(size: 15))
-                .foregroundStyle(user ? Theme.ink : .white)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(user ? Theme.text : Theme.card, in: shape)
-                .overlay { if !user { shape.stroke(Theme.border) } }
+                .foregroundStyle(user ? .white : Light.ink)
+                .padding(.horizontal, 15)
+                .padding(.vertical, 11)
+                .background(user ? Light.purple : .white, in: shape)
+                .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.05), radius: 2, y: 1)
                 .frame(maxWidth: UIScreen.main.bounds.width * 0.78, alignment: user ? .trailing : .leading)
                 .onTapGesture {
                     guard copyable else { return }
@@ -126,14 +125,14 @@ struct TypingIndicator: View {
     var body: some View {
         HStack(spacing: 5) {
             ForEach(0..<3) { i in
-                Circle().fill(.white.opacity(0.6)).frame(width: 7, height: 7)
+                Circle().fill(Light.faint).frame(width: 7, height: 7)
                     .offset(y: phase ? -3 : 2)
                     .animation(.easeInOut(duration: 0.45).repeatForever().delay(Double(i) * 0.15), value: phase)
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
-        .background(Theme.card, in: UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 6, bottomTrailingRadius: 16, topTrailingRadius: 16))
-        .overlay(UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 6, bottomTrailingRadius: 16, topTrailingRadius: 16).stroke(Theme.border))
+        .background(.white, in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 6, bottomTrailingRadius: 20, topTrailingRadius: 20))
+        .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.05), radius: 2, y: 1)
         .onAppear { phase = true }
     }
 }
@@ -146,19 +145,19 @@ struct CallLogCard: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: "phone.fill").font(.system(size: 15)).foregroundStyle(Theme.green)
-                    .frame(width: 36, height: 36).background(Theme.greenTint, in: RoundedRectangle(cornerRadius: 10))
+                Image(systemName: "phone.fill").font(.system(size: 15)).foregroundStyle(Color(hex: 0x2E8A57))
+                    .frame(width: 36, height: 36).background(Color(hex: 0xE3F6EA), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Voice call").font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
-                    Text(voice.map { "\(length) · \($0) voice" } ?? length).font(Theme.mono(11)).foregroundStyle(.white.opacity(0.55))
+                    Text("Voice call").font(.system(size: 14, weight: .bold)).foregroundStyle(Light.ink)
+                    Text(voice.map { "\(length) · \($0) voice" } ?? length).font(.system(size: 12, weight: .semibold)).foregroundStyle(Light.sub)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.4))
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Light.faint)
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
             .frame(width: 256)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.border))
+            .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.05), radius: 2, y: 1)
         }
         .buttonStyle(PressStyle(scale: 0.98))
     }
@@ -229,29 +228,29 @@ struct VoiceNoteBubble: View {
             HStack(spacing: 12) {
                 Button { clip.load(model.media(audioId)); clip.toggle() } label: {
                     Image(systemName: clip.playing ? "pause.fill" : "play.fill")
-                        .font(.system(size: 15)).foregroundStyle(.black)
-                        .frame(width: 40, height: 40).background(.white, in: Circle())
+                        .font(.system(size: 15)).foregroundStyle(.white)
+                        .frame(width: 40, height: 40).background(Light.purple, in: Circle())
                 }
                 .buttonStyle(PressStyle(scale: 0.94))
                 .accessibilityLabel(clip.playing ? "Pause voice note" : "Play voice note")
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.15))
-                        Capsule().fill(.white).frame(width: geo.size.width * clip.progress)
+                        Capsule().fill(Color(hex: 0xE6E3EF))
+                        Capsule().fill(Light.purple).frame(width: geo.size.width * clip.progress)
                     }
                 }
                 .frame(height: 4)
                 Text(clip.duration.map { Companion.clock(Int($0.rounded())) } ?? "…")
-                    .font(Theme.mono(11)).foregroundStyle(.white.opacity(0.6))
+                    .font(.system(size: 11, weight: .semibold)).monospacedDigit().foregroundStyle(Light.sub)
             }
             if !transcript.isEmpty {
-                Text(transcript).font(.system(size: 13)).foregroundStyle(.white.opacity(0.7))
+                Text(transcript).font(.system(size: 13)).foregroundStyle(Light.sub)
             }
         }
         .padding(12)
         .frame(width: 256)
-        .background(Theme.card, in: UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 6, bottomTrailingRadius: 16, topTrailingRadius: 16))
-        .overlay(UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 6, bottomTrailingRadius: 16, topTrailingRadius: 16).stroke(Theme.border))
+        .background(.white, in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 6, bottomTrailingRadius: 20, topTrailingRadius: 20))
+        .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.05), radius: 2, y: 1)
         .onAppear { clip.load(model.media(audioId)) }
         .onDisappear { clip.stop() }
     }
@@ -270,12 +269,12 @@ struct PhotoProgressView: View {
             let pct = progress.percent(at: ctx.date)
             VStack(alignment: .leading, spacing: 8) {
                 Spacer()
-                Text(title).font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))
-                Text("\(Int(pct))%").font(.system(size: 24, weight: .semibold)).monospacedDigit()
+                Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(Light.sub)
+                Text("\(Int(pct))%").font(.system(size: 24, weight: .heavy)).monospacedDigit().foregroundStyle(Light.ink)
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.15))
-                        Capsule().fill(.white).frame(width: geo.size.width * pct / 100)
+                        Capsule().fill(Color(hex: 0xE6E3EF))
+                        Capsule().fill(Light.purple).frame(width: geo.size.width * pct / 100)
                     }
                 }
                 .frame(height: 6)
@@ -283,8 +282,8 @@ struct PhotoProgressView: View {
             .padding(16)
             .frame(width: fullWidth ? nil : 208, height: fullWidth ? 96 : 288)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .background(Theme.card, in: UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 6, bottomTrailingRadius: 16, topTrailingRadius: 16))
-            .overlay(UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 6, bottomTrailingRadius: 16, topTrailingRadius: 16).stroke(Theme.border))
+            .background(.white, in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 6, bottomTrailingRadius: 20, topTrailingRadius: 20))
+            .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.05), radius: 2, y: 1)
             .opacity(pulse ? 0.85 : 1)
         }
         .onAppear { withAnimation(.easeInOut(duration: 1).repeatForever()) { pulse = true } }
