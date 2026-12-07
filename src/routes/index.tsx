@@ -97,6 +97,7 @@ import {
   type StoredMemory,
   type StoredMessage,
 } from "@/lib/device";
+import { markChatSeen } from "@/lib/chat-list";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -334,6 +335,17 @@ function ChatPage() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, draft, photoPending]);
+
+  // Whatever she says while this chat is on screen counts as read on the Chats tab.
+  useEffect(() => {
+    if (!ready) return;
+    const seen = () => {
+      if (document.visibilityState === "visible") markChatSeen(openChatId());
+    };
+    seen();
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, [ready, messages]);
 
   // She leaves voicemails while you're away: check when the chat opens and every minute after.
   useEffect(() => {

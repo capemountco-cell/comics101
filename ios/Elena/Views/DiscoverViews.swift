@@ -909,7 +909,16 @@ struct ChatListView: View {
                             Spacer()
                             Text(when(r.last?.createdAt)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex: 0x8A86A0))
                         }
-                        Text(preview(r.last)).font(.system(size: 14)).foregroundStyle(Light.sub).lineLimit(1)
+                        HStack(spacing: 8) {
+                            let unread = ChatSeen.isUnread(id: r.id, last: r.last)
+                            Text(preview(r.last)).font(.system(size: 14, weight: unread ? .bold : .regular))
+                                .foregroundStyle(unread ? Light.ink : Light.sub).lineLimit(1)
+                            if unread {
+                                Spacer(minLength: 0)
+                                Circle().fill(Light.purple).frame(width: 10, height: 10)
+                                    .accessibilityLabel("New message")
+                            }
+                        }
                     }
                 }
                 .padding(12).background(.white, in: RoundedRectangle(cornerRadius: 20))
@@ -1027,4 +1036,20 @@ struct ChatListView: View {
 struct IdentifiedString: Identifiable {
     let value: String
     var id: String { value }
+}
+
+/// When each chat was last on screen, so the Chats tab can mark messages she sent since.
+enum ChatSeen {
+    private static let key = "elena.chatSeen"
+    static func mark(_ id: String) {
+        var seen = UserDefaults.standard.dictionary(forKey: key) as? [String: Double] ?? [:]
+        seen[id] = Double(Clock.ms())
+        UserDefaults.standard.set(seen, forKey: key)
+    }
+    /// True when her latest message arrived after you last looked at the chat.
+    static func isUnread(id: String, last: StoredMessage?, seen: [String: Double]? = nil) -> Bool {
+        let times = seen ?? (UserDefaults.standard.dictionary(forKey: key) as? [String: Double] ?? [:])
+        guard let last, last.role == .assistant, let at = times[id] else { return false }
+        return Double(last.createdAt) > at
+    }
 }

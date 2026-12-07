@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 
 import { CoinChip, LightScreen, ScreenHeader, TabBar } from "@/components/discover/TabBar";
 import { APP_NAME } from "@/lib/character";
-import { listChats, preview, when, type ChatRow } from "@/lib/chat-list";
-import { ageConfirmed, openChatId, switchChat } from "@/lib/device";
+import { isUnread, listChats, preview, when, type ChatRow } from "@/lib/chat-list";
+import { ageConfirmed, switchChat } from "@/lib/device";
 import { personaAge } from "@/lib/persona";
 import { refreshWallet, useWallet } from "@/lib/wallet-client";
 
@@ -77,32 +77,42 @@ function ChatsPage() {
           Messages
         </div>
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {talking.map((r) => (
-            <li key={r.id}>
-              <button
-                onClick={() => void open(r.id)}
-                className="flex w-full items-center gap-3 rounded-[20px] border-0 bg-white p-3 text-left shadow-[0_2px_8px_rgba(40,20,90,.06)]"
-              >
-                <Avatar row={r} size={56} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline gap-2">
-                    <span className="flex-1 truncate text-base font-extrabold">
-                      {r.persona.name}, {personaAge(r.persona)}
-                      {openChatId() === r.id && (
-                        <span className="ml-1.5 text-xs font-bold text-[#7B2FF2]">· open</span>
+          {talking.map((r) => {
+            const unread = isUnread(r);
+            return (
+              <li key={r.id}>
+                <button
+                  onClick={() => void open(r.id)}
+                  className="flex w-full items-center gap-3 rounded-[20px] border-0 bg-white p-3 text-left shadow-[0_2px_8px_rgba(40,20,90,.06)]"
+                >
+                  <Avatar row={r} size={56} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline gap-2">
+                      <span className="flex-1 truncate text-base font-extrabold">
+                        {r.persona.name}, {personaAge(r.persona)}
+                      </span>
+                      <span className="shrink-0 text-xs font-semibold text-[#8A86A0]">
+                        {when(r.last?.createdAt)}
+                      </span>
+                    </span>
+                    <span className="mt-0.5 flex items-center gap-2">
+                      <span
+                        className={`min-w-0 flex-1 truncate text-sm ${unread ? "font-bold text-[#111]" : "text-[#5B5670]"}`}
+                      >
+                        {preview(r.last)}
+                      </span>
+                      {unread && (
+                        <span
+                          aria-label="New message"
+                          className="size-2.5 shrink-0 rounded-full bg-[#7B2FF2]"
+                        />
                       )}
                     </span>
-                    <span className="shrink-0 text-xs font-semibold text-[#8A86A0]">
-                      {when(r.last?.createdAt)}
-                    </span>
                   </span>
-                  <span className="mt-0.5 block truncate text-sm text-[#5B5670]">
-                    {preview(r.last)}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
+                </button>
+              </li>
+            );
+          })}
         </ul>
         {rows && rows.length === 1 && (
           <button

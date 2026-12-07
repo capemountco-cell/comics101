@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 /// The main chat (/): header, messages, composer, and every sheet the chat opens.
 struct ChatView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
     let onLogin: () -> Void
     var onBack: (() -> Void)? = nil
 
@@ -42,8 +43,12 @@ struct ChatView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: model.toast)
+        // Whatever she says while this chat is on screen counts as read on the Chats tab.
+        .onChange(of: model.messages.count) { if scenePhase == .active { ChatSeen.mark(model.openChatId) } }
+        .onChange(of: scenePhase) { _, p in if p == .active { ChatSeen.mark(model.openChatId) } }
         .task {
             await model.start()
+            ChatSeen.mark(model.openChatId)
             // From the Calls tab: her call screen or her voicemails.
             if let open = model.pendingOpen {
                 model.pendingOpen = nil
