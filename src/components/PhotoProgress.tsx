@@ -33,18 +33,18 @@ export function PhotoProgress({ state, label: custom }: { state: ProgressState; 
       aria-valuemax={100}
       aria-valuenow={pct}
       aria-label={label}
-      className="relative flex h-72 w-52 flex-col justify-end overflow-hidden rounded-2xl rounded-bl-md border border-[#262628] bg-[#171718] p-3.5 backdrop-blur-2xl"
+      className="relative flex h-72 w-52 flex-col justify-end overflow-hidden rounded-[20px] rounded-bl-md bg-white p-3.5 shadow-[0_1px_4px_rgba(40,20,90,.05)]"
     >
-      <div aria-hidden className="absolute inset-0 animate-pulse bg-[#171718]" />
+      <div aria-hidden className="absolute inset-0 animate-pulse bg-[#F1EAFE]" />
       <div className="relative flex items-end justify-between gap-2">
-        <span className="text-xs leading-snug text-white/70">{label}</span>
-        <span className="text-2xl font-semibold tabular-nums tracking-tight text-white">
+        <span className="text-xs font-semibold leading-snug text-[#5B5670]">{label}</span>
+        <span className="text-2xl font-extrabold tabular-nums tracking-tight text-[#111]">
           {pct}%
         </span>
       </div>
-      <div className="relative mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/15">
+      <div className="relative mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#E6E3EF]">
         <div
-          className="h-full rounded-full bg-white transition-[width] duration-150 ease-linear"
+          className="h-full rounded-full bg-[#7B2FF2] transition-[width] duration-150 ease-linear"
           style={{ width: `${pct}%` }}
         />
       </div>
