@@ -43,11 +43,26 @@ enum Discover {
         mutating func pick<T>(_ list: [T]) -> T { list[min(list.count - 1, Int(next() * Double(list.count)))] }
     }
 
+    /// Weighted options so a deck has a real mix of body types (same shares as the web app).
+    static let weights: [PersonaKey: [String: Double]] = [
+        .bust: ["medium": 0.4, "large": 0.35, "very-large": 0.15, "huge": 0.1],
+    ]
+
+    static func pickWeighted(_ key: PersonaKey, _ ids: [String], _ r: inout Seeded) -> String {
+        guard let w = weights[key] else { return r.pick(ids) }
+        var x = r.next()
+        for id in ids {
+            x -= w[id] ?? 0
+            if x < 0 { return id }
+        }
+        return ids[ids.count - 1]
+    }
+
     static func randomPersona(_ r: inout Seeded, filters: [PersonaKey: String], taken: [String]) -> Persona {
         var values: [PersonaKey: String] = [:]
         for key in PersonaKey.allCases {
             let ids = key.options.map(\.id)
-            if let fixed = filters[key], ids.contains(fixed) { values[key] = fixed } else { values[key] = r.pick(ids) }
+            if let fixed = filters[key], ids.contains(fixed) { values[key] = fixed } else { values[key] = pickWeighted(key, ids, &r) }
         }
         values[.relationship] = "stranger"
         let pool = (names[values[.ethnicity]!] ?? names["european"]!).filter { !taken.contains($0) }
