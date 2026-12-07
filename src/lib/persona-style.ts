@@ -406,6 +406,30 @@ const CITIES = [
   "Atlanta",
 ];
 
+/** Where she lives as a dating profile shows it: state or province code where one is used, else the city. */
+const CITY_TAGS: Record<string, string> = {
+  Austin: "TX, USA",
+  Barcelona: "Barcelona, Spain",
+  Melbourne: "VIC, Australia",
+  Toronto: "ON, Canada",
+  Miami: "FL, USA",
+  Berlin: "Berlin, Germany",
+  Seattle: "WA, USA",
+  London: "London, UK",
+  Chicago: "IL, USA",
+  "San Diego": "CA, USA",
+  Amsterdam: "Amsterdam, NL",
+  Denver: "CO, USA",
+  "New Orleans": "LA, USA",
+  Brooklyn: "NY, USA",
+  Vancouver: "BC, Canada",
+  Nashville: "TN, USA",
+  Copenhagen: "Copenhagen, Denmark",
+  "Los Angeles": "CA, USA",
+  Dublin: "Dublin, Ireland",
+  Atlanta: "GA, USA",
+};
+
 const QUIRKS = [
   "has a rescue dog called Biscuit who hates her ex",
   "is learning Japanese and is terrible at it",
@@ -817,6 +841,12 @@ export function personaStyle(p: Persona): PersonaStyle | null {
     },
     photo: pick(PHOTO_STYLES, "photo"),
   };
+}
+
+/** Where she lives, for her card ("NY, USA"): the same city she tells you about in chat. */
+export function personaLocation(p: Persona): string {
+  const city = personaStyle(p)?.city;
+  return city ? (CITY_TAGS[city] ?? city) : "Lisbon, Portugal";
 }
 
 /** A fresh expression for one of her photos (each photo has its own, not one face throughout). */

@@ -3,6 +3,7 @@
 // dealt in batches of 11 as you swipe, with no daily limit.
 // Shared by the web app and the iOS app's server (the iOS app mirrors it in Swift).
 import { PERSONA_OPTIONS, type Persona, type PersonaKey, personaLabel } from "./persona";
+import { personaLocation } from "./persona-style";
 import { DEFAULT_VOICE_ID } from "./voices";
 
 /** The first deal: card 1 plus 11 new faces. More are dealt in batches of 11 as you swipe. */
@@ -269,9 +270,9 @@ export function buildDeck(
   return out;
 }
 
-/** The two chips on her card: ethnicity and personality. */
+/** The two chips on her card: ethnicity and where she lives ("NY, USA"). */
 export function cardTags(p: Persona): [string, string] {
-  return [personaLabel("ethnicity", p.ethnicity), personaLabel("personality", p.personality)];
+  return [personaLabel("ethnicity", p.ethnicity), personaLocation(p)];
 }
 
 /** Validates filters from the client. */

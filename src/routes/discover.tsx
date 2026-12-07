@@ -498,7 +498,7 @@ function CardFace({
   onLike: () => void;
   onProfile: () => void;
 }) {
-  const [tag, vibe] = cardTags(card.persona);
+  const [tag, place] = cardTags(card.persona);
   return (
     <>
       {card.portrait ? (
@@ -560,7 +560,7 @@ function CardFace({
         <div className="text-[34px] font-extrabold tracking-tight">
           {card.persona.name}, {personaAge(card.persona)}
         </div>
-        <Tags tag={tag} vibe={vibe} className="mt-1.5" />
+        <Tags tag={tag} place={place} className="mt-1.5" />
       </button>
 
       <div className="absolute inset-x-0 bottom-[22px] flex items-center justify-center gap-[26px]">
@@ -607,10 +607,10 @@ function CardFace({
 }
 
 /** Her look and personality under her name: one quiet line of small capitals. */
-function Tags({ tag, vibe, className = "" }: { tag: string; vibe: string; className?: string }) {
+function Tags({ tag, place, className = "" }: { tag: string; place: string; className?: string }) {
   return (
     <div className={`text-[12px] font-bold tracking-[.12em] text-white/90 uppercase ${className}`}>
-      {tag} · {vibe}
+      {tag} · {place}
     </div>
   );
 }
@@ -845,7 +845,7 @@ function ProfileSheet({
     }
   }, [card, onPhoto, onError]);
 
-  const [tag, vibe] = cardTags(card.persona);
+  const [tag, place] = cardTags(card.persona);
   const decided = card.status !== "new";
   return (
     <div
@@ -886,7 +886,7 @@ function ProfileSheet({
           <div className="text-[32px] font-extrabold tracking-tight">
             {card.persona.name}, {personaAge(card.persona)}
           </div>
-          <Tags tag={tag} vibe={vibe} className="mt-1" />
+          <Tags tag={tag} place={place} className="mt-1" />
         </div>
       </div>
 
