@@ -15,7 +15,10 @@ struct CallScreen: View {
     @State private var contactSheet = false
     @State private var now = Date()
 
-    private var voiceName: String { voices.first { $0.id == voice }?.name ?? voices.first?.name ?? "Her" }
+    private var voiceName: String {
+        if let own = model.herVoice { return Voices.name(own) }
+        return voices.first { $0.id == voice }?.name ?? voices.first?.name ?? "Her"
+    }
 
     var body: some View {
         ZStack {
@@ -209,7 +212,7 @@ struct CallScreen: View {
                 return
             }
             let ctx = model.callContext()
-            let body: [String: Any] = ["action": "session", "walletId": orNull(model.wallet.walletId ?? WalletInfo.storedId), "voice": voice, "context": ctx.context]
+            let body: [String: Any] = ["action": "session", "walletId": orNull(model.wallet.walletId ?? WalletInfo.storedId), "voice": model.herVoice ?? voice, "persona": jsonObject(model.persona), "context": ctx.context]
             guard let res = try? await model.api.post("call", body), (200..<300).contains(res.status),
                 let signed = res.body["signedUrl"]?.string
             else {

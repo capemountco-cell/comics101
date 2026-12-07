@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct ChatView: View {
     @Environment(AppModel.self) private var model
     let onLogin: () -> Void
+    var onBack: (() -> Void)? = nil
 
     @State private var input = ""
     @State private var menuOpen = false
@@ -44,6 +45,12 @@ struct ChatView: View {
         .animation(.easeOut(duration: 0.2), value: model.toast)
         .task {
             await model.start()
+            // From the Calls tab: her call screen or her voicemails.
+            if let open = model.pendingOpen {
+                model.pendingOpen = nil
+                callStartsOnVoicemails = open == "voicemails"
+                callOpen = true
+            }
             if model.justLoggedIn, model.loggedIn {
                 model.justLoggedIn = false
                 model.show("Logged in · your private chat is open", ms: 2600)
@@ -87,6 +94,14 @@ struct ChatView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
+            if let onBack {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left").font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 32, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Back to chats")
+            }
             Button { settingsOpen = true } label: {
                 HStack(spacing: 12) {
                     ZStack(alignment: .bottomTrailing) {
@@ -177,7 +192,7 @@ struct ChatView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
-                    if !model.loggedIn && !model.loginTipDismissed && model.ready {
+                    if !model.loggedIn && !model.loginTipDismissed && model.ready && model.openChatId == AppModel.mainChat {
                         loginTip.padding(.bottom, 8)
                     }
                     ForEach(model.visibleMessages) { m in

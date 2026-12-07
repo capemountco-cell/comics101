@@ -3,6 +3,7 @@ import Foundation
 /// Fixed text and numbers shared with the web app (src/lib/character.ts, coins.ts, companion.ts).
 enum Companion {
     static let defaultName = "Elena"
+    static let tagline = "Photographer. Night owl. Terrible at sleeping, great at listening."
     static let opener =
         "hey you 🙂 finally. i was starting to think you'd forgotten about me. how's your day been?"
     static let askPhoto = "send me a pic of what you're up to right now 📸"

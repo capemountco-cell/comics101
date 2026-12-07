@@ -240,6 +240,8 @@ struct Persona: Codable, Equatable, Hashable {
 struct Customization: Codable, Equatable {
     var persona: Persona
     var portraits: [String]
+    /// Her ElevenLabs voice (a Discover match's own); her default voice when nil.
+    var voice: String? = nil
 }
 
 enum Closeness: String, CaseIterable, Codable {
