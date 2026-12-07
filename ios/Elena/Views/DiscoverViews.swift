@@ -212,7 +212,7 @@ struct DiscoverView: View {
         HStack(spacing: 12) {
             circle("arrow.uturn.backward", tint: Color(hex: 0xF2A93B), label: "Undo last swipe") { undo() }
                 .opacity(history.isEmpty ? 0.4 : 1).disabled(history.isEmpty)
-            Text(top.map { c in "\((cards.firstIndex(of: c) ?? 0) + 1) of \(Discover.deckSize)" } ?? "All caught up")
+            Text(top == nil ? "Dealing new faces…" : "Discover")
                 .font(.system(size: 13, weight: .bold)).foregroundStyle(Light.sub).frame(maxWidth: .infinity)
             circle("person.fill", tint: Light.ink, label: "Your profile and coins") { onMe() }
         }
@@ -318,7 +318,7 @@ struct DiscoverView: View {
     private func load() {
         var meta = store.loadMeta()
         var all = store.loadCards()
-        if meta == nil || all.filter({ !$0.isMain && $0.id.hasPrefix(String(meta!.seed, radix: 36) + "-") }).count < Discover.deckSize - 1 {
+        if meta == nil || all.filter({ !$0.isMain && $0.id.hasPrefix(String(meta!.seed, radix: 36) + "-") }).count < Discover.batchSize {
             let fresh = store.newDeck(filters: [:])
             meta = fresh.0
             all = fresh.1
@@ -357,13 +357,25 @@ struct DiscoverView: View {
     }
 
     private func prefetch() {
+        // Discover never runs out: deal the next faces before the last ones are reached.
+        if cards.filter({ $0.status == .new }).count < Discover.dealMoreAt {
+            let gone = store.prunePassed(cards)
+            cards = cards.filter { !gone.contains($0.id) } + store.dealMore(cards)
+            history.removeAll { gone.contains($0) }
+            save()
+        }
         let due = cards.filter { $0.status == .new && !$0.hasPortrait && !inFlight.contains($0.id) && !failed.contains($0.id) }.prefix(3)
         let api = DiscoverAPI(api: model.api, walletId: model.wallet.walletId ?? WalletInfo.storedId)
         for c in due {
             inFlight.insert(c.id)
             Task {
                 do {
-                    let r = try await api.card(c.persona)
+                    // One quiet retry before showing "Try her photo again".
+                    let r: (portrait: Data, sig: String, blurb: String)
+                    do { r = try await api.card(c.persona) } catch {
+                        try? await Task.sleep(for: .seconds(2.5))
+                        r = try await api.card(c.persona)
+                    }
                     store.put(r.portrait, c.id, "portrait")
                     updateCard(c.id) { $0.hasPortrait = true; $0.sig = r.sig; $0.blurb = r.blurb }
                 } catch {
