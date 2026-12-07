@@ -84,10 +84,10 @@ enum Companion {
         String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 
-    /// A call log line, e.g. "📞 Voice call · 2:05 · 30 coins (free in preview) (Hope voice)".
-    static func callLog(seconds: Int, perMinute: Int, voiceName: String) -> String {
+    /// A call log line, e.g. "📞 Voice call · 2:05 · 30 coins (free in preview)". It never names a voice.
+    static func callLog(seconds: Int, perMinute: Int) -> String {
         let free = callsFree ? " (free in preview)" : ""
-        return "📞 Voice call · \(clock(seconds)) · \(callCost(seconds: seconds, perMinute: perMinute)) coins\(free) (\(voiceName) voice)"
+        return "📞 Voice call · \(clock(seconds)) · \(callCost(seconds: seconds, perMinute: perMinute)) coins\(free)"
     }
 
     /// Parses a call log line into its length and voice.

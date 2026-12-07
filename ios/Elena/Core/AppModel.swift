@@ -689,9 +689,9 @@ final class AppModel {
                               messages: contents.messages, userName: userName)
     }
 
-    func saveCall(seconds: Int, voiceName: String) {
+    func saveCall(seconds: Int) {
         mutate { $0.voicemails = Voicemails.afterCall($0.voicemails, now: Clock.ms()) }
-        let line = Companion.callLog(seconds: seconds, perMinute: wallet.prices.callPerMinute, voiceName: voiceName)
+        let line = Companion.callLog(seconds: seconds, perMinute: wallet.prices.callPerMinute)
         let m = StoredMessage(id: UUID().uuidString.lowercased(), role: .assistant, content: line,
                               createdAt: max(Clock.ms(), (contents.messages.last?.createdAt ?? 0) + 1))
         mutate { $0.messages.append(m) }

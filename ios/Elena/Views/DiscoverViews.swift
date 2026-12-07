@@ -824,13 +824,13 @@ struct ChatListView: View {
     }
 
     @ViewBuilder private var calls: some View {
-        Text("Call her in her own voice, or hear the voicemails she left you.").font(.system(size: 14)).foregroundStyle(Light.sub).padding(.bottom, 4)
+        Text("Call her, or hear the voicemails she left you.").font(.system(size: 14)).foregroundStyle(Light.sub).padding(.bottom, 4)
         ForEach(rows) { r in
             HStack(spacing: 12) {
                 avatar(r, 52)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(r.persona.name).font(.system(size: 16, weight: .heavy)).foregroundStyle(Light.ink)
-                    Text("\(Voices.name(r.voice)) voice").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex: 0x8A86A0))
+                    Text(lastCall(r.last)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Light.sub)
                 }
                 Spacer()
                 Button { open(r.id, then: "voicemails") } label: {
@@ -912,7 +912,14 @@ struct ChatListView: View {
         guard let m else { return "New match · say hi 👋" }
         if m.photoId != nil { return m.role == .user ? "You: 📷 Photo" : "📷 Photo" }
         if m.audioId != nil { return "🎙️ Voice note" }
+        if m.role == .assistant, let call = Companion.parseCallLog(m.content) { return "📞 Voice call · \(call.length)" }
         return m.role == .user ? "You: \(m.content)" : m.content
+    }
+
+    /// The line under her name on the Calls tab: her last call's length, never a voice name.
+    private func lastCall(_ m: StoredMessage?) -> String {
+        if let m, m.role == .assistant, let call = Companion.parseCallLog(m.content) { return "Last call · \(call.length)" }
+        return "Tap to call"
     }
 
     private func when(_ ms: Double?) -> String {

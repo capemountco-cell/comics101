@@ -68,7 +68,7 @@ struct ChatView: View {
         }
         .fullScreenCover(isPresented: $callOpen) {
             CallScreen(startOnVoicemails: callStartsOnVoicemails, onClose: { callOpen = false })
-                .environment(\.colorScheme, .dark)
+                .environment(\.colorScheme, .light)
         }
         .fullScreenCover(item: Binding(get: { viewerIndex.map(IdentifiedInt.init) }, set: { viewerIndex = $0?.value })) { item in
             PhotoViewer(startIndex: item.value, onClose: { viewerIndex = nil })

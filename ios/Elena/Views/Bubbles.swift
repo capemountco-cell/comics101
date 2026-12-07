@@ -149,7 +149,7 @@ struct CallLogCard: View {
                     .frame(width: 36, height: 36).background(Color(hex: 0xE3F6EA), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Voice call").font(.system(size: 14, weight: .bold)).foregroundStyle(Light.ink)
-                    Text(voice.map { "\(length) · \($0) voice" } ?? length).font(.system(size: 12, weight: .semibold)).foregroundStyle(Light.sub)
+                    Text(length).font(.system(size: 12, weight: .semibold)).foregroundStyle(Light.sub)
                 }
                 Spacer()
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Light.faint)
