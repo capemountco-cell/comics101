@@ -62,9 +62,9 @@ function ChatsPage() {
                 <button
                   key={r.id}
                   onClick={() => void open(r.id)}
-                  className="flex w-[78px] shrink-0 flex-col items-center gap-1.5 border-0 bg-transparent p-0"
+                  className="flex w-[84px] shrink-0 flex-col items-center gap-1.5 border-0 bg-transparent p-0"
                 >
-                  <Avatar row={r} size={72} ring />
+                  <Avatar row={r} size={80} ring />
                   <span className="max-w-full truncate text-[13px] font-bold">
                     {r.persona.name}
                   </span>
@@ -118,17 +118,20 @@ function ChatsPage() {
   );
 }
 
+// The ring is drawn inside her size (border + gap), so a scrolling row can't clip it.
 export function Avatar({ row, size, ring }: { row: ChatRow; size: number; ring?: boolean }) {
   return (
     <span
-      className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#C9C4DE] text-xl font-extrabold text-white ${ring ? "ring-[3px] ring-[#E556B4] ring-offset-2 ring-offset-[#EEEDF6]" : ""}`}
+      className={`block shrink-0 rounded-full ${ring ? "border-[3px] border-[#E556B4] p-[3px]" : ""}`}
       style={{ width: size, height: size }}
     >
-      {row.portrait ? (
-        <img src={row.portrait} alt="" className="h-full w-full object-cover" />
-      ) : (
-        row.persona.name.slice(0, 1)
-      )}
+      <span className="grid size-full place-items-center overflow-hidden rounded-full bg-[#C9C4DE] text-xl font-extrabold text-white">
+        {row.portrait ? (
+          <img src={row.portrait} alt="" className="block size-full object-cover" />
+        ) : (
+          row.persona.name.slice(0, 1)
+        )}
+      </span>
     </span>
   );
 }

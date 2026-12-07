@@ -339,7 +339,7 @@ export function CallScreen({
 
   const face = (size: string, text: string) =>
     avatarUrl ? (
-      <img src={avatarUrl} alt="" className={`${size} rounded-full object-cover`} />
+      <img src={avatarUrl} alt="" className={`${size} block rounded-full object-cover`} />
     ) : (
       <span
         className={`${size} grid place-items-center rounded-full bg-gradient-to-br from-[#c98b6b] to-[#5a4034] font-semibold ${text}`}
@@ -354,7 +354,7 @@ export function CallScreen({
         type="button"
         onClick={onChangePhoto}
         aria-label={`Change ${name}'s contact photo`}
-        className={`relative shrink-0 rounded-full ${size}`}
+        className={`relative block shrink-0 rounded-full ${size}`}
       >
         {face(size, text)}
         <span
@@ -398,7 +398,7 @@ export function CallScreen({
             </button>
           </div>
           <div className="mt-2 flex flex-col items-center gap-1 text-center">
-            <span className="rounded-full border-4 border-white shadow-[0_10px_30px_rgba(40,20,90,.15)]">
+            <span className="grid place-items-center rounded-full border-4 border-white bg-white shadow-[0_10px_30px_rgba(40,20,90,.15)]">
               {avatar("size-[124px]", "text-5xl", "size-8")}
             </span>
             <h2 className="mt-3 text-[30px] font-extrabold tracking-tight">Call {name}</h2>
@@ -531,7 +531,7 @@ export function CallScreen({
                 <span className="absolute -inset-3.5 rounded-full border-2 border-[#7B2FF2]/15" />
               </>
             )}
-            <span className="size-full rounded-full border-[5px] border-white shadow-[0_14px_40px_rgba(40,20,90,.18)]">
+            <span className="grid size-full place-items-center overflow-hidden rounded-full border-[5px] border-white bg-white shadow-[0_14px_40px_rgba(40,20,90,.18)]">
               {face("size-full", showCaption ? "text-[56px]" : "text-[80px]")}
             </span>
           </div>
