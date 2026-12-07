@@ -2250,41 +2250,6 @@ var character = {
 // src/server/call-endpoint.ts
 init_define_import_meta_env();
 
-// src/lib/personal.ts
-init_define_import_meta_env();
-
-// src/lib/coins.ts
-init_define_import_meta_env();
-var COIN_PRICES = {
-  /** Each photo she sends. */
-  photo: 5,
-  /** Each "Create her new look" (two portraits). */
-  look: 10,
-  /** Each message after the free ones for the day. */
-  message: 1,
-  /** Personal photo: her holding a handwritten note with your name, in a scene you pick. */
-  personalQuick: 20,
-  /** Personal photo plus a voice note saying your name and your message. */
-  personalFull: 40,
-  /** Live voice calls, per started minute. */
-  callPerMinute: 10,
-  /** Listening to one of her voicemails (the first time; replays are free). */
-  voicemail: 5
-};
-var FREE_MESSAGES_PER_DAY = 20;
-var LOCKED_PHOTOS_PER_DAY = 1;
-var STARTER_COINS = 30;
-var COIN_PACKS = [
-  { id: "starter", name: "Starter", coins: 25, cents: 99 },
-  { id: "popular", name: "Popular", coins: 150, cents: 499, badge: "Most popular" },
-  { id: "best", name: "Best Value", coins: 400, cents: 999, badge: "Best value" }
-];
-var findPack = (id) => COIN_PACKS.find((p) => p.id === id) ?? null;
-var isWalletId = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-
-// src/lib/companion.ts
-init_define_import_meta_env();
-
 // src/lib/persona.ts
 init_define_import_meta_env();
 var opt = (id, label, prompt = label.toLowerCase()) => ({
@@ -2459,7 +2424,40 @@ var personaPersonality = (p) => pick("personality", p.personality).prompt;
 var personaRelationship = (p) => pick("relationship", p.relationship).prompt;
 var personaLabel = (key, id) => pick(key, id).label;
 
+// src/lib/personal.ts
+init_define_import_meta_env();
+
+// src/lib/coins.ts
+init_define_import_meta_env();
+var COIN_PRICES = {
+  /** Each photo she sends. */
+  photo: 5,
+  /** Each "Create her new look" (two portraits). */
+  look: 10,
+  /** Each message after the free ones for the day. */
+  message: 1,
+  /** Personal photo: her holding a handwritten note with your name, in a scene you pick. */
+  personalQuick: 20,
+  /** Personal photo plus a voice note saying your name and your message. */
+  personalFull: 40,
+  /** Live voice calls, per started minute. */
+  callPerMinute: 10,
+  /** Listening to one of her voicemails (the first time; replays are free). */
+  voicemail: 5
+};
+var FREE_MESSAGES_PER_DAY = 20;
+var LOCKED_PHOTOS_PER_DAY = 1;
+var STARTER_COINS = 30;
+var COIN_PACKS = [
+  { id: "starter", name: "Starter", coins: 25, cents: 99 },
+  { id: "popular", name: "Popular", coins: 150, cents: 499, badge: "Most popular" },
+  { id: "best", name: "Best Value", coins: 400, cents: 999, badge: "Best value" }
+];
+var findPack = (id) => COIN_PACKS.find((p) => p.id === id) ?? null;
+var isWalletId = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
 // src/lib/companion.ts
+init_define_import_meta_env();
 if (character.age < 21) {
   throw new Error("character.age must be 21 or older");
 }
@@ -2916,6 +2914,27 @@ function personalTextAllowed(...texts) {
   });
 }
 
+// src/lib/voices.ts
+init_define_import_meta_env();
+var DEFAULT_VOICE_ID = "WAhoMTNdLdMoq1j3wf3I";
+var VOICES = [
+  { id: DEFAULT_VOICE_ID, name: "Hope" },
+  { id: "DFsSziEcElk6CchtHxRP", name: "Olivia" },
+  { id: "ufIE5LzEQaxC6o6nZyLw", name: "Veda Sky" },
+  { id: "k3aBLZ4CYlclaAsNbEhg", name: "Lucy" },
+  { id: "J0KADMibqki6Kui5EyUc", name: "Elaris" },
+  { id: "GKlIQpeVNfxqaJenySVM", name: "Malu" },
+  { id: "0yXycMpRwL4LTPiuVlTR", name: "Claudia" },
+  { id: "uO2qImlncuC6UpLz8UZU", name: "Chanel" },
+  { id: "cgSgspJ2msm6clMCkdW9", name: "Jessica" },
+  { id: "Bu3JFEroXe3V5IJVBj3d", name: "Violet" },
+  { id: "Mq1xODcoHXXzYXUO0ImV", name: "Kaylee" },
+  { id: "MYaUHY9dHqSH3OMyhKwN", name: "Julie" }
+];
+function parseVoice(raw) {
+  return typeof raw === "string" && VOICES.some((v) => v.id === raw) ? raw : void 0;
+}
+
 // src/server/openai.ts
 init_define_import_meta_env();
 var DEFAULTS = {
@@ -3156,6 +3175,16 @@ function json(status, body) {
     headers: { "content-type": "application/json" }
   });
 }
+function herVariables(raw) {
+  if (!raw || typeof raw !== "object") return {};
+  const p = parsePersona(raw);
+  return {
+    her_name: p.name,
+    her_age: String(personaAge(p)),
+    her_look: personaAppearance(p).slice(0, 600),
+    her_personality: personaPersonality(p)
+  };
+}
 async function handleCall(request) {
   const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const now = Date.now();
@@ -3172,7 +3201,7 @@ async function handleCall(request) {
     return json(400, { error: "Invalid JSON" });
   }
   const isSession = raw["action"] === "session";
-  const body = isSession ? { action: "session", walletId: raw["walletId"], voice: raw["voice"] } : { action: "voices" };
+  const body = isSession ? { action: "session", walletId: raw["walletId"], voice: parseVoice(raw["voice"]) } : { action: "voices" };
   try {
     const ctx = isSession ? parseContext(raw["context"]) : null;
     const [res, hello] = await Promise.all([
@@ -3196,6 +3225,8 @@ async function handleCall(request) {
       firstMessage: hello.greeting,
       // Dynamic variables for the agent's prompt, built from what the browser knows.
       variables: {
+        // Who she is (a Discover match has her own name, look and personality).
+        ...herVariables(raw["persona"]),
         // Her opening line goes in as a variable (the agent's first message is {{first_message}}).
         first_message: hello.greeting,
         user_name: hello.name || "babe",
@@ -3266,6 +3297,14 @@ async function takeLockedPhoto(id, perDay) {
 }
 async function returnLockedPhoto(id) {
   await rpc("return_locked_photo", { p_wallet: id }).catch((err) => console.error(err));
+}
+async function takeDiscover(key, kind, perDay) {
+  return await rpc("take_discover", { p_key: key, p_kind: kind, p_per_day: perDay }) === true;
+}
+async function returnDiscover(key, kind) {
+  await rpc("return_discover", { p_key: key, p_kind: kind }).catch(
+    (err) => console.error(err)
+  );
 }
 async function creditPurchase(sessionId, walletId, coins, amountCents) {
   return rpc("credit_purchase", {
@@ -3886,7 +3925,7 @@ async function handleChat(request) {
     return json2(502, { error: "She can't reply right now. Check the OpenAI key and try again." });
   }
   const encoder = new TextEncoder();
-  const stream = new ReadableStream({
+  const stream2 = new ReadableStream({
     async start(controller) {
       let closed = false;
       const write = (text) => {
@@ -3966,7 +4005,7 @@ ${photoNote}` : ""}`;
       }
     }
   });
-  return new Response(stream, {
+  return new Response(stream2, {
     headers: {
       "content-type": "text/event-stream",
       "cache-control": "no-cache",
@@ -4025,12 +4064,17 @@ ${transcript}`
   return result.summary ? result.summary.slice(0, 4e3) : null;
 }
 
-// src/server/personal-endpoint.ts
+// src/server/discover-endpoint.ts
 init_define_import_meta_env();
+
+// src/lib/discover.ts
+init_define_import_meta_env();
+var DISCOVER_LIMITS = { card: 40, photo: 45, hello: 40 };
+var PROFILE_PHOTOS = ["bikini", "lingerie", "casual"];
 
 // src/server/her-voice.ts
 init_define_import_meta_env();
-async function herVoice(text, instructions) {
+async function herVoice(text, instructions, voice) {
   const base = env("WALLET_DB_URL")?.replace(/\/+$/, "");
   const key = env("WALLET_DB_SERVICE_KEY");
   if (base && key) {
@@ -4042,7 +4086,7 @@ async function herVoice(text, instructions) {
           authorization: `Bearer ${key}`,
           apikey: key
         },
-        body: JSON.stringify({ action: "speak", text }),
+        body: JSON.stringify({ action: "speak", text, ...voice ? { voice } : {} }),
         signal: AbortSignal.timeout(45e3)
       });
       if (res.ok && res.headers.get("content-type")?.startsWith("audio/")) {
@@ -4164,12 +4208,381 @@ async function screenReferences(refs, source, walletId) {
   return kept.length ? kept : null;
 }
 
+// src/server/portrait.ts
+init_define_import_meta_env();
+var SHOTS = [
+  "a head-to-chest selfie at a sunny caf\xE9 terrace, wearing a fitted low-cut tank top, natural confident smile, looking straight at the camera",
+  "a head-to-chest photo at home by a bright window, wearing a soft knit top with a low V-neck, relaxed smile, looking at the camera"
+];
+var WINDOW_MS3 = 10 * 6e4;
+var MAX_CALLS = 4;
+var calls = /* @__PURE__ */ new Map();
+var OutOfCredits = class extends Error {
+};
+var parseCloseness = (v) => v === "subtle" || v === "full" ? v : "balanced";
+function portraitPrompt(p, shot, start) {
+  const look = personaAppearance(p);
+  const lead = {
+    // A brand-new woman from the description alone.
+    fresh: `A photo of an adult woman: ${look}.`,
+    // Her current photos with small changes (hair, eyes, body).
+    change: `A new photo of the woman in the reference photos, changed wherever needed so she matches this description exactly (skin tone, age, hair, eyes and body follow the description, not the references): ${look}.`,
+    // Subtle: her exact face, with only the asked-for changes (hair, eyes, body).
+    keep: `A new photo of the woman in the reference photos. Keep her face, features, skin tone and expression exactly the same so she is unmistakably the same woman; change only what this description requires (such as hair, eyes or body): ${look}.`,
+    // Subtle with a new ethnicity: clearly still her, leaning gently toward the new ethnicity.
+    nudge: `A new photo of the woman in the reference photos with only a gentle shift toward looking ${personaLabel("ethnicity", p.ethnicity)}. Keep her face, bone structure, smile, expression and features almost exactly the same so she is clearly the same woman, but give her ${personaSkin(p)}, with her features leaning subtly ${personaLabel("ethnicity", p.ethnicity)}. Her hair, eyes and body follow this description: ${look}.`,
+    // A new ethnicity: clearly the new ethnicity, but still recognisably shaped by her photos.
+    blend: `A new photo of a woman who closely resembles the woman in the reference photos, reimagined as ${personaLabel("ethnicity", p.ethnicity)}. Keep her face shape, bone structure, smile, expression, eyebrow shape and overall vibe from the references so she is recognisably similar, but change her skin tone and facial features so she is naturally and convincingly ${personaLabel("ethnicity", p.ethnicity)}: ${personaSkin(p)}. Her hair, eyes and body follow this description, not the references: ${look}.`,
+    // The second portrait of a new look: the same woman as the first.
+    same: `A new photo of the same woman as in the reference photo: same face, same features, same skin tone, same hair. She looks like this: ${look}.`
+  }[start];
+  return [
+    lead,
+    `She is clearly an adult, ${personaAge(p)} years old.`,
+    `The shot: ${shot}. Her face is clearly visible and in sharp focus.`,
+    `Style: ${character.photoStyle}. Non-explicit. No text, no watermark, no other people.`
+  ].join(" ");
+}
+async function onePortrait(p, shot, references, start) {
+  const second = models.imageFallback();
+  const tries = [];
+  if (references.length && start !== "fresh") {
+    const prompt = portraitPrompt(p, shot, start);
+    tries.push({ model: models.image(), quality: "medium", references, prompt });
+    if (second) tries.push({ model: second, quality: "medium", references, prompt });
+  }
+  if (start !== "same") {
+    const prompt = portraitPrompt(p, shot, "fresh");
+    tries.push({ model: models.image(), quality: "medium", prompt });
+    if (second) tries.push({ model: second, quality: "medium", prompt });
+  }
+  for (const t of tries) {
+    const r = await requestImage(t);
+    if (r.ok) return r.bytes;
+    console.warn(`Portrait attempt failed (${r.status}): ${r.message}`);
+    if (isOutOfCredits(r.message)) throw new OutOfCredits();
+  }
+  return null;
+}
+async function freshPortrait(persona) {
+  return onePortrait(persona, SHOTS[0], [], "fresh");
+}
+var isPortraitOutOfCredits = (err) => err instanceof OutOfCredits;
+async function makePortraits(persona, references, newEthnicity, closeness) {
+  if (closeness !== "full" && !newEthnicity) {
+    const mode = closeness === "subtle" ? "keep" : "change";
+    const both = await Promise.all(SHOTS.map((s) => onePortrait(persona, s, references, mode)));
+    return both.filter((b) => b !== null);
+  }
+  const firstMode = closeness === "full" ? "fresh" : closeness === "subtle" ? "nudge" : "blend";
+  const first = await onePortrait(persona, SHOTS[0], references, firstMode);
+  if (!first) return [];
+  const ref = new Blob([first], { type: "image/png" });
+  const second = await onePortrait(persona, SHOTS[1], [ref], "same");
+  return second ? [first, second] : [first];
+}
+async function handlePortrait(request) {
+  const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const now = Date.now();
+  const recent = (calls.get(ip) ?? []).filter((t) => now - t < WINDOW_MS3);
+  if (recent.length >= MAX_CALLS) {
+    return Response.json(
+      { error: "Give it a few minutes before creating another look." },
+      { status: 429 }
+    );
+  }
+  calls.set(ip, [...recent, now]);
+  let raw;
+  try {
+    raw = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  const persona = parsePersona(raw.persona);
+  const newEthnicity = parsePersona(raw.basePersona).ethnicity !== persona.ethnicity;
+  const closeness = parseCloseness(raw.closeness);
+  const origin = new URL(request.url).origin;
+  const references = await screenReferences(decodeReferences(raw.references), "portrait", raw.walletId) ?? await loadReferences(origin).catch(() => []);
+  let paid = null;
+  if (coinsEnabled()) {
+    try {
+      const c = await spend(raw.walletId, COIN_PRICES.look);
+      if (!c.ok) return needCoinsResponse(COIN_PRICES.look, c.balance);
+      paid = raw.walletId;
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  const encoder = new TextEncoder();
+  const stream2 = new ReadableStream({
+    async start(controller) {
+      let closed = false;
+      const write = (text) => {
+        if (!closed) controller.enqueue(encoder.encode(text));
+      };
+      const keepAlive = setInterval(() => write(": keep-alive\n\n"), 5e3);
+      try {
+        const images = (await makePortraits(persona, references, newEthnicity, closeness)).map(
+          toBase64
+        );
+        write(
+          `data: ${JSON.stringify(
+            images.length ? { type: "portraits", images } : { type: "error", message: "Couldn't create her new look. Try again." }
+          )}
+
+`
+        );
+      } catch (err) {
+        console.error(err);
+        if (paid) await refund(paid, COIN_PRICES.look);
+        const message = err instanceof OutOfCredits ? OUT_OF_CREDITS : "Couldn't create her new look. Try again.";
+        write(`data: ${JSON.stringify({ type: "error", message })}
+
+`);
+      } finally {
+        clearInterval(keepAlive);
+        closed = true;
+        controller.close();
+      }
+    }
+  });
+  return new Response(stream2, {
+    headers: { "content-type": "text/event-stream", "cache-control": "no-cache" }
+  });
+}
+
+// src/server/discover-endpoint.ts
+var SHOTS2 = {
+  bikini: {
+    scene: "a sunny beach at golden hour, the sea and sand softly blurred behind her, an empty stretch of beach with nobody else around",
+    outfit: "a stylish bikini in a bright colour",
+    pose: "standing at the water's edge, one hand in her hair, smiling at the camera",
+    framing: "photo taken by a friend",
+    mood: "carefree and confident"
+  },
+  lingerie: {
+    scene: "her bedroom in soft morning window light, by a tall mirror",
+    outfit: "a matching lace lingerie set: bralette and high-waisted briefs",
+    pose: "standing by the mirror, glancing at the camera with a soft smile",
+    framing: "mirror selfie",
+    mood: "confident"
+  },
+  casual: {
+    scene: "a sunny city street with a caf\xE9 terrace, the street behind her blurred, no other people in focus",
+    outfit: "a casual summer outfit: fitted top and denim shorts, sunglasses pushed up in her hair",
+    pose: "holding an iced coffee, laughing, walking toward the camera",
+    framing: "photo taken by a friend",
+    mood: "relaxed and playful"
+  }
+};
+var BLURB_PROMPT = `You write the one-line bio on a dating-app style profile for a fictional adult AI companion. Rules: exactly one sentence, under 22 words, playful and specific; hint at her personality and one or two concrete things she loves; flirty is fine but never explicit; no emojis, no dashes, no quotation marks, no hashtags; don't start with her name. Reply as JSON: {"blurb": "..."}`;
+var HELLO_PROMPT = `You write a 10-second voice note (about 25 spoken words) a fictional adult woman leaves for a man who is looking at her profile in a dating-style app. She introduces herself by first name, says one specific, playful thing about herself, and ends with a flirty invitation to swipe right and say hi. Warm and teasing, never explicit. Natural speech with commas and full stops. No emojis, no stage directions, no dashes, no quotation marks. Reply as JSON: {"script": "..."}`;
+var describe = (p) => [
+  `Name: ${p.name}`,
+  `Age: ${personaAge(p)}`,
+  `Look: ${personaAppearance(p).split(", always wears")[0]}`,
+  `Personality: ${personaLabel("personality", p.personality)}, ${personaPersonality(p)}`
+].join("\n");
+var memoryUse = /* @__PURE__ */ new Map();
+async function sha(text) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function take(request, walletId, kind) {
+  const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const key = isWalletId(walletId) ? walletId : `ip:${(await sha(ip)).slice(0, 40)}`;
+  const limit = DISCOVER_LIMITS[kind];
+  if (coinsEnabled()) {
+    try {
+      return await takeDiscover(key, kind, limit) ? key : null;
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  const day = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  const m = memoryUse.get(`${key}:${kind}`);
+  const used = m?.day === day ? m.used : 0;
+  if (used >= limit) return null;
+  if (memoryUse.size > 5e3) memoryUse.clear();
+  memoryUse.set(`${key}:${kind}`, { day, used: used + 1 });
+  return key;
+}
+async function giveBack(key, kind) {
+  if (coinsEnabled()) return returnDiscover(key, kind);
+  const m = memoryUse.get(`${key}:${kind}`);
+  if (m) m.used = Math.max(0, m.used - 1);
+}
+var signKey = null;
+function portraitKey() {
+  const secret = env("PHOTO_LOCK_SECRET") || env("WALLET_DB_SERVICE_KEY") || env("OMEGLE_OPENAI_KEY") || env("OPENAI_API_KEY");
+  if (!secret) throw new Error("No secret to sign portraits with.");
+  signKey ??= crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(`omegle-discover-v1:${secret}`),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+  return signKey;
+}
+async function signPortrait(bytes) {
+  const sig = await crypto.subtle.sign(
+    "HMAC",
+    await portraitKey(),
+    bytes
+  );
+  return toBase64(new Uint8Array(sig));
+}
+async function portraitSigned(bytes, sig) {
+  try {
+    const raw = Uint8Array.from(atob(sig), (c) => c.charCodeAt(0));
+    return await crypto.subtle.verify(
+      "HMAC",
+      await portraitKey(),
+      raw,
+      bytes
+    );
+  } catch {
+    return false;
+  }
+}
+var json3 = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+var LIMIT_MESSAGE = "That's all the new faces for today. Come back tomorrow for more.";
+function stream(work) {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream({
+    async start(controller) {
+      let closed = false;
+      const write = (text) => {
+        if (!closed) controller.enqueue(encoder.encode(text));
+      };
+      const keepAlive = setInterval(() => write(": keep-alive\n\n"), 5e3);
+      try {
+        write(`data: ${JSON.stringify(await work())}
+
+`);
+      } catch (err) {
+        console.error(err);
+        const message = isPortraitOutOfCredits(err) || isOutOfCredits(String(err)) ? OUT_OF_CREDITS : "She's camera-shy right now. Try again in a moment.";
+        write(`data: ${JSON.stringify({ type: "error", message })}
+
+`);
+      } finally {
+        clearInterval(keepAlive);
+        closed = true;
+        controller.close();
+      }
+    }
+  });
+  return new Response(body, {
+    headers: { "content-type": "text/event-stream", "cache-control": "no-cache" }
+  });
+}
+async function blurbFor(p) {
+  try {
+    const r = await chatJSON(BLURB_PROMPT, describe(p));
+    const b = undash(cleanText(r.blurb, 200));
+    if (b) return b;
+  } catch (err) {
+    console.error(err);
+  }
+  return `${personaLabel("personality", p.personality)} and easy to talk to, with a laugh you'll want to hear again.`;
+}
+var MAX_PORTRAIT_CHARS = 4e6;
+async function handleDiscover(request) {
+  let raw;
+  try {
+    raw = await request.json();
+  } catch {
+    return json3(400, { error: "Invalid JSON" });
+  }
+  const persona = parsePersona(raw["persona"]);
+  const action = raw["action"];
+  if (action === "card") {
+    const key = await take(request, raw["walletId"], "card");
+    if (!key) return json3(429, { error: LIMIT_MESSAGE });
+    return stream(async () => {
+      const [bytes, blurb] = await Promise.all([freshPortrait(persona), blurbFor(persona)]);
+      if (!bytes) {
+        await giveBack(key, "card");
+        throw new Error("No portrait came out");
+      }
+      return { type: "card", portrait: toBase64(bytes), sig: await signPortrait(bytes), blurb };
+    });
+  }
+  if (action === "photo") {
+    const kind = PROFILE_PHOTOS.find((k) => k === raw["kind"]);
+    if (!kind) return json3(400, { error: "Unknown photo." });
+    const portrait = typeof raw["portrait"] === "string" ? raw["portrait"] : "";
+    const sig = typeof raw["sig"] === "string" ? raw["sig"] : "";
+    let signed = null;
+    if (portrait || sig) {
+      let bytes;
+      try {
+        if (portrait.length > MAX_PORTRAIT_CHARS) throw new Error("too big");
+        bytes = Uint8Array.from(atob(portrait), (c) => c.charCodeAt(0));
+      } catch {
+        return json3(400, { error: "Unknown photo." });
+      }
+      if (!await portraitSigned(bytes, sig)) return json3(400, { error: "Unknown photo." });
+      signed = new Blob([bytes], { type: "image/png" });
+    }
+    const key = await take(request, raw["walletId"], "photo");
+    if (!key) return json3(429, { error: LIMIT_MESSAGE });
+    const origin = new URL(request.url).origin;
+    return stream(async () => {
+      const { references, photosFirst } = signed ? { references: [signed], photosFirst: true } : await referencesFor(
+        origin,
+        persona,
+        await screenReferences(decodeReferences(raw["references"]), "photo", raw["walletId"]),
+        null
+      );
+      const r = await makePhoto(
+        SHOTS2[kind],
+        references,
+        "medium",
+        void 0,
+        [],
+        persona,
+        void 0,
+        photosFirst
+      );
+      if (!r.bytes) {
+        await giveBack(key, "photo");
+        throw new Error("No profile photo came out");
+      }
+      return { type: "photo", kind, image: toBase64(r.bytes) };
+    });
+  }
+  if (action === "hello") {
+    const key = await take(request, raw["walletId"], "hello");
+    if (!key) return json3(429, { error: LIMIT_MESSAGE });
+    try {
+      const r = await chatJSON(HELLO_PROMPT, describe(persona));
+      const transcript = undash(cleanText(r.script, 300)) || `Hi, I'm ${persona.name}. I've got a feeling we'd get along. Swipe right and come say hi.`;
+      const audio = await herVoice(
+        transcript,
+        `Speak as ${persona.name}, a ${personaAge(persona)}-year-old woman leaving a short, flirty hello: warm, smiling, playful, natural pauses.`,
+        parseVoice(raw["voice"])
+      );
+      return json3(200, { base64: toBase64(audio), mime: "audio/mpeg", transcript });
+    } catch (err) {
+      console.error(err);
+      await giveBack(key, "hello");
+      if (isOutOfCredits(String(err))) return json3(503, { error: OUT_OF_CREDITS });
+      return json3(502, { error: "Her voice note won't play right now." });
+    }
+  }
+  return json3(400, { error: "Unknown action" });
+}
+
 // src/server/personal-endpoint.ts
-var WINDOW_MS3 = 6e4;
+init_define_import_meta_env();
+var WINDOW_MS4 = 6e4;
 var MAX_PER_WINDOW3 = 4;
 var hits3 = /* @__PURE__ */ new Map();
 var BLOCKING = /^(sexual\/minors|hate|harassment|violence|self-harm|illicit)/;
-function json3(status, body) {
+function json4(status, body) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "content-type": "application/json" }
@@ -4194,6 +4607,7 @@ function parseOrder(body) {
     customScene,
     message,
     persona: parsePersona(b["persona"]),
+    voice: parseVoice(b["voice"]),
     references: decodeReferences(b["references"]),
     anchor: decodeReferences([b["anchor"]])?.[0] ?? null,
     walletId: b["walletId"]
@@ -4218,44 +4632,45 @@ async function makeVoice(order, sceneLabel) {
   const looks = personaAppearance(order.persona);
   const bytes = await herVoice(
     transcript,
-    `Speak as ${order.persona.name || "Elena"} (${looks.split(",")[0]}), recording an intimate voice note on her phone for someone she adores: warm, soft, playful and smiling, unhurried, a little breathy, natural pauses. Pronounce the name "${order.name}" clearly.`
+    `Speak as ${order.persona.name || "Elena"} (${looks.split(",")[0]}), recording an intimate voice note on her phone for someone she adores: warm, soft, playful and smiling, unhurried, a little breathy, natural pauses. Pronounce the name "${order.name}" clearly.`,
+    order.voice
   );
   return { transcript, bytes };
 }
 async function handlePersonal(request) {
   const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const now = Date.now();
-  const recent = (hits3.get(ip) ?? []).filter((t) => now - t < WINDOW_MS3);
-  if (recent.length >= MAX_PER_WINDOW3) return json3(429, { error: "Slow down a little." });
+  const recent = (hits3.get(ip) ?? []).filter((t) => now - t < WINDOW_MS4);
+  if (recent.length >= MAX_PER_WINDOW3) return json4(429, { error: "Slow down a little." });
   hits3.set(ip, [...recent, now]);
   if (hits3.size > 5e3) hits3.clear();
   let raw;
   try {
     raw = await request.json();
   } catch {
-    return json3(400, { error: "Invalid JSON" });
+    return json4(400, { error: "Invalid JSON" });
   }
   const order = parseOrder(raw);
-  if (typeof order === "string") return json3(400, { error: order });
+  if (typeof order === "string") return json4(400, { error: order });
   order.references = await screenReferences(order.references, "personal", order.walletId);
   order.anchor = (await screenReferences(order.anchor ? [order.anchor] : null, "personal", order.walletId))?.[0] ?? null;
   try {
     const flagged = (await moderateText([order.name, order.customScene, order.message].filter(Boolean).join("\n"))).filter((c) => BLOCKING.test(c));
     if (flagged.length) {
       console.warn(`Personal order refused by moderation: ${flagged.join(", ")}`);
-      return json3(400, { error: "That order can't be made. Try different words." });
+      return json4(400, { error: "That order can't be made. Try different words." });
     }
   } catch (err) {
     console.error(err);
-    if (isOutOfCredits(String(err))) return json3(503, { error: OUT_OF_CREDITS });
-    return json3(502, { error: "Orders are unavailable right now. Try again shortly." });
+    if (isOutOfCredits(String(err))) return json4(503, { error: OUT_OF_CREDITS });
+    return json4(502, { error: "Orders are unavailable right now. Try again shortly." });
   }
   const cost = personalCost(order.tier);
   const photoReq = personalPhotoRequest(order.sceneId, order.customScene);
   const sceneLabel = photoReq.scene;
   const origin = new URL(request.url).origin;
   const encoder = new TextEncoder();
-  const stream = new ReadableStream({
+  const stream2 = new ReadableStream({
     async start(controller) {
       let closed = false;
       const write = (text) => {
@@ -4346,17 +4761,17 @@ async function handlePersonal(request) {
       }
     }
   });
-  return new Response(stream, {
+  return new Response(stream2, {
     headers: { "content-type": "text/event-stream", "cache-control": "no-cache" }
   });
 }
 
 // src/server/photo-endpoint.ts
 init_define_import_meta_env();
-var WINDOW_MS4 = 6e4;
+var WINDOW_MS5 = 6e4;
 var MAX_PER_WINDOW4 = 6;
 var hits4 = /* @__PURE__ */ new Map();
-function json4(status, body) {
+function json5(status, body) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "content-type": "application/json" }
@@ -4394,23 +4809,23 @@ function parse(body) {
 async function handlePhoto(request) {
   const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const now = Date.now();
-  const recent = (hits4.get(ip) ?? []).filter((t) => now - t < WINDOW_MS4);
-  if (recent.length >= MAX_PER_WINDOW4) return json4(429, { error: "Slow down a little." });
+  const recent = (hits4.get(ip) ?? []).filter((t) => now - t < WINDOW_MS5);
+  if (recent.length >= MAX_PER_WINDOW4) return json5(429, { error: "Slow down a little." });
   hits4.set(ip, [...recent, now]);
   if (hits4.size > 5e3) hits4.clear();
   let raw;
   try {
     raw = await request.json();
   } catch {
-    return json4(400, { error: "Invalid JSON" });
+    return json5(400, { error: "Invalid JSON" });
   }
   const parsed = parse(raw);
-  if (!parsed) return json4(400, { error: "Missing photo request." });
+  if (!parsed) return json5(400, { error: "Missing photo request." });
   parsed.references = await screenReferences(parsed.references, "photo", parsed.walletId);
   parsed.anchor = (await screenReferences(parsed.anchor ? [parsed.anchor] : null, "photo", parsed.walletId))?.[0] ?? null;
   const origin = new URL(request.url).origin;
   const encoder = new TextEncoder();
-  const stream = new ReadableStream({
+  const stream2 = new ReadableStream({
     async start(controller) {
       let closed = false;
       const write = (text) => {
@@ -4471,146 +4886,7 @@ async function handlePhoto(request) {
       }
     }
   });
-  return new Response(stream, {
-    headers: { "content-type": "text/event-stream", "cache-control": "no-cache" }
-  });
-}
-
-// src/server/portrait.ts
-init_define_import_meta_env();
-var SHOTS = [
-  "a head-to-chest selfie at a sunny caf\xE9 terrace, wearing a fitted low-cut tank top, natural confident smile, looking straight at the camera",
-  "a head-to-chest photo at home by a bright window, wearing a soft knit top with a low V-neck, relaxed smile, looking at the camera"
-];
-var WINDOW_MS5 = 10 * 6e4;
-var MAX_CALLS = 4;
-var calls = /* @__PURE__ */ new Map();
-var OutOfCredits = class extends Error {
-};
-var parseCloseness = (v) => v === "subtle" || v === "full" ? v : "balanced";
-function portraitPrompt(p, shot, start) {
-  const look = personaAppearance(p);
-  const lead = {
-    // A brand-new woman from the description alone.
-    fresh: `A photo of an adult woman: ${look}.`,
-    // Her current photos with small changes (hair, eyes, body).
-    change: `A new photo of the woman in the reference photos, changed wherever needed so she matches this description exactly (skin tone, age, hair, eyes and body follow the description, not the references): ${look}.`,
-    // Subtle: her exact face, with only the asked-for changes (hair, eyes, body).
-    keep: `A new photo of the woman in the reference photos. Keep her face, features, skin tone and expression exactly the same so she is unmistakably the same woman; change only what this description requires (such as hair, eyes or body): ${look}.`,
-    // Subtle with a new ethnicity: clearly still her, leaning gently toward the new ethnicity.
-    nudge: `A new photo of the woman in the reference photos with only a gentle shift toward looking ${personaLabel("ethnicity", p.ethnicity)}. Keep her face, bone structure, smile, expression and features almost exactly the same so she is clearly the same woman, but give her ${personaSkin(p)}, with her features leaning subtly ${personaLabel("ethnicity", p.ethnicity)}. Her hair, eyes and body follow this description: ${look}.`,
-    // A new ethnicity: clearly the new ethnicity, but still recognisably shaped by her photos.
-    blend: `A new photo of a woman who closely resembles the woman in the reference photos, reimagined as ${personaLabel("ethnicity", p.ethnicity)}. Keep her face shape, bone structure, smile, expression, eyebrow shape and overall vibe from the references so she is recognisably similar, but change her skin tone and facial features so she is naturally and convincingly ${personaLabel("ethnicity", p.ethnicity)}: ${personaSkin(p)}. Her hair, eyes and body follow this description, not the references: ${look}.`,
-    // The second portrait of a new look: the same woman as the first.
-    same: `A new photo of the same woman as in the reference photo: same face, same features, same skin tone, same hair. She looks like this: ${look}.`
-  }[start];
-  return [
-    lead,
-    `She is clearly an adult, ${personaAge(p)} years old.`,
-    `The shot: ${shot}. Her face is clearly visible and in sharp focus.`,
-    `Style: ${character.photoStyle}. Non-explicit. No text, no watermark, no other people.`
-  ].join(" ");
-}
-async function onePortrait(p, shot, references, start) {
-  const second = models.imageFallback();
-  const tries = [];
-  if (references.length && start !== "fresh") {
-    const prompt = portraitPrompt(p, shot, start);
-    tries.push({ model: models.image(), quality: "medium", references, prompt });
-    if (second) tries.push({ model: second, quality: "medium", references, prompt });
-  }
-  if (start !== "same") {
-    const prompt = portraitPrompt(p, shot, "fresh");
-    tries.push({ model: models.image(), quality: "medium", prompt });
-    if (second) tries.push({ model: second, quality: "medium", prompt });
-  }
-  for (const t of tries) {
-    const r = await requestImage(t);
-    if (r.ok) return r.bytes;
-    console.warn(`Portrait attempt failed (${r.status}): ${r.message}`);
-    if (isOutOfCredits(r.message)) throw new OutOfCredits();
-  }
-  return null;
-}
-async function makePortraits(persona, references, newEthnicity, closeness) {
-  if (closeness !== "full" && !newEthnicity) {
-    const mode = closeness === "subtle" ? "keep" : "change";
-    const both = await Promise.all(SHOTS.map((s) => onePortrait(persona, s, references, mode)));
-    return both.filter((b) => b !== null);
-  }
-  const firstMode = closeness === "full" ? "fresh" : closeness === "subtle" ? "nudge" : "blend";
-  const first = await onePortrait(persona, SHOTS[0], references, firstMode);
-  if (!first) return [];
-  const ref = new Blob([first], { type: "image/png" });
-  const second = await onePortrait(persona, SHOTS[1], [ref], "same");
-  return second ? [first, second] : [first];
-}
-async function handlePortrait(request) {
-  const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const now = Date.now();
-  const recent = (calls.get(ip) ?? []).filter((t) => now - t < WINDOW_MS5);
-  if (recent.length >= MAX_CALLS) {
-    return Response.json(
-      { error: "Give it a few minutes before creating another look." },
-      { status: 429 }
-    );
-  }
-  calls.set(ip, [...recent, now]);
-  let raw;
-  try {
-    raw = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
-  }
-  const persona = parsePersona(raw.persona);
-  const newEthnicity = parsePersona(raw.basePersona).ethnicity !== persona.ethnicity;
-  const closeness = parseCloseness(raw.closeness);
-  const origin = new URL(request.url).origin;
-  const references = await screenReferences(decodeReferences(raw.references), "portrait", raw.walletId) ?? await loadReferences(origin).catch(() => []);
-  let paid = null;
-  if (coinsEnabled()) {
-    try {
-      const c = await spend(raw.walletId, COIN_PRICES.look);
-      if (!c.ok) return needCoinsResponse(COIN_PRICES.look, c.balance);
-      paid = raw.walletId;
-    } catch (err) {
-      console.error(err);
-    }
-  }
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream({
-    async start(controller) {
-      let closed = false;
-      const write = (text) => {
-        if (!closed) controller.enqueue(encoder.encode(text));
-      };
-      const keepAlive = setInterval(() => write(": keep-alive\n\n"), 5e3);
-      try {
-        const images = (await makePortraits(persona, references, newEthnicity, closeness)).map(
-          toBase64
-        );
-        write(
-          `data: ${JSON.stringify(
-            images.length ? { type: "portraits", images } : { type: "error", message: "Couldn't create her new look. Try again." }
-          )}
-
-`
-        );
-      } catch (err) {
-        console.error(err);
-        if (paid) await refund(paid, COIN_PRICES.look);
-        const message = err instanceof OutOfCredits ? OUT_OF_CREDITS : "Couldn't create her new look. Try again.";
-        write(`data: ${JSON.stringify({ type: "error", message })}
-
-`);
-      } finally {
-        clearInterval(keepAlive);
-        closed = true;
-        controller.close();
-      }
-    }
-  });
-  return new Response(stream, {
+  return new Response(stream2, {
     headers: { "content-type": "text/event-stream", "cache-control": "no-cache" }
   });
 }
@@ -4694,7 +4970,7 @@ var spokenSeconds = (text) => Math.max(4, Math.round(text.split(/\s+/).filter(Bo
 var WINDOW_MS6 = 6e4;
 var MAX_PER_WINDOW5 = 6;
 var hits5 = /* @__PURE__ */ new Map();
-function json5(status, body) {
+function json6(status, body) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "content-type": "application/json" }
@@ -4730,17 +5006,18 @@ async function handleVoicemail(request) {
   const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const now = Date.now();
   const recent = (hits5.get(ip) ?? []).filter((t) => now - t < WINDOW_MS6);
-  if (recent.length >= MAX_PER_WINDOW5) return json5(429, { error: "Slow down a little." });
+  if (recent.length >= MAX_PER_WINDOW5) return json6(429, { error: "Slow down a little." });
   hits5.set(ip, [...recent, now]);
   if (hits5.size > 5e3) hits5.clear();
   let raw;
   try {
     raw = await request.json();
   } catch {
-    return json5(400, { error: "Invalid JSON" });
+    return json6(400, { error: "Invalid JSON" });
   }
   const ctx = parseContext(raw["context"]);
   const when = cleanText(raw["when"], 40);
+  const voice = parseVoice(raw["voice"]);
   const cost = COIN_PRICES.voicemail;
   let paid = null;
   if (coinsEnabled()) {
@@ -4756,9 +5033,10 @@ async function handleVoicemail(request) {
     const transcript = await voicemailScript(ctx, when);
     const bytes = await herVoice(
       transcript,
-      `Speak as ${ctx.herName}, leaving a voicemail on her phone for a man she adores who didn't pick up: warm, soft, intimate and a little teasing, smiling as she talks, unhurried, natural pauses, slightly breathy, like a real late-night voicemail.`
+      `Speak as ${ctx.herName}, leaving a voicemail on her phone for a man she adores who didn't pick up: warm, soft, intimate and a little teasing, smiling as she talks, unhurried, natural pauses, slightly breathy, like a real late-night voicemail.`,
+      voice
     );
-    return json5(200, {
+    return json6(200, {
       transcript,
       seconds: spokenSeconds(transcript),
       base64: toBase64(bytes),
@@ -4767,8 +5045,8 @@ async function handleVoicemail(request) {
   } catch (err) {
     console.error(err);
     if (paid) await refund(paid, cost);
-    if (isOutOfCredits(String(err))) return json5(503, { error: OUT_OF_CREDITS });
-    return json5(502, { error: "Her voicemail won't play right now. Your coins are back." });
+    if (isOutOfCredits(String(err))) return json6(503, { error: OUT_OF_CREDITS });
+    return json6(502, { error: "Her voicemail won't play right now. Your coins are back." });
   }
 }
 
@@ -4823,14 +5101,15 @@ var ROUTES = {
   voicemail: handleVoicemail,
   call: handleCall,
   wallet: handleWallet,
-  checkout: handleCheckout
+  checkout: handleCheckout,
+  discover: handleDiscover
 };
 var cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-omegle-device",
   "Access-Control-Allow-Methods": "POST, OPTIONS"
 };
-function json6(status, body) {
+function json7(status, body) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...cors, "content-type": "application/json" }
@@ -4856,7 +5135,7 @@ Deno.serve(async (req) => {
   const name = routeName(url2.pathname);
   if (!name) {
     if (url2.searchParams.get("status") === "1") {
-      return json6(200, {
+      return json7(200, {
         secrets: secretStatus(Object.keys(Deno.env.toObject())),
         chatModel: models.chat(),
         imageModel: models.image(),
@@ -4864,11 +5143,11 @@ Deno.serve(async (req) => {
         routes: Object.keys(ROUTES)
       });
     }
-    return json6(404, { error: "Not found" });
+    return json7(404, { error: "Not found" });
   }
   const handler = ROUTES[name];
-  if (!handler) return json6(404, { error: "Not found" });
-  if (req.method !== "POST") return json6(405, { error: "POST only" });
+  if (!handler) return json7(404, { error: "Not found" });
+  if (req.method !== "POST") return json7(405, { error: "POST only" });
   const forwarded = new Request(`${WEB_ORIGIN}/api/${name}${url2.search}`, {
     method: req.method,
     headers: req.headers,
@@ -4881,7 +5160,7 @@ Deno.serve(async (req) => {
     return new Response(res.body, { status: res.status, headers: headers2 });
   } catch (err) {
     console.error(err);
-    return json6(502, { error: "She can't reply right now. Try again in a minute." });
+    return json7(502, { error: "She can't reply right now. Try again in a minute." });
   }
 });
 export {

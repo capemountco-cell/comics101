@@ -4,7 +4,12 @@
 // fails, OpenAI's text-to-speech is the fallback, so a paid voicemail still arrives.
 import { env, speak } from "./openai";
 
-export async function herVoice(text: string, instructions: string): Promise<Uint8Array> {
+export async function herVoice(
+  text: string,
+  instructions: string,
+  /** One of VOICES (a Discover match's own voice); her default when left out. */
+  voice?: string,
+): Promise<Uint8Array> {
   const base = env("WALLET_DB_URL")?.replace(/\/+$/, "");
   const key = env("WALLET_DB_SERVICE_KEY");
   if (base && key) {
@@ -16,7 +21,7 @@ export async function herVoice(text: string, instructions: string): Promise<Uint
           authorization: `Bearer ${key}`,
           apikey: key,
         },
-        body: JSON.stringify({ action: "speak", text }),
+        body: JSON.stringify({ action: "speak", text, ...(voice ? { voice } : {}) }),
         signal: AbortSignal.timeout(45_000),
       });
       if (res.ok && res.headers.get("content-type")?.startsWith("audio/")) {

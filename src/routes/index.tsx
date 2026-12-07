@@ -1,6 +1,7 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
+  ChevronLeft,
   ChevronRight,
   Brain,
   Coins,
@@ -41,6 +42,7 @@ import {
   type VoicemailState,
 } from "@/lib/voicemail";
 import { APP_NAME, character } from "@/lib/character";
+import { base64ToBlob } from "@/lib/media";
 import { CALLS_FREE, callCost } from "@/lib/coins";
 import { drainSSE, isAboutUser, type ChatEvent, type ChatRequest } from "@/lib/companion";
 import { DEFAULT_PERSONA, personaAge, personaAppearance, personaPersonality } from "@/lib/persona";
@@ -80,6 +82,8 @@ import {
   loadPhotos,
   ageConfirmed,
   inPatternVault,
+  MAIN_CHAT,
+  openChatId,
   openCurrentChat,
   openDeviceVault,
   requestPersistence,
@@ -107,13 +111,6 @@ export const Route = createFileRoute("/")({
 const LOGIN_TIP_KEY = "elena.loginTipDismissed";
 const ASK_PHOTO = "send me a pic of what you're up to right now 📸";
 const ASK_SIMILAR = "send me another one like that last pic 📸 same vibe, new pose";
-
-function base64ToBlob(b64: string, mime: string): Blob {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: mime });
-}
 
 /**
  * A locked photo's blurred preview: the server's few RGB pixels drawn on a canvas (the browser
@@ -258,13 +255,26 @@ function ChatPage() {
     } catch {
       // ignore
     }
-    setLoginTip(!inPattern && !tipDismissed);
+    setLoginTip(!inPattern && !tipDismissed && openChatId() === MAIN_CHAT);
     setReady(true);
   }, []);
 
   useEffect(() => {
     if (!ageConfirmed()) {
       navigate({ to: "/welcome" });
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const openParam = params.get("open");
+    // Each visit starts on Discover (Stripe returns and links into a chat skip it).
+    let shown = true;
+    try {
+      shown = sessionStorage.getItem("elena.discoverShown") === "1";
+    } catch {
+      // ignore
+    }
+    if (!shown && !params.get("paid") && !openParam) {
+      navigate({ to: "/discover", replace: true });
       return;
     }
     void requestPersistence();
@@ -281,6 +291,12 @@ function ChatPage() {
       }
       await openCurrentChat();
       await loadAll();
+      // From the Calls tab: open her call screen or her voicemails.
+      if (openParam === "call" || openParam === "voicemails") {
+        window.history.replaceState(null, "", "/");
+        setCallToVoicemails(openParam === "voicemails");
+        setCallOpen(true);
+      }
       let justLoggedIn = false;
       try {
         justLoggedIn = sessionStorage.getItem("elena.justLoggedIn") === "1";
@@ -451,6 +467,7 @@ function ChatPage() {
           customScene: order.customScene,
           message: order.message,
           persona: customRef.current?.persona ?? DEFAULT_PERSONA,
+          voice: customRef.current?.voice,
           references: customRef.current?.portraits ?? [],
           anchor: await anchorPhoto(),
           walletId: walletId(),
@@ -577,7 +594,13 @@ function ChatPage() {
       const res = await fetch("/api/voicemail", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ walletId: wallet.walletId, context, when: whenLabel(item.at) }),
+        body: JSON.stringify({
+          walletId: wallet.walletId,
+          context,
+          when: whenLabel(item.at),
+          voice: customRef.current?.voice,
+          persona: customRef.current?.persona,
+        }),
       });
       const body = (await res.json().catch(() => ({}))) as {
         error?: string;
@@ -994,6 +1017,13 @@ function ChatPage() {
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-[#0e0e0f] font-sans text-white">
       <header className="relative z-10 flex items-center gap-2 border-b border-[#222224] px-3.5 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        <Link
+          to="/chats"
+          aria-label="Back to chats"
+          className="grid size-9 shrink-0 place-items-center rounded-full text-white transition active:opacity-70"
+        >
+          <ChevronLeft className="size-6" strokeWidth={2.6} />
+        </Link>
         <Link
           to="/settings"
           aria-label={`Customize ${name}`}
@@ -1467,6 +1497,8 @@ function ChatPage() {
         }
         walletId={wallet.walletId}
         context={callContext}
+        herVoice={custom?.voice}
+        persona={custom?.persona}
         onEnded={(seconds, voice) => void saveCall(seconds, voice.name)}
         perMinute={wallet.prices.callPerMinute || undefined}
         balance={wallet.enabled ? wallet.balance : null}

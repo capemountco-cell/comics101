@@ -86,6 +86,20 @@ export async function returnLockedPhoto(id: string): Promise<void> {
   await rpc<null>("return_locked_photo", { p_wallet: id }).catch((err) => console.error(err));
 }
 
+/** Takes one of today's free Discover uses (card, photo or hello) for a wallet or IP key. */
+export async function takeDiscover(key: string, kind: string, perDay: number): Promise<boolean> {
+  return (
+    (await rpc<boolean>("take_discover", { p_key: key, p_kind: kind, p_per_day: perDay })) === true
+  );
+}
+
+/** Gives a Discover use back when nothing came out. */
+export async function returnDiscover(key: string, kind: string): Promise<void> {
+  await rpc<null>("return_discover", { p_key: key, p_kind: kind }).catch((err) =>
+    console.error(err),
+  );
+}
+
 /** Adds a paid pack's coins once (repeat calls for the same checkout do nothing). */
 export async function creditPurchase(
   sessionId: string,

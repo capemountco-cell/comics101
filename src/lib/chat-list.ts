@@ -1,0 +1,58 @@
+// The chats on this device: the main chat plus one per Discover match.
+import { character } from "./character";
+import { MAIN_CHAT, peekChat, type StoredMessage } from "./device";
+import { likedCards, MAIN_CARD } from "./discover-store";
+import { DEFAULT_PERSONA, type Persona } from "./persona";
+
+export type ChatRow = {
+  id: string;
+  persona: Persona;
+  portrait: string;
+  voice?: string;
+  last: StoredMessage | null;
+};
+
+const src = (p: string) => (p.startsWith("/") ? p : `data:image/png;base64,${p}`);
+
+export async function listChats(): Promise<ChatRow[]> {
+  const main = await peekChat(MAIN_CHAT);
+  const rows: ChatRow[] = [
+    {
+      id: MAIN_CHAT,
+      persona: main.custom?.persona ?? DEFAULT_PERSONA,
+      portrait: src(main.custom?.portraits[0] ?? character.referencePhotos[0]!),
+      ...(main.custom?.voice ? { voice: main.custom.voice } : {}),
+      last: main.last,
+    },
+  ];
+  for (const c of await likedCards()) {
+    if (c.id === MAIN_CARD) continue;
+    const peek = await peekChat(c.id);
+    rows.push({
+      id: c.id,
+      persona: c.persona,
+      portrait: c.portrait ? src(c.portrait) : "",
+      voice: c.voice,
+      last: peek.last,
+    });
+  }
+  // Newest conversation first; matches you haven't opened yet after them.
+  return rows.sort((a, b) => (b.last?.createdAt ?? 0) - (a.last?.createdAt ?? 0));
+}
+
+export function preview(m: StoredMessage | null): string {
+  if (!m) return "New match · say hi 👋";
+  if (m.photoId) return m.role === "user" ? "You: 📷 Photo" : "📷 Photo";
+  if (m.audioId) return "🎙️ Voice note";
+  const text = m.content.replace(/\[[^\]]*\]/g, "").trim() || m.content;
+  return m.role === "user" ? `You: ${text}` : text;
+}
+
+export function when(ts: number | undefined): string {
+  if (!ts) return "";
+  const d = new Date(ts);
+  const today = new Date();
+  if (d.toDateString() === today.toDateString())
+    return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return d.toLocaleDateString([], { month: "short", day: "numeric" });
+}

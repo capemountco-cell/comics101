@@ -91,6 +91,14 @@ async function onePortrait(
   return null;
 }
 
+/** One portrait of a brand-new woman from her description alone (a Discover card). */
+export async function freshPortrait(persona: Persona): Promise<Uint8Array | null> {
+  return onePortrait(persona, SHOTS[0], [], "fresh");
+}
+
+/** True when an error means the image account is out of credits. */
+export const isPortraitOutOfCredits = (err: unknown) => err instanceof OutOfCredits;
+
 /**
  * Two portraits of her look, as close to her current photos as the slider asks:
  * - subtle: her face kept, only the asked-for changes (a new ethnicity leans gently);

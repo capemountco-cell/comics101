@@ -7,6 +7,8 @@ import { cleanText } from "@/lib/personal";
 import { spokenSeconds } from "@/lib/voicemail";
 
 import { parseContext, type CallContext } from "./call-endpoint";
+import { parseVoice } from "@/lib/voices";
+
 import { herVoice } from "./her-voice";
 import { chatJSON } from "./openai";
 import { toBase64 } from "./photos";
@@ -69,6 +71,7 @@ export async function handleVoicemail(request: Request): Promise<Response> {
   }
   const ctx = parseContext(raw["context"]);
   const when = cleanText(raw["when"], 40);
+  const voice = parseVoice(raw["voice"]);
   const cost = COIN_PRICES.voicemail;
 
   let paid: string | null = null;
@@ -86,6 +89,7 @@ export async function handleVoicemail(request: Request): Promise<Response> {
     const bytes = await herVoice(
       transcript,
       `Speak as ${ctx.herName}, leaving a voicemail on her phone for a man she adores who didn't pick up: warm, soft, intimate and a little teasing, smiling as she talks, unhurried, natural pauses, slightly breathy, like a real late-night voicemail.`,
+      voice,
     );
     return json(200, {
       transcript,

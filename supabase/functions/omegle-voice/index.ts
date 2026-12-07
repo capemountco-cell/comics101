@@ -4,8 +4,13 @@
 //
 // POST { action: "voices" }                         -> her voices with preview clips
 // POST { action: "session", walletId, voice }       -> { signedUrl, voiceId }
-// POST { action: "speak", text }                     -> audio/mpeg in her call voice (voicemails,
+// POST { action: "speak", text, voice? }             -> audio/mpeg in her voice (voicemails,
 //      voice notes). Only the app's server may use it: it must send this project's service key.
+//
+// `voice` (session and speak) is one of HER_VOICES: Elena's Hope by default, and one of 11 others
+// for the women in the app's Discover deck (src/lib/voices.ts holds the same list). A Voice
+// Library voice the account hasn't added yet is added the first time it's used; if that isn't
+// possible (plan limits), a premade voice of a similar kind stands in, so she still speaks.
 //
 // The agent's prompt is fixed here (only dynamic variables can be set per call), so a caller can't
 // repurpose the agent. Her opening line is the {{first_message}} variable, and each voice has its
@@ -26,8 +31,68 @@ const AGENT_PREFIX = "omegle-elena-v3";
 const PINNED: string[] = [];
 /** Her default voice: "Hope - Smooth talker". */
 const DEFAULT_VOICE = "WAhoMTNdLdMoq1j3wf3I";
-/** For now every call uses DEFAULT_VOICE, whatever the app asks for (the app shows no picker). */
+/** For now every call uses DEFAULT_VOICE unless the app asks for one of HER_VOICES. */
 const VOICE_LOCKED = true;
+
+/** The only voices spoken: id -> name to find it in the Voice Library, and a premade stand-in. */
+const HER_VOICES: Record<string, { search: string; fallback: string }> = {
+  [DEFAULT_VOICE]: { search: "Hope", fallback: "EXAVITQu4vr4xnSDxMaL" },
+  DFsSziEcElk6CchtHxRP: { search: "Olivia English Latino", fallback: "EXAVITQu4vr4xnSDxMaL" },
+  ufIE5LzEQaxC6o6nZyLw: { search: "Veda Sky", fallback: "FGY2WhTYpPnrIDTdsKH5" },
+  k3aBLZ4CYlclaAsNbEhg: { search: "Lucy Natural Conversation", fallback: "Xb7hH8MSUJpSbSDYk0k2" },
+  J0KADMibqki6Kui5EyUc: { search: "Elaris", fallback: "cgSgspJ2msm6clMCkdW9" },
+  GKlIQpeVNfxqaJenySVM: { search: "Malu", fallback: "XrExE9yKIg1WjnnlVkGX" },
+  "0yXycMpRwL4LTPiuVlTR": { search: "Claudia", fallback: "pFZP5JQG7iQjIQuC4Bku" },
+  uO2qImlncuC6UpLz8UZU: { search: "Chanel", fallback: "Xb7hH8MSUJpSbSDYk0k2" },
+  cgSgspJ2msm6clMCkdW9: { search: "Jessica", fallback: "cgSgspJ2msm6clMCkdW9" },
+  Bu3JFEroXe3V5IJVBj3d: { search: "Violet", fallback: "EXAVITQu4vr4xnSDxMaL" },
+  Mq1xODcoHXXzYXUO0ImV: { search: "kaylee", fallback: "FGY2WhTYpPnrIDTdsKH5" },
+  MYaUHY9dHqSH3OMyhKwN: { search: "Julie Calm Precision", fallback: "XrExE9yKIg1WjnnlVkGX" },
+};
+
+const usable = new Map<string, string>();
+
+/**
+ * The voice id to actually use for one of HER_VOICES: itself when the account has it (premade
+ * or already added), else it's added from the Voice Library; failing that, its premade stand-in.
+ */
+async function usableVoice(id: string): Promise<string> {
+  const meta = HER_VOICES[id];
+  if (!meta) return DEFAULT_VOICE;
+  const known = usable.get(id);
+  if (known) return known;
+  let result = meta.fallback;
+  try {
+    if ((await accountVoices()).some((v) => v.voice_id === id)) {
+      result = id;
+    } else {
+      const found = await xi(`/shared-voices?page_size=50&search=${encodeURIComponent(meta.search)}`);
+      const list = found.ok
+        ? (((await found.json()) as { voices?: { voice_id: string; public_owner_id: string }[] }).voices ?? [])
+        : [];
+      const hit = list.find((v) => v.voice_id === id);
+      if (hit) {
+        const add = await xi(`/voices/add/${hit.public_owner_id}/${id}`, {
+          method: "POST",
+          body: JSON.stringify({ new_name: `omegle ${meta.search}`.slice(0, 40) }),
+        });
+        if (add.ok) {
+          result = ((await add.json()) as { voice_id?: string }).voice_id ?? id;
+          accountCache = null;
+        } else {
+          console.warn(`Couldn't add voice ${id} (${add.status}): ${await add.text()}`);
+        }
+      } else {
+        console.warn(`Voice ${id} not found in the Voice Library`);
+      }
+    }
+  } catch (err) {
+    console.warn(`Voice ${id} check failed`, err);
+    return meta.fallback; // not cached: try again next time
+  }
+  usable.set(id, result);
+  return result;
+}
 const MAX_VOICES = 12;
 const DEFAULT_VOICES = [
   { id: "velvet", name: "Velvet", desc: "Soft, warm and velvety", xiName: "Lily", fallback: "pFZP5JQG7iQjIQuC4Bku" },
@@ -295,8 +360,8 @@ async function isServer(req: Request): Promise<boolean> {
 }
 
 /** Text in DEFAULT_VOICE with the same model and settings as her calls, so she sounds the same. */
-async function speak(text: string): Promise<Response> {
-  const res = await xi(`/text-to-speech/${DEFAULT_VOICE}?output_format=mp3_44100_128`, {
+async function speak(text: string, voice: string): Promise<Response> {
+  const res = await xi(`/text-to-speech/${voice}?output_format=mp3_44100_128`, {
     method: "POST",
     headers: { accept: "audio/mpeg" },
     body: JSON.stringify({
@@ -343,7 +408,8 @@ Deno.serve(async (req) => {
       const text = typeof body.text === "string" ? body.text.trim() : "";
       if (!text || text.length > 1500) return json(400, { error: "Bad text" });
       if (!(await isServer(req))) return json(403, { error: "Not allowed" });
-      return await speak(text);
+      const asked = typeof body.voice === "string" && HER_VOICES[body.voice] ? body.voice : DEFAULT_VOICE;
+      return await speak(text, asked === DEFAULT_VOICE ? DEFAULT_VOICE : await usableVoice(asked));
     }
     if (body.action === "session") {
       if (!allowed(req)) return json(429, { error: "Slow down a little." });
@@ -353,7 +419,11 @@ Deno.serve(async (req) => {
       }
       const all = await voices();
       const byDefault = all.find((x) => x.voiceId === DEFAULT_VOICE);
-      const v = (VOICE_LOCKED ? byDefault : all.find((x) => x.id === body.voice) ?? byDefault) ?? all[0]!;
+      // One of her listed voices (a Discover match) is used as asked; otherwise her default.
+      const own = typeof body.voice === "string" && body.voice !== DEFAULT_VOICE && HER_VOICES[body.voice];
+      const v = own
+        ? { voiceId: await usableVoice(body.voice as string) }
+        : ((VOICE_LOCKED ? byDefault : all.find((x) => x.id === body.voice) ?? byDefault) ?? all[0]!);
       const id = await ensureAgent(v.voiceId);
       const res = await xi(`/convai/conversation/get-signed-url?agent_id=${id}`, { method: "GET" });
       if (!res.ok) throw new Error(`Signed URL failed (${res.status}): ${await res.text()}`);

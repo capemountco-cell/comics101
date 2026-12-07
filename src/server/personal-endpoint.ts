@@ -3,6 +3,7 @@
 // and their message. No customer photos are used: only her own reference portraits.
 // Paid up front in coins; refunded in full if the photo fails, and the voice part if only that fails.
 import { parsePersona, personaAppearance, type Persona } from "@/lib/persona";
+import { parseVoice } from "@/lib/voices";
 import { type ChatEvent, isOutOfCredits, OUT_OF_CREDITS, undash } from "@/lib/companion";
 import { COIN_PRICES } from "@/lib/coins";
 import {
@@ -44,6 +45,8 @@ export type PersonalOrder = {
   customScene: string;
   message: string;
   persona: Persona;
+  /** Her voice (a Discover match's own); her default when unset. */
+  voice?: string | undefined;
   references: Blob[] | null;
   anchor: Blob | null;
   walletId: unknown;
@@ -69,6 +72,7 @@ export function parseOrder(body: unknown): PersonalOrder | string {
     customScene,
     message,
     persona: parsePersona(b["persona"]),
+    voice: parseVoice(b["voice"]),
     references: decodeReferences(b["references"]),
     anchor: decodeReferences([b["anchor"]])?.[0] ?? null,
     walletId: b["walletId"],
@@ -95,6 +99,7 @@ async function makeVoice(order: PersonalOrder, sceneLabel: string) {
   const bytes = await herVoice(
     transcript,
     `Speak as ${order.persona.name || "Elena"} (${looks.split(",")[0]}), recording an intimate voice note on her phone for someone she adores: warm, soft, playful and smiling, unhurried, a little breathy, natural pauses. Pronounce the name "${order.name}" clearly.`,
+    order.voice,
   );
   return { transcript, bytes };
 }
