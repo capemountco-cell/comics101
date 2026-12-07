@@ -227,7 +227,7 @@ export function personaAppearance(p: Persona, opts: { jewelry?: boolean } = {}):
   const style = personaStyle(p);
   return [
     `${pick("age", p.age).prompt} ${pick("ethnicity", p.ethnicity).prompt} woman`,
-    `${pick("hairColor", p.hairColor).prompt}, ${pick("hairStyle", p.hairStyle).prompt}`,
+    `${pick("hairColor", p.hairColor).prompt}, ${style?.hair ?? pick("hairStyle", p.hairStyle).prompt}`,
     pick("eyes", p.eyes).prompt,
     SKIN[p.ethnicity] ?? SKIN["nordic"],
     ...(style

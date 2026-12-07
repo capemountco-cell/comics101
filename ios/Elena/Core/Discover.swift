@@ -50,6 +50,7 @@ enum Discover {
     static let weights: [PersonaKey: [String: Double]] = [
         .bust: ["medium": 0.4, "large": 0.35, "very-large": 0.15, "huge": 0.1],
         .tattoos: ["none": 0.55, "small": 0.3, "several": 0.15],
+        .hairStyle: ["ponytail": 0.14, "long-straight": 0.2, "long-wavy": 0.22, "curly": 0.17, "bob": 0.17, "braids": 0.1],
     ]
 
     static func pickWeighted(_ key: PersonaKey, _ ids: [String], _ r: inout Seeded) -> String {

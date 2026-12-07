@@ -62,7 +62,7 @@ describe("persona in prompts", () => {
   it("describes her chosen look", () => {
     const a = personaAppearance(mia);
     expect(a).toMatch(/33-year-old Latina woman/);
-    expect(a).toMatch(/glossy black hair, big natural curls/);
+    expect(a).toMatch(/glossy black hair, [^,]*(curl|coil|ringlet)/);
     expect(a).toMatch(/brown eyes/);
   });
 

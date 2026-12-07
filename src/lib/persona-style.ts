@@ -22,6 +22,8 @@ export type PersonaStyle = {
   city: string;
   /** A quirk or detail of her life she can bring up. */
   quirk: string;
+  /** Her own version of her hairstyle (one of several per option, plus bangs or a parting). */
+  hair: string;
   /** Her face and build, beyond the options: face shape, nose, lips, eye shape, height. */
   face: string;
   /** Her tattoos as specific designs and places (or none). */
@@ -574,6 +576,66 @@ const LINGERIE_COLOURS = [
   "burgundy",
 ];
 
+// Each hairstyle option has its own versions, so "braids" isn't always two long pigtail braids.
+const HAIR_VERSIONS: Record<string, string[]> = {
+  ponytail: [
+    "a high sleek ponytail",
+    "a low messy ponytail with loose strands",
+    "a claw-clipped twist",
+    "a slicked-back low bun",
+    "a bubble ponytail",
+    "a half-up ponytail with the rest down",
+  ],
+  "long-straight": [
+    "long straight hair, middle part",
+    "long straight hair tucked behind her ears",
+    "long straight hair with face-framing layers",
+    "long glossy hair swept over one shoulder",
+    "long straight hair with a deep side part",
+  ],
+  "long-wavy": [
+    "long loose beach waves",
+    "long waves pinned back on one side",
+    "long soft curls at the ends",
+    "long tousled waves in a half-up clip",
+    "long glossy blow-out waves",
+    "long wavy hair with curtain bangs",
+  ],
+  curly: [
+    "big voluminous curls",
+    "tight coily curls in a round shape",
+    "shoulder-length ringlets",
+    "curly hair piled up in a high puff",
+    "loose curls with a defined side part",
+    "curly shag with bangs",
+  ],
+  bob: [
+    "a sleek chin-length bob",
+    "a choppy textured bob",
+    "a blunt bob with straight bangs",
+    "a wavy shoulder-length lob",
+    "an asymmetric bob",
+    "a curly bob",
+  ],
+  braids: [
+    "long box braids",
+    "a single French braid down her back",
+    "a braided crown",
+    "two short Dutch braids",
+    "a loose fishtail braid over one shoulder",
+    "knotless braids in a high bun",
+  ],
+};
+const FRINGES = [
+  "",
+  "",
+  "",
+  "with curtain bangs",
+  "with wispy bangs",
+  "with a few loose face-framing strands",
+  "with baby hairs laid at the edges",
+];
+
 // Her face, put together from parts, so women of the same ethnicity don't share one face.
 const FACE_SHAPES = [
   "an oval face",
@@ -724,6 +786,12 @@ export function personaStyle(p: Persona): PersonaStyle | null {
     outfit,
     casualOutfit: outfitFor("casual"),
     casualScene: look.casualScene,
+    hair: [
+      pick(HAIR_VERSIONS[p.hairStyle] ?? HAIR_VERSIONS["long-wavy"]!, "hair"),
+      pick(FRINGES, "fringe"),
+    ]
+      .filter(Boolean)
+      .join(" "),
     face: `${pick(FACE_SHAPES, "face")}, ${pick(NOSES, "nose")}, ${pick(LIPS, "lips")}, ${pick(EYES_SHAPE, "eyeshape")}, ${pick(BUILDS, "build")}`,
     tattoo,
     makeup: pick(MAKEUP, "makeup"),

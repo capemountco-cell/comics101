@@ -198,6 +198,15 @@ const WEIGHTS: Partial<Record<PersonaKey, Record<string, number>>> = {
   bust: { medium: 0.4, large: 0.35, "very-large": 0.15, huge: 0.1 },
   // Most women have no tattoos; the rest each get their own design (see persona-style).
   tattoos: { none: 0.55, small: 0.3, several: 0.15 },
+  // Braids were coming up far too often; each style also has its own versions (persona-style).
+  hairStyle: {
+    ponytail: 0.14,
+    "long-straight": 0.2,
+    "long-wavy": 0.22,
+    curly: 0.17,
+    bob: 0.17,
+    braids: 0.1,
+  },
 };
 
 function pickWeighted(key: PersonaKey, ids: string[], r: () => number): string {

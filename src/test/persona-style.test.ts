@@ -69,3 +69,24 @@ describe("variety across a deck", () => {
     expect(look).not.toMatch(/sleeve on one forearm and a script tattoo/);
   });
 });
+
+describe("hair variety", () => {
+  const many = [...Array(20).keys()].flatMap((i) => buildDeck(i + 500)).map((w) => w.persona);
+
+  it("deals braids rarely", () => {
+    const braids = many.filter((p) => p.hairStyle === "braids").length;
+    expect(braids / many.length).toBeLessThan(0.16);
+  });
+
+  it("gives women with the same hairstyle different versions of it", () => {
+    for (const style of ["braids", "long-wavy", "bob"]) {
+      const hair = many.filter((p) => p.hairStyle === style).map((p) => personaStyle(p)!.hair);
+      expect(new Set(hair).size).toBeGreaterThan(Math.min(4, hair.length - 1));
+    }
+  });
+
+  it("puts her own hair in her look", () => {
+    const p = many[0]!;
+    expect(personaAppearance(p)).toContain(personaStyle(p)!.hair);
+  });
+});
