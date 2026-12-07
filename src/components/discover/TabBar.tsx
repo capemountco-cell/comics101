@@ -72,13 +72,24 @@ export function TabBar({
       </Link>
       <Link
         to="/settings"
-        aria-label="Me"
+        aria-label="Customize her"
         aria-current={active === "me" ? "page" : undefined}
         className="grid h-12 place-items-center"
       >
-        <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="7.5" r="4.5" fill={c("me")} />
-          <path d="M3.5 21c.6-4.6 4-7.5 8.5-7.5s7.9 2.9 8.5 7.5z" fill={c("me")} />
+        <svg
+          width="28"
+          height="28"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={c("me")}
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M21 18h-1" />
+          <circle cx="16" cy="6" r="2.6" fill={c("me")} />
+          <circle cx="10" cy="12" r="2.6" fill={c("me")} />
+          <circle cx="18" cy="18" r="2.6" fill={c("me")} />
         </svg>
       </Link>
     </nav>

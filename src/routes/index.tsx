@@ -145,9 +145,6 @@ async function previewBlob(rgbBase64: string, w: number, h: number): Promise<Blo
   );
 }
 
-/** How long the personal-photo shortcut stays above the composer. */
-const PERSONAL_HINT_MS = 60_000;
-
 function ChatPage() {
   const navigate = useNavigate();
   const [userName, setUserName] = useState<string | null>(null);
@@ -173,7 +170,6 @@ function ChatPage() {
   const [personalOpen, setPersonalOpen] = useState(false);
   // The personal-photo shortcut above the composer shows for the first minute of a visit,
   // then goes away (it stays in the "…" menu).
-  const [personalHint, setPersonalHint] = useState(true);
   const [callOpen, setCallOpen] = useState(false);
   // Opened from a call in the chat: go straight to her voicemails (if she's left any).
   const [callToVoicemails, setCallToVoicemails] = useState(false);
@@ -356,13 +352,6 @@ function ChatPage() {
     const t = setInterval(check, 60_000);
     return () => clearInterval(t);
   }, [ready, name, showToast]);
-
-  // Hide the personal-photo shortcut a minute after the chat opens.
-  useEffect(() => {
-    if (!ready) return;
-    const t = setTimeout(() => setPersonalHint(false), PERSONAL_HINT_MS);
-    return () => clearTimeout(t);
-  }, [ready]);
 
   const latestPhoto = [...messages].reverse().find((m) => m.photoId)?.photoId;
   const backdrop = latestPhoto ? photoUrls.get(latestPhoto) : null;
@@ -1250,19 +1239,6 @@ function ChatPage() {
                   Try again
                 </button>
               )}
-            </div>
-          )}
-          {personalHint && (
-            <div className="mb-2 flex justify-center px-1 animate-in fade-in">
-              <button
-                type="button"
-                disabled={!ready || ordering}
-                onClick={() => setPersonalOpen(true)}
-                className="flex h-11 items-center gap-2 rounded-xl border border-[#262628] bg-[#161617] px-4 text-sm font-medium text-white/90 transition hover:bg-[#1d1d1f] active:scale-[0.97] disabled:opacity-50"
-              >
-                <PenLine className="size-4" strokeWidth={2} />
-                Personal photo &amp; voice note
-              </button>
             </div>
           )}
           <form

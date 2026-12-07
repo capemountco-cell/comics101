@@ -406,6 +406,15 @@ function Settings() {
       </header>
 
       <main className="mx-auto flex max-w-xl flex-col gap-8 px-4 pb-40 pt-6">
+        <a
+          href="/discover?filters=1"
+          className="flex h-14 items-center justify-between rounded-2xl border border-[#262628] bg-[#171718] px-4 text-[15px] font-medium text-white transition hover:bg-[#1d1d1f]"
+        >
+          Who you see in Discover
+          <span aria-hidden="true" className="text-white/50">
+            ›
+          </span>
+        </a>
         <section aria-labelledby="photos-title" className="flex flex-col gap-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5">
