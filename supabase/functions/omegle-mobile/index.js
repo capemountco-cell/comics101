@@ -2916,23 +2916,8 @@ function personalTextAllowed(...texts) {
 
 // src/lib/voices.ts
 init_define_import_meta_env();
-var DEFAULT_VOICE_ID = "WAhoMTNdLdMoq1j3wf3I";
-var VOICES = [
-  { id: DEFAULT_VOICE_ID, name: "Hope" },
-  { id: "DFsSziEcElk6CchtHxRP", name: "Olivia" },
-  { id: "ufIE5LzEQaxC6o6nZyLw", name: "Veda Sky" },
-  { id: "k3aBLZ4CYlclaAsNbEhg", name: "Lucy" },
-  { id: "J0KADMibqki6Kui5EyUc", name: "Elaris" },
-  { id: "GKlIQpeVNfxqaJenySVM", name: "Malu" },
-  { id: "0yXycMpRwL4LTPiuVlTR", name: "Claudia" },
-  { id: "uO2qImlncuC6UpLz8UZU", name: "Chanel" },
-  { id: "cgSgspJ2msm6clMCkdW9", name: "Jessica" },
-  { id: "Bu3JFEroXe3V5IJVBj3d", name: "Violet" },
-  { id: "Mq1xODcoHXXzYXUO0ImV", name: "Kaylee" },
-  { id: "MYaUHY9dHqSH3OMyhKwN", name: "Julie" }
-];
-function parseVoice(raw) {
-  return typeof raw === "string" && VOICES.some((v) => v.id === raw) ? raw : void 0;
+function parseVoice(_raw) {
+  return void 0;
 }
 
 // src/server/openai.ts
@@ -3104,21 +3089,6 @@ async function moderateText(text) {
   const r = data.results[0];
   if (!r?.flagged) return [];
   return Object.entries(r.categories).filter(([, on]) => on).map(([k]) => k);
-}
-async function speak(text, instructions) {
-  const res = await fetch(`${BASE}/audio/speech`, {
-    method: "POST",
-    headers: headers(),
-    body: JSON.stringify({
-      model: models.voice(),
-      voice: models.voiceName(),
-      input: text,
-      instructions,
-      response_format: "mp3"
-    })
-  });
-  if (!res.ok) throw new Error(`OpenAI speech failed (${res.status}): ${await res.text()}`);
-  return new Uint8Array(await res.arrayBuffer());
 }
 
 // src/server/call-endpoint.ts
@@ -4074,7 +4044,7 @@ var PROFILE_PHOTOS = ["bikini", "lingerie", "casual"];
 
 // src/server/her-voice.ts
 init_define_import_meta_env();
-async function herVoice(text, instructions, voice) {
+async function herVoice(text, _instructions, _voice) {
   const base = env("WALLET_DB_URL")?.replace(/\/+$/, "");
   const key = env("WALLET_DB_SERVICE_KEY");
   if (base && key) {
@@ -4086,19 +4056,19 @@ async function herVoice(text, instructions, voice) {
           authorization: `Bearer ${key}`,
           apikey: key
         },
-        body: JSON.stringify({ action: "speak", text, ...voice ? { voice } : {} }),
+        body: JSON.stringify({ action: "speak", text }),
         signal: AbortSignal.timeout(45e3)
       });
       if (res.ok && res.headers.get("content-type")?.startsWith("audio/")) {
         const bytes = new Uint8Array(await res.arrayBuffer());
         if (bytes.length > 0) return bytes;
       }
-      console.warn(`Her call voice failed (${res.status}); using the fallback voice.`);
+      console.warn(`Her voice failed (${res.status}).`);
     } catch (err) {
-      console.warn("Her call voice failed; using the fallback voice.", err);
+      console.warn("Her voice failed.", err);
     }
   }
-  return speak(text, instructions);
+  throw new Error("Her voice isn't available right now.");
 }
 
 // src/server/moderation.ts
