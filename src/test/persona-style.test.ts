@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildDeck } from "@/lib/discover";
 import { DEFAULT_PERSONA, personaAppearance } from "@/lib/persona";
-import { personaStyle } from "@/lib/persona-style";
+import { personaLocation, personaStyle } from "@/lib/persona-style";
 
 describe("personaStyle", () => {
   it("leaves Elena's own look alone", () => {
@@ -88,5 +88,22 @@ describe("hair variety", () => {
   it("puts her own hair in her look", () => {
     const p = many[0]!;
     expect(personaAppearance(p)).toContain(personaStyle(p)!.hair);
+  });
+});
+
+describe("personaLocation", () => {
+  const woman = { ...DEFAULT_PERSONA, name: "Leila", ethnicity: "middle-eastern" };
+  it("shows where she lives as a dating profile does, matching her chat city", () => {
+    const loc = personaLocation(woman);
+    expect(loc).toMatch(/^[A-Za-z ]+, [A-Za-z]+$/);
+    const city = personaStyle(woman)!.city;
+    if (/USA|Canada|Australia/.test(loc)) expect(loc).toMatch(/^[A-Z]{2,3}, /);
+    else expect(loc.startsWith(city)).toBe(true);
+  });
+  it("gives Elena her own home", () => {
+    expect(personaLocation(DEFAULT_PERSONA)).toBe("Lisbon, Portugal");
+  });
+  it("is the same every time for the same woman", () => {
+    expect(personaLocation(woman)).toBe(personaLocation({ ...woman }));
   });
 });

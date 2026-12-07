@@ -87,7 +87,36 @@ enum Discover {
         }
     }
 
-    static func tags(_ p: Persona) -> (String, String) { (p.pick(.ethnicity).label, p.pick(.personality).label) }
+    /// The two chips on her card: ethnicity and where she lives ("NY, USA"), like the web.
+    static func tags(_ p: Persona) -> (String, String) { (p.pick(.ethnicity).label, location(p)) }
+
+    /// Her cities, in the web's order (lib/persona-style CITIES), with how a dating profile shows them.
+    static let cities: [(String, String)] = [
+        ("Austin", "TX, USA"), ("Barcelona", "Barcelona, Spain"), ("Melbourne", "VIC, Australia"),
+        ("Toronto", "ON, Canada"), ("Miami", "FL, USA"), ("Berlin", "Berlin, Germany"), ("Seattle", "WA, USA"),
+        ("London", "London, UK"), ("Chicago", "IL, USA"), ("San Diego", "CA, USA"), ("Amsterdam", "Amsterdam, NL"),
+        ("Denver", "CO, USA"), ("New Orleans", "LA, USA"), ("Brooklyn", "NY, USA"), ("Vancouver", "BC, Canada"),
+        ("Nashville", "TN, USA"), ("Copenhagen", "Copenhagen, Denmark"), ("Los Angeles", "CA, USA"),
+        ("Dublin", "Dublin, Ireland"), ("Atlanta", "GA, USA"),
+    ]
+
+    /// Where she lives: the same city the server gives her in chat (personaStyle's "city" pick).
+    static func location(_ p: Persona) -> String {
+        if p.name.trimmingCharacters(in: .whitespaces).lowercased() == Persona.default.name.lowercased() { return "Lisbon, Portugal" }
+        let id = [p.name, p[.age], p[.ethnicity], p[.hairColor], p[.hairStyle], p[.body], p[.eyes]]
+            .joined(separator: "|").lowercased()
+        return cities[Int(styleHash("city:\(id)") % UInt32(cities.count))].1
+    }
+
+    /// The web's FNV-1a plus final mix (lib/persona-style hash), over UTF-16 like JavaScript.
+    static func styleHash(_ s: String) -> UInt32 {
+        var h: UInt32 = 0x811c9dc5
+        for u in s.utf16 { h ^= UInt32(u); h = h &* 0x01000193 }
+        h ^= h >> 16; h = h &* 0x85ebca6b
+        h ^= h >> 13; h = h &* 0xc2b2ae35
+        h ^= h >> 16
+        return h
+    }
 
     /// Her first message once you match.
     static func opener(_ p: Persona) -> String {
