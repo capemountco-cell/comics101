@@ -64,6 +64,6 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.25), value: route)
     }
 
-    /// Discover, its tabs and the chat use the light look; the rest is still dark.
-    private var lightScreen: Bool { route == .chat || (route == .tabs && tab != .me) }
+    /// Discover, its tabs (Customize included) and the chat use the light look; the rest is still dark.
+    private var lightScreen: Bool { route == .chat || route == .tabs }
 }

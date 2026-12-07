@@ -55,7 +55,7 @@ struct ChatView: View {
                 model.show("Logged in · your private chat is open", ms: 2600)
             }
         }
-        .navigationDestination(isPresented: $settingsOpen) { SettingsView().environment(\.colorScheme, .dark) }
+        .navigationDestination(isPresented: $settingsOpen) { SettingsView().environment(\.colorScheme, .light) }
         .glassSheet(isPresented: $menuOpen) { menu }
         .glassSheet(isPresented: $memoriesOpen) { MemoriesSheet(onBackUp: backUp, onRestore: { importForUnreadable = false; importing = true }, onDelete: { memoriesOpen = false; confirmDelete = true }) }
         .glassSheet(isPresented: $personalOpen) { PersonalSheet(onClose: { personalOpen = false }) }

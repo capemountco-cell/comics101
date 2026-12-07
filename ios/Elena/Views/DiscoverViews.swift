@@ -41,7 +41,7 @@ struct MainTabs: View {
             .frame(maxHeight: .infinity)
             TabBar(tab: $tab)
         }
-        .background(tab == .me ? Theme.background : Light.bg)
+        .background(Light.bg)
         .task { if !model.ready { await model.start() } }
     }
 }
@@ -60,7 +60,7 @@ struct TabBar: View {
         .padding(.horizontal, 8)
         .padding(.top, 10)
         .padding(.bottom, 4)
-        .background(tab == .me ? Theme.background : Light.bg)
+        .background(Light.bg)
     }
 
     private func item(_ t: MainTab, _ icon: String, _ label: String) -> some View {
