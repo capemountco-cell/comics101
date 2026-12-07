@@ -29,7 +29,7 @@ import { chatJSON, env } from "./openai";
 import { screenReferences } from "./moderation";
 import { decodeReferences, makePhoto, referencesFor, toBase64 } from "./photos";
 import { freshPortrait, isPortraitOutOfCredits } from "./portrait";
-import { personaStyle } from "@/lib/persona-style";
+import { personaExpression, personaStyle } from "@/lib/persona-style";
 
 /** The three profile shots. Outdoors, the background is blurred and nobody else is in it. */
 const BASE_SHOTS: Record<ProfilePhotoKind, PhotoRequest> = {
@@ -72,20 +72,20 @@ function profileShot(kind: ProfilePhotoKind, p: Persona): PhotoRequest {
       ...base,
       scene: `${s.swim.scene}, softly blurred behind her, nobody else around`,
       outfit: s.swim.outfit,
-      pose: `standing in the sun, with ${s.expression}`,
+      pose: `standing in the sun, with ${personaExpression(p, "swim")}`,
     };
   if (kind === "lingerie")
     return {
       ...base,
       scene: s.lingerie.scene,
       outfit: s.lingerie.outfit,
-      pose: `posing for the camera, with ${s.expression}`,
+      pose: `posing for the camera, with ${personaExpression(p, "lingerie")}`,
     };
   return {
     ...base,
     scene: `${s.casualScene}, the background softly blurred, no other people in focus`,
-    outfit: s.outfit,
-    pose: `candid and natural, with ${s.expression}`,
+    outfit: s.casualOutfit,
+    pose: `candid and natural, with ${personaExpression(p, "casual")}`,
   };
 }
 

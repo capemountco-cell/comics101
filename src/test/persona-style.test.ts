@@ -31,3 +31,41 @@ describe("personaStyle", () => {
     expect(look).not.toMatch(/minimal no-makeup look, .*her style/);
   });
 });
+
+describe("variety across a deck", () => {
+  const deck = [1, 2, 3].flatMap((seed) => buildDeck(seed * 7919)).map((w) => w.persona);
+  const styles = deck.map((p) => personaStyle(p)!);
+
+  it("never dresses two women in one batch the same", () => {
+    for (const seed of [11, 12, 13, 14, 15]) {
+      const outfits = buildDeck(seed).map((w) => personaStyle(w.persona)!.outfit);
+      expect(new Set(outfits).size).toBe(outfits.length);
+    }
+  });
+
+  it("gives each woman her own face, scene and expression", () => {
+    expect(new Set(styles.map((s) => s.face)).size).toBe(styles.length);
+    expect(new Set(styles.map((s) => s.portrait.scene)).size).toBeGreaterThan(15);
+    expect(new Set(styles.map((s) => s.expression)).size).toBeGreaterThan(10);
+  });
+
+  it("leaves most women un-tattooed and gives the rest their own designs", () => {
+    const many = [...Array(20).keys()].flatMap((i) => buildDeck(i + 100)).map((w) => w.persona);
+    const none = many.filter((p) => p.tattoos === "none").length;
+    expect(none / many.length).toBeGreaterThan(0.4);
+    const designs = many.filter((p) => p.tattoos === "small").map((p) => personaStyle(p)!.tattoo);
+    expect(new Set(designs).size).toBeGreaterThan(designs.length * 0.6);
+  });
+
+  it("never asks for a tongue-out face", () => {
+    for (const s of styles) expect(s.expression).not.toMatch(/tongue/);
+  });
+
+  it("puts her face and her own tattoos in her look", () => {
+    const p = deck.find((x) => x.tattoos !== "none")!;
+    const look = personaAppearance(p);
+    expect(look).toContain(personaStyle(p)!.face);
+    expect(look).toContain(personaStyle(p)!.tattoo);
+    expect(look).not.toMatch(/sleeve on one forearm and a script tattoo/);
+  });
+});

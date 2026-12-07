@@ -49,6 +49,7 @@ enum Discover {
     /// Weighted options so a deck has a real mix of body types (same shares as the web app).
     static let weights: [PersonaKey: [String: Double]] = [
         .bust: ["medium": 0.4, "large": 0.35, "very-large": 0.15, "huge": 0.1],
+        .tattoos: ["none": 0.55, "small": 0.3, "several": 0.15],
     ]
 
     static func pickWeighted(_ key: PersonaKey, _ ids: [String], _ r: inout Seeded) -> String {
