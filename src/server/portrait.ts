@@ -44,7 +44,7 @@ function portraitPrompt(p: Persona, shot: string, start: Start): string {
   const look = personaAppearance(p);
   const lead = {
     // A brand-new woman from the description alone.
-    fresh: `A photo of an adult woman: ${look}.`,
+    fresh: `A photo of an adult woman: ${look}. She looks like one specific, real, everyday person with her own distinctive face, exactly as described, not a generic model face or a stock "pretty" face; follow the outfit, expression, scene and tattoo description precisely and add nothing else.`,
     // Her current photos with small changes (hair, eyes, body).
     change: `A new photo of the woman in the reference photos, changed wherever needed so she matches this description exactly (skin tone, age, hair, eyes and body follow the description, not the references): ${look}.`,
     // Subtle: her exact face, with only the asked-for changes (hair, eyes, body).

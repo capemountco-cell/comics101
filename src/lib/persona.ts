@@ -227,16 +227,16 @@ export function personaAppearance(p: Persona, opts: { jewelry?: boolean } = {}):
   const style = personaStyle(p);
   return [
     `${pick("age", p.age).prompt} ${pick("ethnicity", p.ethnicity).prompt} woman`,
-    `${pick("hairColor", p.hairColor).prompt}, ${pick("hairStyle", p.hairStyle).prompt}`,
+    `${pick("hairColor", p.hairColor).prompt}, ${style?.hair ?? pick("hairStyle", p.hairStyle).prompt}`,
     pick("eyes", p.eyes).prompt,
     SKIN[p.ethnicity] ?? SKIN["nordic"],
     ...(style
-      ? [style.feature]
+      ? [style.face, style.feature]
       : ["light freckles across her nose and cheeks", "full natural lips, softly defined brows"]),
     `${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt} and ${pick("butt", p.butt).prompt}`,
     style ? style.makeup : "minimal no-makeup look",
     ...(style ? [`her style: ${style.aesthetic}`] : []),
-    pick("tattoos", p.tattoos).prompt,
+    style ? style.tattoo : pick("tattoos", p.tattoos).prompt,
     ...(opts.jewelry === false ? [] : [personaJewelry(p)]),
   ].join(", ");
 }
@@ -256,7 +256,7 @@ const SKIN: Record<string, string> = {
 
 /** The visible features that identify her when her face is hidden. */
 export function personaIdentifiers(p: Persona): string {
-  return `${pick("hairColor", p.hairColor).prompt} (${pick("hairStyle", p.hairStyle).label.toLowerCase()}), ${identifyingJewelry(p)}${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt}, ${pick("tattoos", p.tattoos).prompt}`;
+  return `${pick("hairColor", p.hairColor).prompt} (${pick("hairStyle", p.hairStyle).label.toLowerCase()}), ${identifyingJewelry(p)}${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt}, ${personaStyle(p)?.tattoo ?? pick("tattoos", p.tattoos).prompt}`;
 }
 
 /** Her jewellery as a short identifier, or nothing when she wears none. */
