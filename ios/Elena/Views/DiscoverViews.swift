@@ -52,8 +52,8 @@ struct TabBar: View {
     var body: some View {
         HStack {
             item(.discover, "heart.circle.fill", "Discover")
-            item(.chats, "bubble.left.fill", "Chats")
             item(.calls, "phone.fill", "Calls and voicemails")
+            item(.chats, "bubble.left.fill", "Chats")
             item(.likes, "heart.fill", "Likes")
             item(.me, "slider.horizontal.3", "Customize her")
         }
@@ -66,7 +66,7 @@ struct TabBar: View {
     private func item(_ t: MainTab, _ icon: String, _ label: String) -> some View {
         Button { tab = t } label: {
             Image(systemName: icon).font(.system(size: 26, weight: .bold))
-                .foregroundStyle(tab == t ? (tab == .me ? .white : Light.ink) : Light.faint)
+                .foregroundStyle(tab == t ? Light.ink : Light.faint)
                 .frame(maxWidth: .infinity, minHeight: 48)
         }
         .buttonStyle(.plain)

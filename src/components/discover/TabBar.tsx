@@ -12,8 +12,9 @@ export function TabBar({
   return (
     <nav
       aria-label="Main"
-      className="grid grid-cols-5 px-2 pt-2.5"
-      style={{ paddingBottom: "max(22px, env(safe-area-inset-bottom))" }}
+      className="grid grid-cols-5 px-2 pt-3"
+      // Icons sit centred in the bar: the home indicator's inset is mostly empty space already.
+      style={{ paddingBottom: "max(12px, calc(env(safe-area-inset-bottom) - 10px))" }}
     >
       <Link
         to="/discover"
@@ -31,6 +32,19 @@ export function TabBar({
         </svg>
       </Link>
       <Link
+        to="/calls"
+        aria-label="Calls and voicemails"
+        aria-current={active === "calls" ? "page" : undefined}
+        className="grid h-12 place-items-center"
+      >
+        <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M6.6 3.5 9 3l2 4.6-2 1.6a12 12 0 0 0 5.8 5.8l1.6-2 4.6 2-.5 2.4c-.2 1.1-1.2 1.9-2.3 1.8C10.6 18.7 5.3 13.4 4.8 5.8c-.1-1.1.7-2.1 1.8-2.3z"
+            fill={c("calls")}
+          />
+        </svg>
+      </Link>
+      <Link
         to="/chats"
         aria-label="Chats"
         aria-current={active === "chats" ? "page" : undefined}
@@ -43,19 +57,6 @@ export function TabBar({
           />
         </svg>
         {dot && <span className="absolute top-1.5 right-6 h-2.5 w-2.5 rounded-full bg-[#E556B4]" />}
-      </Link>
-      <Link
-        to="/calls"
-        aria-label="Calls and voicemails"
-        aria-current={active === "calls" ? "page" : undefined}
-        className="grid h-12 place-items-center"
-      >
-        <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M6.6 3.5 9 3l2 4.6-2 1.6a12 12 0 0 0 5.8 5.8l1.6-2 4.6 2-.5 2.4c-.2 1.1-1.2 1.9-2.3 1.8C10.6 18.7 5.3 13.4 4.8 5.8c-.1-1.1.7-2.1 1.8-2.3z"
-            fill={c("calls")}
-          />
-        </svg>
       </Link>
       <Link
         to="/likes"
