@@ -4,8 +4,8 @@
   "description": "Adult-themed AI companion chat. 18+.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0e0e0f",
-  "theme_color": "#0e0e0f",
+  "background_color": "#EEEDF6",
+  "theme_color": "#EEEDF6",
   "orientation": "portrait",
   "icons": [
     { "src": "/elena/icon-192.png", "sizes": "192x192", "type": "image/png" },

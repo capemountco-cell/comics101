@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { APP_NAME, character } from "@/lib/character";
@@ -10,6 +11,8 @@ export const Route = createFileRoute("/welcome")({
       { name: "description", content: character.tagline },
       // The public landing page: the one page search engines should index.
       { name: "robots", content: "index, follow" },
+      // This page is dark, so Safari's bars are too.
+      { name: "theme-color", content: "#0e0e0f" },
       { property: "og:title", content: `${APP_NAME} · 18+` },
       { property: "og:description", content: character.tagline },
       { property: "og:url", content: "/welcome" },
@@ -21,6 +24,12 @@ export const Route = createFileRoute("/welcome")({
 
 function Landing() {
   const navigate = useNavigate();
+
+  // Dark page behind Safari's bars while this page shows.
+  useEffect(() => {
+    document.documentElement.classList.add("page-dark");
+    return () => document.documentElement.classList.remove("page-dark");
+  }, []);
 
   function enter() {
     confirmAge();
