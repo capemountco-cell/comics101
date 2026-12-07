@@ -1,14 +1,19 @@
-// Discover: a deck of 12 women to swipe. Card 1 is her as you've customized her (your default);
-// cards 2-12 are random mixes of the "Customize her" options, each with her own name and voice.
+// Discover: an endless deck of women to swipe. Card 1 is her as you've customized her (your
+// default); after her come random mixes of the "Customize her" options, each with her own name,
+// dealt in batches of 11 as you swipe, with no daily limit.
 // Shared by the web app and the iOS app's server (the iOS app mirrors it in Swift).
 import { PERSONA_OPTIONS, type Persona, type PersonaKey, personaLabel } from "./persona";
 import { DEFAULT_VOICE_ID } from "./voices";
 
+/** The first deal: card 1 plus 11 new faces. More are dealt in batches of 11 as you swipe. */
 export const DECK_SIZE = 12;
+export const BATCH_SIZE = DECK_SIZE - 1;
+/** Deal the next batch when this few unseen faces are left. */
+export const DEAL_MORE_AT = 4;
 
-/** Free generations per day (per wallet, or per IP without one). */
-export const DISCOVER_LIMITS = { card: 40, photo: 45, hello: 40 } as const;
-export type DiscoverKind = keyof typeof DISCOVER_LIMITS;
+/** No daily limit: only a burst cap per minute (per wallet, or per IP without one), against abuse. */
+export const DISCOVER_PER_MINUTE = { card: 60, photo: 40, hello: 30 } as const;
+export type DiscoverKind = keyof typeof DISCOVER_PER_MINUTE;
 
 /** The three photos on her profile, made after you open it. Only she is ever in focus. */
 export const PROFILE_PHOTOS = ["bikini", "lingerie", "casual"] as const;
@@ -25,14 +30,150 @@ export const FILTER_KEYS = ["age", "ethnicity", "hairColor", "body", "personalit
 export type FilterKey = (typeof FILTER_KEYS)[number];
 
 const NAMES: Record<string, string[]> = {
-  nordic: ["Freya", "Astrid", "Ingrid", "Linnea", "Saga", "Elsa"],
-  european: ["Chloe", "Sienna", "Giulia", "Camille", "Nina", "Ruby", "Tessa", "Lena"],
-  latina: ["Sofia", "Valentina", "Camila", "Lucia", "Mariana", "Paola"],
-  black: ["Maya", "Imani", "Zuri", "Amara", "Nia", "Kayla"],
-  "east-asian": ["Aiko", "Mei", "Yuna", "Hana", "Jia", "Sora"],
-  "south-asian": ["Priya", "Anika", "Riya", "Meera", "Isha", "Tara"],
-  "middle-eastern": ["Layla", "Yasmin", "Nour", "Leila", "Dalia", "Sahar"],
-  mixed: ["Jade", "Skye", "Aaliyah", "Kira", "Zoe", "Naomi"],
+  nordic: [
+    "Freya",
+    "Astrid",
+    "Ingrid",
+    "Linnea",
+    "Saga",
+    "Elsa",
+    "Sigrid",
+    "Maja",
+    "Tuva",
+    "Ebba",
+    "Liv",
+    "Signe",
+    "Alva",
+    "Hedda",
+    "Runa",
+    "Selma",
+  ],
+  european: [
+    "Chloe",
+    "Sienna",
+    "Giulia",
+    "Camille",
+    "Nina",
+    "Ruby",
+    "Tessa",
+    "Lena",
+    "Clara",
+    "Elodie",
+    "Marta",
+    "Ines",
+    "Greta",
+    "Alice",
+    "Daria",
+    "Bianca",
+  ],
+  latina: [
+    "Sofia",
+    "Valentina",
+    "Camila",
+    "Lucia",
+    "Mariana",
+    "Paola",
+    "Ximena",
+    "Daniela",
+    "Renata",
+    "Gabriela",
+    "Isabela",
+    "Catalina",
+    "Luna",
+    "Alejandra",
+    "Fernanda",
+    "Carolina",
+  ],
+  black: [
+    "Maya",
+    "Imani",
+    "Zuri",
+    "Amara",
+    "Nia",
+    "Kayla",
+    "Ayana",
+    "Jada",
+    "Nala",
+    "Adaeze",
+    "Simone",
+    "Kiara",
+    "Sade",
+    "Tiana",
+    "Ebony",
+    "Chioma",
+  ],
+  "east-asian": [
+    "Aiko",
+    "Mei",
+    "Yuna",
+    "Hana",
+    "Jia",
+    "Sora",
+    "Mina",
+    "Rin",
+    "Xiu",
+    "Seo-yeon",
+    "Mai",
+    "Lan",
+    "Haruka",
+    "Ji-woo",
+    "Ling",
+    "Emi",
+  ],
+  "south-asian": [
+    "Priya",
+    "Anika",
+    "Riya",
+    "Meera",
+    "Isha",
+    "Tara",
+    "Kavya",
+    "Diya",
+    "Nisha",
+    "Aanya",
+    "Sana",
+    "Pooja",
+    "Zara",
+    "Rhea",
+    "Leela",
+    "Asha",
+  ],
+  "middle-eastern": [
+    "Layla",
+    "Yasmin",
+    "Nour",
+    "Leila",
+    "Dalia",
+    "Sahar",
+    "Rania",
+    "Mira",
+    "Farah",
+    "Lina",
+    "Salma",
+    "Hala",
+    "Amira",
+    "Dina",
+    "Reem",
+    "Noor",
+  ],
+  mixed: [
+    "Jade",
+    "Skye",
+    "Aaliyah",
+    "Kira",
+    "Zoe",
+    "Naomi",
+    "Leah",
+    "Mila",
+    "Aria",
+    "Nadia",
+    "Sasha",
+    "Tia",
+    "Gia",
+    "Rosa",
+    "Eden",
+    "Raya",
+  ],
 };
 
 /** Deterministic random numbers from a seed (so a deck can be rebuilt the same way). */
@@ -82,8 +223,9 @@ export function randomPersona(
   }
   // Discover is about meeting someone new.
   p.relationship = "stranger";
-  const names = (NAMES[p.ethnicity] ?? NAMES["european"]!).filter((n) => !taken.includes(n));
-  const name = pickFrom(names.length ? names : NAMES["european"]!, r);
+  const all = NAMES[p.ethnicity] ?? NAMES["european"]!;
+  const names = all.filter((n) => !taken.includes(n));
+  const name = pickFrom(names.length ? names : all, r);
   return { name, ...p } as Persona;
 }
 
@@ -94,14 +236,23 @@ export type DeckWoman = {
   voice: string;
 };
 
-/** Cards 2-12 of a deck (card 1 is your default, added by the app). */
-export function buildDeck(seed: number, filters: DeckFilters = {}, defaultName = ""): DeckWoman[] {
-  const r = seededRandom(seed);
-  const taken = [defaultName];
+/**
+ * A batch of 11 new faces. The first (from = 1) is cards 2-12 (card 1 is your default, added by
+ * the app); later batches continue the numbering. `taken` holds recent names so they don't repeat.
+ */
+export function buildDeck(
+  seed: number,
+  filters: DeckFilters = {},
+  defaultName = "",
+  from = 1,
+  taken: string[] = [],
+): DeckWoman[] {
+  const r = seededRandom(from === 1 ? seed : (seed ^ Math.imul(from, 2654435761)) >>> 0);
+  const recent = [defaultName, ...taken.slice(-20)];
   const out: DeckWoman[] = [];
-  for (let i = 1; i < DECK_SIZE; i++) {
-    const persona = randomPersona(r, filters, taken);
-    taken.push(persona.name);
+  for (let i = from; i < from + BATCH_SIZE; i++) {
+    const persona = randomPersona(r, filters, recent);
+    recent.push(persona.name);
     out.push({ id: `${seed.toString(36)}-${i}`, persona, voice: DEFAULT_VOICE_ID });
   }
   return out;

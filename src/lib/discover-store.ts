@@ -1,7 +1,7 @@
 // The Discover deck on this device (IndexedDB "elena-discover"). Only AI-made content is kept
 // here: each woman's look, portrait, blurb, profile photos and hello. Chats with matches live
 // in their own encrypted vaults (lib/device).
-import { DECK_SIZE, type DeckFilters, type ProfilePhotoKind, buildDeck } from "./discover";
+import { BATCH_SIZE, type DeckFilters, type ProfilePhotoKind, buildDeck } from "./discover";
 import type { Persona } from "./persona";
 
 export type Card = {
@@ -75,7 +75,7 @@ const getMeta = () =>
   );
 const putMeta = (m: DeckMeta) => withStore("meta", "readwrite", (s) => s.put(m));
 
-/** The current deck: today's 11 new faces (made the first time), plus what you decided on card 1. */
+/** The current deck: the faces dealt so far, plus what you decided on card 1. */
 export async function loadDeck(): Promise<{ meta: DeckMeta; cards: Card[] }> {
   let meta = await getMeta();
   if (!meta) return newDeck({});
@@ -83,7 +83,7 @@ export async function loadDeck(): Promise<{ meta: DeckMeta; cards: Card[] }> {
   const cards = (await allCards())
     .filter((c) => c.id.startsWith(prefix))
     .sort((a, b) => a.order - b.order);
-  if (cards.length < DECK_SIZE - 1) return newDeck(meta.filters);
+  if (cards.length < BATCH_SIZE) return newDeck(meta.filters);
   meta = { ...meta };
   return { meta, cards };
 }
@@ -115,6 +115,37 @@ export async function newDeck(filters: DeckFilters): Promise<{ meta: DeckMeta; c
   for (const c of cards) await saveCard(c);
   await putMeta(meta);
   return { meta, cards };
+}
+
+/** Deals the next 11 faces of this deck (Discover never runs out). */
+export async function dealMore(cards: Card[]): Promise<Card[]> {
+  const meta = await getMeta();
+  if (!meta) return [];
+  const prefix = `${meta.seed.toString(36)}-`;
+  const nums = cards
+    .filter((c) => c.id.startsWith(prefix))
+    .map((c) => Number(c.id.slice(prefix.length)))
+    .filter((n) => Number.isFinite(n));
+  const from = Math.max(0, ...nums) + 1;
+  const taken = cards.map((c) => c.persona.name);
+  const fresh: Card[] = buildDeck(meta.seed, meta.filters, "", from, taken).map((w, i) => ({
+    ...w,
+    order: from + i + 1,
+    status: "new",
+  }));
+  for (const c of fresh) await saveCard(c);
+  return fresh;
+}
+
+/** Forgets all but the last few women you passed on, so an endless deck doesn't fill the phone. */
+export async function prunePassed(cards: Card[], keep = 10): Promise<string[]> {
+  const old = cards
+    .filter((c) => c.status === "passed" && c.id !== MAIN_CARD)
+    .sort((a, b) => (b.decidedAt ?? 0) - (a.decidedAt ?? 0))
+    .slice(keep)
+    .map((c) => c.id);
+  for (const id of old) await forgetCard(id);
+  return old;
 }
 
 export const setMainStatus = async (status: Card["status"]) => {

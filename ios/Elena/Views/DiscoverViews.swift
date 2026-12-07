@@ -142,6 +142,7 @@ struct DiscoverView: View {
     @State private var drag: CGFloat = 0
     @State private var inFlight: Set<String> = []
     @State private var failed: Set<String> = []
+    @Environment(\.scenePhase) private var scenePhase
     @State private var helloLoading: String?
     @State private var player = HelloPlayer()
     @State private var mainImage: UIImage?
@@ -186,6 +187,16 @@ struct DiscoverView: View {
         .onAppear { if openFilters { openFilters = false; filtersOpen = true } }
         .onChange(of: openFilters) { _, on in if on { openFilters = false; filtersOpen = true } }
         .onChange(of: cards) { _, _ in prefetch() }
+        // A message shows for 2 seconds, then goes.
+        .task(id: error) {
+            guard error != nil else { return }
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { error = nil }
+        }
+        // Back from the lock screen or another app: photos that dropped meanwhile try again.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, !failed.isEmpty { failed.removeAll(); prefetch() }
+        }
         .fullScreenCover(item: Binding(get: { profile.map(IdentifiedString.init) }, set: { profile = $0?.value })) { item in
             if let c = cards.first(where: { $0.id == item.value }) {
                 ProfileView(card: c, store: store, image: image(c), mainRefs: mainRefs, player: player,
@@ -212,7 +223,7 @@ struct DiscoverView: View {
         HStack(spacing: 12) {
             circle("arrow.uturn.backward", tint: Color(hex: 0xF2A93B), label: "Undo last swipe") { undo() }
                 .opacity(history.isEmpty ? 0.4 : 1).disabled(history.isEmpty)
-            Text(top.map { c in "\((cards.firstIndex(of: c) ?? 0) + 1) of \(Discover.deckSize)" } ?? "All caught up")
+            Text(top == nil ? "Dealing new faces…" : "Discover")
                 .font(.system(size: 13, weight: .bold)).foregroundStyle(Light.sub).frame(maxWidth: .infinity)
             circle("person.fill", tint: Light.ink, label: "Your profile and coins") { onMe() }
         }
@@ -318,7 +329,7 @@ struct DiscoverView: View {
     private func load() {
         var meta = store.loadMeta()
         var all = store.loadCards()
-        if meta == nil || all.filter({ !$0.isMain && $0.id.hasPrefix(String(meta!.seed, radix: 36) + "-") }).count < Discover.deckSize - 1 {
+        if meta == nil || all.filter({ !$0.isMain && $0.id.hasPrefix(String(meta!.seed, radix: 36) + "-") }).count < Discover.batchSize {
             let fresh = store.newDeck(filters: [:])
             meta = fresh.0
             all = fresh.1
@@ -357,22 +368,42 @@ struct DiscoverView: View {
     }
 
     private func prefetch() {
+        // Discover never runs out: deal the next faces before the last ones are reached.
+        if cards.filter({ $0.status == .new }).count < Discover.dealMoreAt {
+            let gone = store.prunePassed(cards)
+            cards = cards.filter { !gone.contains($0.id) } + store.dealMore(cards)
+            history.removeAll { gone.contains($0) }
+            save()
+        }
         let due = cards.filter { $0.status == .new && !$0.hasPortrait && !inFlight.contains($0.id) && !failed.contains($0.id) }.prefix(3)
         let api = DiscoverAPI(api: model.api, walletId: model.wallet.walletId ?? WalletInfo.storedId)
         for c in due {
             inFlight.insert(c.id)
             Task {
                 do {
-                    let r = try await api.card(c.persona)
+                    // One quiet retry before showing "Try her photo again".
+                    let r: (portrait: Data, sig: String, blurb: String)
+                    do { r = try await api.card(c.persona) } catch {
+                        try? await Task.sleep(for: .seconds(2.5))
+                        r = try await api.card(c.persona)
+                    }
                     store.put(r.portrait, c.id, "portrait")
                     updateCard(c.id) { $0.hasPortrait = true; $0.sig = r.sig; $0.blurb = r.blurb }
                 } catch {
-                    self.error = error.localizedDescription
+                    self.error = Self.friendly(error)
                     failed.insert(c.id)
                 }
                 inFlight.remove(c.id)
             }
         }
+    }
+
+    /// A dropped connection reads as words for people, not the system's error text.
+    static func friendly(_ error: Error) -> String {
+        if error is URLError || (error as NSError).domain == NSURLErrorDomain {
+            return "The connection dropped. Trying again…"
+        }
+        return error.localizedDescription
     }
 
     private func decide(_ c: Card, _ status: Card.Status) {
@@ -412,7 +443,7 @@ struct DiscoverView: View {
             updateCard(c.id) { $0.hasHello = true; $0.helloTranscript = r.transcript }
             player.play(r.audio, id: c.id)
         } catch {
-            self.error = error.localizedDescription
+            self.error = Self.friendly(error)
         }
     }
 

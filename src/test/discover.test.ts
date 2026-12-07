@@ -35,3 +35,43 @@ describe("Discover deck", () => {
     expect(VOICES.map((v) => v.id)).toEqual([DEFAULT_VOICE_ID]);
   });
 });
+
+describe("endless Discover", () => {
+  it("deals later batches with new ids and no recent names repeated", async () => {
+    const { BATCH_SIZE } = await import("@/lib/discover");
+    const first = buildDeck(4242, {}, "Elena");
+    const next = buildDeck(
+      4242,
+      {},
+      "Elena",
+      1 + BATCH_SIZE,
+      first.map((w) => w.persona.name),
+    );
+    expect(next).toHaveLength(BATCH_SIZE);
+    expect(next[0]!.id).toBe(`${(4242).toString(36)}-${1 + BATCH_SIZE}`);
+    const ids = new Set([...first, ...next].map((w) => w.id));
+    expect(ids.size).toBe(first.length + next.length);
+    expect(next.map((w) => w.persona)).not.toEqual(first.map((w) => w.persona));
+  });
+
+  it("keeps names in her own culture even when one filter is dealt many times", () => {
+    let taken: string[] = [];
+    for (let from = 1; from < 60; from += 11) {
+      const batch = buildDeck(9, { ethnicity: "middle-eastern" }, "", from, taken);
+      taken = [...taken, ...batch.map((w) => w.persona.name)];
+    }
+    expect(taken).not.toContain("Chloe");
+    expect(new Set(taken.slice(0, 16)).size).toBeGreaterThan(12);
+  });
+});
+
+describe("Discover messages", () => {
+  it("never shows the browser's raw network error", async () => {
+    const { friendlyError } = await import("@/lib/discover-client");
+    expect(friendlyError(new TypeError("Load failed")).message).toBe(
+      "The connection dropped. Trying again…",
+    );
+    expect(friendlyError(new TypeError("Failed to fetch")).message).toMatch(/connection dropped/);
+    expect(friendlyError(new Error("Slow down a little.")).message).toBe("Slow down a little.");
+  });
+});

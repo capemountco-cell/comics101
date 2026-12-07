@@ -6,7 +6,7 @@ import { LightScreen, TabBar } from "@/components/discover/TabBar";
 import { APP_NAME, character } from "@/lib/character";
 import { base64ToBlob } from "@/lib/media";
 import {
-  DECK_SIZE,
+  DEAL_MORE_AT,
   FILTER_KEYS,
   PROFILE_PHOTOS,
   PROFILE_PHOTO_LABELS,
@@ -19,8 +19,10 @@ import {
   type Card,
   MAIN_CARD,
   getCard,
+  dealMore,
   loadDeck,
   newDeck,
+  prunePassed,
   saveCard,
   setMainStatus,
 } from "@/lib/discover-store";
@@ -72,8 +74,25 @@ function DiscoverPage() {
   const [failed, setFailed] = useState<Set<string>>(new Set());
   const cardsRef = useRef<Card[]>([]);
   const inFlight = useRef(new Set<string>());
+  const dealing = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const dragStart = useRef<number | null>(null);
+
+  // A message shows for 2 seconds, then goes.
+  useEffect(() => {
+    if (!error) return;
+    const t = setTimeout(() => setError(null), 2000);
+    return () => clearTimeout(t);
+  }, [error]);
+
+  // Back from the lock screen or another app: photos that dropped meanwhile try again.
+  useEffect(() => {
+    const onShow = () => {
+      if (document.visibilityState === "visible") setFailed(new Set());
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, []);
 
   // "Who you see in Discover" (in the Customize tab) opens the filters here.
   useEffect(() => {
@@ -138,6 +157,26 @@ function DiscoverPage() {
   const top = cards.find((c) => c.status === "new") ?? null;
   const topIndex = top ? cards.indexOf(top) : cards.length;
 
+  // Discover never runs out: deal the next faces before the last ones are reached.
+  const unseen = cards.filter((c) => c.status === "new").length;
+  useEffect(() => {
+    if (!cards.length || unseen >= DEAL_MORE_AT || dealing.current) return;
+    dealing.current = true;
+    void (async () => {
+      try {
+        const gone = new Set(await prunePassed(cardsRef.current));
+        const fresh = await dealMore(cardsRef.current);
+        cardsRef.current = [...cardsRef.current.filter((c) => !gone.has(c.id)), ...fresh];
+        setCards(cardsRef.current);
+        setHistory((h) => h.filter((id) => !gone.has(id)));
+      } catch {
+        setError("Couldn't deal new faces. Try again.");
+      } finally {
+        dealing.current = false;
+      }
+    })();
+  }, [cards.length, unseen]);
+
   // Make the portraits of the card on top and the next few.
   useEffect(() => {
     const due = cards
@@ -146,7 +185,9 @@ function DiscoverPage() {
       .filter((c) => !inFlight.current.has(c.id) && !failed.has(c.id));
     for (const c of due) {
       inFlight.current.add(c.id);
+      // One quiet retry before showing "Try her photo again" (a photo now and then gets refused).
       fetchCard(c.persona)
+        .catch(() => new Promise((r) => setTimeout(r, 2500)).then(() => fetchCard(c.persona)))
         .then((r) => {
           const now = cardsRef.current.find((x) => x.id === c.id);
           if (now) update({ ...now, portrait: r.portrait, sig: r.sig, blurb: r.blurb });
@@ -301,7 +342,7 @@ function DiscoverPage() {
           </svg>
         </button>
         <div className="flex-1 text-center text-[13px] font-bold text-[#5B5670]">
-          {top ? `${topIndex + 1} of ${DECK_SIZE}` : "All caught up"}
+          {top ? "Discover" : "Dealing new faces…"}
         </div>
         <ProfileButton />
       </header>

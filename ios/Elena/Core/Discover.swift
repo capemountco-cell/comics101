@@ -9,10 +9,13 @@ enum Voices {
     static func name(_ id: String?) -> String { "Hope" }
 }
 
-/// Discover, mirroring src/lib/discover.ts: card 1 is the main chat's woman; cards 2-12 are random
-/// mixes of the "Customize her" options, each with her own name, all in Hope's voice.
+/// Discover, mirroring src/lib/discover.ts: card 1 is the main chat's woman; after her comes an
+/// endless deck of random mixes of the "Customize her" options, dealt 11 at a time as you swipe.
 enum Discover {
     static let deckSize = 12
+    static let batchSize = deckSize - 1
+    /// Deal the next batch when this few unseen faces are left.
+    static let dealMoreAt = 4
     static let filterKeys: [PersonaKey] = [.age, .ethnicity, .hairColor, .body, .personality]
     static let photoKinds = ["bikini", "lingerie", "casual"]
     static let photoLabels = [
@@ -20,14 +23,14 @@ enum Discover {
     ]
 
     static let names: [String: [String]] = [
-        "nordic": ["Freya", "Astrid", "Ingrid", "Linnea", "Saga", "Elsa"],
-        "european": ["Chloe", "Sienna", "Giulia", "Camille", "Nina", "Ruby", "Tessa", "Lena"],
-        "latina": ["Sofia", "Valentina", "Camila", "Lucia", "Mariana", "Paola"],
-        "black": ["Maya", "Imani", "Zuri", "Amara", "Nia", "Kayla"],
-        "east-asian": ["Aiko", "Mei", "Yuna", "Hana", "Jia", "Sora"],
-        "south-asian": ["Priya", "Anika", "Riya", "Meera", "Isha", "Tara"],
-        "middle-eastern": ["Layla", "Yasmin", "Nour", "Leila", "Dalia", "Sahar"],
-        "mixed": ["Jade", "Skye", "Aaliyah", "Kira", "Zoe", "Naomi"],
+        "nordic": ["Freya", "Astrid", "Ingrid", "Linnea", "Saga", "Elsa", "Sigrid", "Maja", "Tuva", "Ebba", "Liv", "Signe", "Alva", "Hedda", "Runa", "Selma"],
+        "european": ["Chloe", "Sienna", "Giulia", "Camille", "Nina", "Ruby", "Tessa", "Lena", "Clara", "Elodie", "Marta", "Ines", "Greta", "Alice", "Daria", "Bianca"],
+        "latina": ["Sofia", "Valentina", "Camila", "Lucia", "Mariana", "Paola", "Ximena", "Daniela", "Renata", "Gabriela", "Isabela", "Catalina", "Luna", "Alejandra", "Fernanda", "Carolina"],
+        "black": ["Maya", "Imani", "Zuri", "Amara", "Nia", "Kayla", "Ayana", "Jada", "Nala", "Adaeze", "Simone", "Kiara", "Sade", "Tiana", "Ebony", "Chioma"],
+        "east-asian": ["Aiko", "Mei", "Yuna", "Hana", "Jia", "Sora", "Mina", "Rin", "Xiu", "Seo-yeon", "Mai", "Lan", "Haruka", "Ji-woo", "Ling", "Emi"],
+        "south-asian": ["Priya", "Anika", "Riya", "Meera", "Isha", "Tara", "Kavya", "Diya", "Nisha", "Aanya", "Sana", "Pooja", "Zara", "Rhea", "Leela", "Asha"],
+        "middle-eastern": ["Layla", "Yasmin", "Nour", "Leila", "Dalia", "Sahar", "Rania", "Mira", "Farah", "Lina", "Salma", "Hala", "Amira", "Dina", "Reem", "Noor"],
+        "mixed": ["Jade", "Skye", "Aaliyah", "Kira", "Zoe", "Naomi", "Leah", "Mila", "Aria", "Nadia", "Sasha", "Tia", "Gia", "Rosa", "Eden", "Raya"],
     ]
 
     /// Deterministic random numbers from a seed (xorshift, as on the web).
@@ -65,14 +68,17 @@ enum Discover {
             if let fixed = filters[key], ids.contains(fixed) { values[key] = fixed } else { values[key] = pickWeighted(key, ids, &r) }
         }
         values[.relationship] = "stranger"
-        let pool = (names[values[.ethnicity]!] ?? names["european"]!).filter { !taken.contains($0) }
-        return Persona(name: r.pick(pool.isEmpty ? names["european"]! : pool), values: values)
+        let all = names[values[.ethnicity]!] ?? names["european"]!
+        let pool = all.filter { !taken.contains($0) }
+        return Persona(name: r.pick(pool.isEmpty ? all : pool), values: values)
     }
 
-    static func buildDeck(seed: UInt32, filters: [PersonaKey: String], defaultName: String = "") -> [Card] {
-        var r = Seeded(seed)
-        var taken = [defaultName]
-        return (1..<deckSize).map { i in
+    /// A batch of 11 new faces. The first (from 1) is cards 2-12; later batches continue the
+    /// numbering, with recent names kept out (same numbers as the web app).
+    static func buildDeck(seed: UInt32, filters: [PersonaKey: String], defaultName: String = "", from: Int = 1, taken recent: [String] = []) -> [Card] {
+        var r = Seeded(from == 1 ? seed : seed ^ (UInt32(truncatingIfNeeded: from) &* 2_654_435_761))
+        var taken = [defaultName] + recent.suffix(20)
+        return (from..<(from + batchSize)).map { i in
             let p = randomPersona(&r, filters: filters, taken: taken)
             taken.append(p.name)
             return Card(id: "\(String(seed, radix: 36))-\(i)", order: i + 1, persona: p, voice: Voices.defaultId)
@@ -170,6 +176,26 @@ struct DeckStore {
         saveCards(cards)
         saveMeta(meta)
         return (meta, cards)
+    }
+
+    /// Deals the next 11 faces of this deck (Discover never runs out).
+    func dealMore(_ cards: [Card]) -> [Card] {
+        guard let meta = loadMeta() else { return [] }
+        let prefix = String(meta.seed, radix: 36) + "-"
+        let from = (cards.compactMap { $0.id.hasPrefix(prefix) ? Int($0.id.dropFirst(prefix.count)) : nil }.max() ?? 0) + 1
+        let filters = Dictionary(uniqueKeysWithValues: meta.filters.compactMap { k, v in PersonaKey(rawValue: k).map { ($0, v) } })
+        return Discover.buildDeck(seed: meta.seed, filters: filters, from: from, taken: cards.map(\.persona.name))
+    }
+
+    /// Forgets all but the last few women you passed on, so an endless deck doesn't fill the phone.
+    func prunePassed(_ cards: [Card], keep: Int = 10) -> Set<String> {
+        let old = cards.filter { $0.status == .passed && !$0.isMain }
+            .sorted { ($0.decidedAt ?? 0) > ($1.decidedAt ?? 0) }
+            .dropFirst(keep)
+        for c in old {
+            for k in ["portrait", "hello"] + Discover.photoKinds { try? FileManager.default.removeItem(at: file(c.id, k)) }
+        }
+        return Set(old.map(\.id))
     }
 }
 

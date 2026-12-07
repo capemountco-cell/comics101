@@ -27,4 +27,11 @@ final class DiscoverTests: XCTestCase {
         XCTAssertEqual(Voices.name(nil), "Hope")
         XCTAssertEqual(Voices.name("DFsSziEcElk6CchtHxRP"), "Hope")
     }
+
+    func testLaterBatchesContinueTheDeckLikeTheWebApp() {
+        let next = Discover.buildDeck(seed: 4242, filters: [:], from: 12)
+        XCTAssertEqual(next.count, Discover.batchSize)
+        XCTAssertEqual(next.first?.id, "39u-12")
+        XCTAssertEqual(next.map(\.persona.name), ["Aria", "Ines", "Elsa", "Tiana", "Rin", "Nisha", "Zuri", "Kavya", "Jade", "Kayla", "Riya"])
+    }
 }

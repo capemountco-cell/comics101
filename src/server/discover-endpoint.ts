@@ -8,7 +8,7 @@
 import { isWalletId } from "@/lib/coins";
 import { isOutOfCredits, OUT_OF_CREDITS, type PhotoRequest, undash } from "@/lib/companion";
 import {
-  DISCOVER_LIMITS,
+  DISCOVER_PER_MINUTE,
   type DiscoverKind,
   PROFILE_PHOTOS,
   type ProfilePhotoKind,
@@ -29,7 +29,6 @@ import { chatJSON, env } from "./openai";
 import { screenReferences } from "./moderation";
 import { decodeReferences, makePhoto, referencesFor, toBase64 } from "./photos";
 import { freshPortrait, isPortraitOutOfCredits } from "./portrait";
-import { coinsEnabled, returnDiscover, takeDiscover } from "./wallet";
 import { personaStyle } from "@/lib/persona-style";
 
 /** The three profile shots. Outdoors, the background is blurred and nobody else is in it. */
@@ -108,16 +107,17 @@ const describe = (p: Persona) => {
   ].join("\n");
 };
 
-// ---------- daily caps ----------
+// ---------- burst cap ----------
+// Discover has no daily limit; this only stops one device from firing off dozens a minute.
 
-const memoryUse = new Map<string, { day: string; used: number }>();
+const recentUse = new Map<string, number[]>();
 
 async function sha(text: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** Takes one free use; returns the key to give it back with, or null when today's are spent. */
+/** Takes one use; returns the key to give it back with, or null when this minute's are spent. */
 async function take(
   request: Request,
   walletId: unknown,
@@ -127,28 +127,19 @@ async function take(
     request.headers.get("cf-connecting-ip") ??
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     "unknown";
-  const key = isWalletId(walletId) ? walletId : `ip:${(await sha(ip)).slice(0, 40)}`;
-  const limit = DISCOVER_LIMITS[kind];
-  if (coinsEnabled()) {
-    try {
-      return (await takeDiscover(key, kind, limit)) ? key : null;
-    } catch (err) {
-      console.error(err); // the database being down falls back to the per-instance count
-    }
-  }
-  const day = new Date().toISOString().slice(0, 10);
-  const m = memoryUse.get(`${key}:${kind}`);
-  const used = m?.day === day ? m.used : 0;
-  if (used >= limit) return null;
-  if (memoryUse.size > 5000) memoryUse.clear();
-  memoryUse.set(`${key}:${kind}`, { day, used: used + 1 });
+  const key = `${isWalletId(walletId) ? walletId : `ip:${(await sha(ip)).slice(0, 40)}`}:${kind}`;
+  const now = Date.now();
+  const used = (recentUse.get(key) ?? []).filter((t) => now - t < 60_000);
+  if (used.length >= DISCOVER_PER_MINUTE[kind]) return null;
+  if (recentUse.size > 5000) recentUse.clear();
+  recentUse.set(key, [...used, now]);
   return key;
 }
 
-async function giveBack(key: string, kind: DiscoverKind): Promise<void> {
-  if (coinsEnabled()) return returnDiscover(key, kind);
-  const m = memoryUse.get(`${key}:${kind}`);
-  if (m) m.used = Math.max(0, m.used - 1);
+/** Gives a use back when nothing came out. */
+async function giveBack(key: string, _kind: DiscoverKind): Promise<void> {
+  const used = recentUse.get(key);
+  if (used?.length) used.pop();
 }
 
 // ---------- portrait signatures ----------
@@ -200,7 +191,7 @@ export async function portraitSigned(bytes: Uint8Array, sig: string): Promise<bo
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-const LIMIT_MESSAGE = "That's all the new faces for today. Come back tomorrow for more.";
+const LIMIT_MESSAGE = "Slow down a little, she's still getting ready.";
 
 /** Streams one result with keep-alives (images take up to a minute or two). */
 function stream(work: () => Promise<Record<string, unknown>>): Response {
