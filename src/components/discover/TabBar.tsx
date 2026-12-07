@@ -22,19 +22,13 @@ export function TabBar({
         aria-current={active === "discover" ? "page" : undefined}
         className="grid h-12 place-items-center"
       >
-        {/* Female/male symbol, drawn heavy with a solid arrowhead to match the filled icons. */}
-        <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">
-          <g
-            fill="none"
-            stroke={c("discover")}
-            strokeWidth="3.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="10" cy="12" r="4.6" />
-            <path d="M10 16.6v5.4M6.8 19.6h6.4M13.4 8.6l4.4-4.4" />
-          </g>
-          <path d="M14.2 1.6h7.2a1 1 0 0 1 1 1v7.2z" fill={c("discover")} />
+        {/* A plain, unisex person silhouette, filled like the icons beside it. */}
+        <svg width="27" height="27" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="7.6" r="4.4" fill={c("discover")} />
+          <path
+            d="M3.6 20.6c0-4.6 3.8-7.6 8.4-7.6s8.4 3 8.4 7.6c0 .8-.6 1.4-1.4 1.4H5c-.8 0-1.4-.6-1.4-1.4z"
+            fill={c("discover")}
+          />
         </svg>
       </Link>
       <Link
