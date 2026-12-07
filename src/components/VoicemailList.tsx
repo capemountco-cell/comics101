@@ -68,30 +68,33 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
           type="button"
           aria-label="Back"
           onClick={onBack}
-          className="grid size-11 place-items-center rounded-xl border border-[#262628] bg-[#171718]"
+          className="grid size-11 place-items-center rounded-full bg-white shadow-[0_2px_8px_rgba(40,20,90,.08)]"
         >
-          <ChevronLeft className="size-5" />
+          <ChevronLeft className="size-5" strokeWidth={2.6} />
         </button>
-        <h2 className="text-[22px] font-semibold tracking-tight">Voicemails</h2>
+        <h2 className="text-[28px] font-extrabold tracking-tight">Voicemails</h2>
       </div>
-      <p className="-mt-1 px-1 text-[13px] text-white/60">
+      <p className="-mt-1 px-1 text-[13.5px] font-semibold leading-snug text-[#5B5670]">
         {name} leaves you these when you&apos;re not around. {price} coins to listen to each one the
         first time; replays are free.
       </p>
       {items.length === 0 && (
         <div className="flex flex-col items-center gap-1.5 px-6 py-12 text-center">
-          <p className="text-[17px] font-semibold">No voicemails yet</p>
-          <p className="text-[14px] text-white/60">
+          <p className="text-[17px] font-extrabold">No voicemails yet</p>
+          <p className="text-[14px] font-semibold text-[#5B5670]">
             {name} will leave you one when you&apos;re not around. You&apos;ll see it here.
           </p>
         </div>
       )}
-      <ul className="flex flex-col">
+      <ul className="flex flex-col gap-2">
         {newestFirst.map((v) => {
           const locked = !v.url;
           const isPlaying = playing === v.id;
           return (
-            <li key={v.id} className="border-b border-[#262628] last:border-0">
+            <li
+              key={v.id}
+              className="rounded-[20px] bg-white px-3 shadow-[0_2px_8px_rgba(40,20,90,.08)]"
+            >
               <button
                 type="button"
                 onClick={() => void tap(v)}
@@ -101,11 +104,13 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
                     ? `Listen to ${name}'s voicemail from ${listTime(v.at, now)} for ${price} coins`
                     : `${isPlaying ? "Pause" : "Play"} ${name}'s voicemail from ${listTime(v.at, now)}`
                 }
-                className="flex w-full items-center gap-3 py-3.5 text-left disabled:opacity-50"
+                className="flex w-full items-center gap-3 py-3 text-left text-[#111] disabled:opacity-50"
               >
-                <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-[#171718]">
+                <span
+                  className={`relative grid size-11 shrink-0 place-items-center rounded-full ${locked || isPlaying ? "bg-[#7B2FF2] text-white" : "bg-[#F3EEFF] text-[#7B2FF2]"}`}
+                >
                   {loading === v.id ? (
-                    <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    <span className="size-4 animate-spin rounded-full border-2 border-current/30 border-t-current" />
                   ) : isPlaying ? (
                     <Pause className="size-4" fill="currentColor" />
                   ) : locked ? (
@@ -114,19 +119,17 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
                     <Play className="size-4 translate-x-px" fill="currentColor" />
                   )}
                   {!v.heard && (
-                    <span className="absolute -left-0.5 top-0 size-2.5 rounded-full bg-[#4c9ffe] ring-2 ring-[#0e0e0f]" />
+                    <span className="absolute -left-0.5 top-0 size-3 rounded-full bg-[#2F8CF0] ring-2 ring-white" />
                   )}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className={`text-[16px] ${v.heard ? "font-semibold" : "font-semibold"}`}>
-                      {name}
-                    </span>
-                    <span className="shrink-0 font-mono text-[11px] text-white/55">
+                    <span className="text-[15px] font-extrabold">{name}</span>
+                    <span className="shrink-0 text-xs font-semibold text-[#5B5670]">
                       {listTime(v.at, now)}
                     </span>
                   </span>
-                  <span className="flex items-center justify-between gap-2 text-[13px] text-white/60">
+                  <span className="flex items-center justify-between gap-2 text-[13px] font-semibold text-[#5B5670]">
                     <span className="truncate">
                       {loading === v.id
                         ? "Getting her message…"
@@ -135,7 +138,7 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
                           : (v.transcript ?? "Voicemail")}
                     </span>
                     {locked ? (
-                      <span className="shrink-0 rounded-full bg-[#e9c46a]/15 px-2 py-0.5 text-xs font-semibold text-[#e9c46a]">
+                      <span className="shrink-0 rounded-full bg-[#EEF6E3] px-2 py-0.5 text-xs font-extrabold text-[#4F7A0B]">
                         {price} coins
                       </span>
                     ) : (
@@ -143,9 +146,9 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
                     )}
                   </span>
                   {isPlaying && (
-                    <span className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/15">
+                    <span className="mt-1.5 h-1 overflow-hidden rounded-full bg-[#E6E3EF]">
                       <span
-                        className="block h-full rounded-full bg-white transition-[width] duration-200"
+                        className="block h-full rounded-full bg-[#7B2FF2] transition-[width] duration-200"
                         style={{ width: `${Math.round(progress * 100)}%` }}
                       />
                     </span>
@@ -153,7 +156,7 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
                 </span>
               </button>
               {isPlaying && v.transcript && (
-                <p className="-mt-1 pb-3.5 pl-14 text-[14px] leading-snug text-white/80">
+                <p className="-mt-1 pb-3.5 pl-14 text-[14px] leading-snug text-[#111]">
                   {v.transcript}
                 </p>
               )}
@@ -165,15 +168,15 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
         <button
           type="button"
           onClick={onMore}
-          className="flex items-center gap-3 rounded-2xl border border-[#262628] bg-[#171718] px-4 py-3.5 text-left"
+          className="flex items-center gap-3 rounded-[20px] bg-white px-4 py-3.5 text-left text-[#111] shadow-[0_2px_8px_rgba(40,20,90,.08)]"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-[15px] font-semibold">Want 2 more from {name}?</span>
-            <span className="text-[13px] text-white/60">
+            <span className="text-[15px] font-extrabold">Want 2 more from {name}?</span>
+            <span className="text-[13px] font-semibold text-[#5B5670]">
               Top up your coins and she&apos;ll leave you 2 more voicemails.
             </span>
           </span>
-          <span className="shrink-0 rounded-full bg-[#e9c46a] px-3 py-1.5 text-[13px] font-semibold text-black">
+          <span className="shrink-0 rounded-full bg-[#7B2FF2] px-3.5 py-2 text-[13px] font-extrabold text-white">
             Top up
           </span>
         </button>

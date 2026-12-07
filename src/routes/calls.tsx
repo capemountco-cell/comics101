@@ -3,9 +3,8 @@ import { useEffect, useState } from "react";
 
 import { CoinChip, LightScreen, ScreenHeader, TabBar } from "@/components/discover/TabBar";
 import { APP_NAME } from "@/lib/character";
-import { listChats, type ChatRow } from "@/lib/chat-list";
+import { lastCall, listChats, type ChatRow } from "@/lib/chat-list";
 import { ageConfirmed, switchChat } from "@/lib/device";
-import { voiceName } from "@/lib/voices";
 import { refreshWallet, useWallet } from "@/lib/wallet-client";
 import { Avatar } from "./chats";
 
@@ -45,7 +44,7 @@ function CallsPage() {
       />
       <div className="flex-1 overflow-y-auto px-4 pb-4">
         <p className="mt-0 mb-3 text-sm text-[#5B5670]">
-          Call her in her own voice, or hear the voicemails she left you.
+          Call her, or hear the voicemails she left you.
         </p>
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {rows?.map((r) => (
@@ -56,8 +55,8 @@ function CallsPage() {
               <Avatar row={r} size={52} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-base font-extrabold">{r.persona.name}</span>
-                <span className="block text-xs font-semibold text-[#8A86A0]">
-                  {voiceName(r.voice)} voice
+                <span className="block text-xs font-semibold text-[#5B5670]">
+                  {lastCall(r.last)}
                 </span>
               </span>
               <button

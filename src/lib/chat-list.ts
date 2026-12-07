@@ -44,8 +44,22 @@ export function preview(m: StoredMessage | null): string {
   if (!m) return "New match · say hi 👋";
   if (m.photoId) return m.role === "user" ? "You: 📷 Photo" : "📷 Photo";
   if (m.audioId) return "🎙️ Voice note";
+  const call = callLength(m);
+  if (call) return `📞 Voice call · ${call}`;
   const text = m.content.replace(/\[[^\]]*\]/g, "").trim() || m.content;
   return m.role === "user" ? `You: ${text}` : text;
+}
+
+/** A call line in the chat ("📞 Voice call · 0:51 · …"): just its length, never anything else. */
+export function callLength(m: StoredMessage | null): string | null {
+  if (!m || m.role !== "assistant") return null;
+  return m.content.match(/^📞 Voice call · (\d+:\d\d)/u)?.[1] ?? null;
+}
+
+/** The line under her name on the Calls tab. */
+export function lastCall(m: StoredMessage | null): string {
+  const call = callLength(m);
+  return call ? `Last call · ${call}` : "Tap to call";
 }
 
 export function when(ts: number | undefined): string {
