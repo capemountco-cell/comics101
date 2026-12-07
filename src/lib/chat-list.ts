@@ -71,3 +71,31 @@ export function when(ts: number | undefined): string {
     return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
+
+// ---------- unread ----------
+// When each chat was last on screen, so the Chats tab can mark messages she sent since.
+
+const SEEN_KEY = "elena.chatSeen";
+
+function seenTimes(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}") as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+
+/** Records that a chat is on screen now. */
+export function markChatSeen(id: string): void {
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify({ ...seenTimes(), [id]: Date.now() }));
+  } catch {
+    // ignore
+  }
+}
+
+/** True when her latest message arrived after you last looked at the chat. */
+export function isUnread(r: Pick<ChatRow, "id" | "last">, seen = seenTimes()): boolean {
+  const at = seen[r.id];
+  return !!r.last && r.last.role === "assistant" && at !== undefined && r.last.createdAt > at;
+}
