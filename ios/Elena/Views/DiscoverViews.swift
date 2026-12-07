@@ -274,7 +274,7 @@ struct DiscoverView: View {
                 }
                 .buttonStyle(.plain).padding(.top, 16)
                 Spacer()
-                HStack(spacing: 26) {
+                HStack(spacing: 20) {
                     round("xmark", Light.red, .white, "Not her look") { decide(c, .passed) }
                     VoiceButton(player: player, id: c.id, loading: helloLoading == c.id, unheard: !c.hasHello) {
                         Task { await playHello(c) }
@@ -283,7 +283,7 @@ struct DiscoverView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 22)
+            .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 34)
             if drag > 30 { stamp("LIKE", Light.green, -12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.top, 100).padding(.leading, 24) }
             if drag < -30 { stamp("NOPE", Light.red, 12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 100).padding(.trailing, 24) }
         }
@@ -301,9 +301,10 @@ struct DiscoverView: View {
 
     private func round(_ icon: String, _ fg: Color, _ bg: Color, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 28, weight: .heavy)).foregroundStyle(fg)
-                .frame(width: 72, height: 72).background(bg, in: Circle())
-                .shadow(color: .black.opacity(0.18), radius: 9, y: 6)
+            // The same size as the header's buttons.
+            Image(systemName: icon).font(.system(size: 20, weight: .heavy)).foregroundStyle(fg)
+                .frame(width: 48, height: 48).background(bg, in: Circle())
+                .shadow(color: .black.opacity(0.16), radius: 6, y: 4)
         }
         .buttonStyle(.plain).accessibilityLabel(label)
     }
@@ -492,8 +493,8 @@ struct VoiceButton: View {
 
     var body: some View {
         let playing = player.playing == id
-        let outer: CGFloat = small ? 60 : 88
-        let inner: CGFloat = small ? 50 : 76
+        let outer: CGFloat = small ? 60 : 68
+        let inner: CGFloat = small ? 50 : 58
         let ring: Color = small ? Light.purple : .white
         ZStack {
             if unheard && !playing && !loading {
@@ -519,7 +520,7 @@ struct VoiceButton: View {
                     if loading { ProgressView().tint(.white) }
                     else {
                         Image(systemName: playing ? "pause.fill" : "play.fill")
-                            .font(.system(size: small ? 20 : 28, weight: .bold)).foregroundStyle(.white)
+                            .font(.system(size: small ? 20 : 22, weight: .bold)).foregroundStyle(.white)
                             .offset(x: playing ? 0 : (small ? 2 : 3))
                     }
                 }
@@ -659,7 +660,7 @@ struct ProfileView: View {
                 }
             }
             .ignoresSafeArea(edges: .top)
-            HStack(spacing: 26) {
+            HStack(spacing: 20) {
                 if card.status == .new {
                     bigButton("xmark", Light.red, "Not her look") { onDecide(.passed) }
                     bigButton("heart.fill", Light.green, "Like her") { onDecide(.liked) }
@@ -683,8 +684,8 @@ struct ProfileView: View {
 
     private func bigButton(_ icon: String, _ c: Color, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 28, weight: .heavy)).foregroundStyle(c)
-                .frame(width: 72, height: 72).background(.white, in: Circle()).shadow(color: .black.opacity(0.18), radius: 9, y: 6)
+            Image(systemName: icon).font(.system(size: 20, weight: .heavy)).foregroundStyle(c)
+                .frame(width: 48, height: 48).background(.white, in: Circle()).shadow(color: .black.opacity(0.16), radius: 6, y: 4)
         }
         .buttonStyle(.plain).accessibilityLabel(label)
     }

@@ -563,19 +563,19 @@ function CardFace({
         <Tags tag={tag} place={place} className="mt-1.5" />
       </button>
 
-      <div className="absolute inset-x-0 bottom-[22px] flex items-center justify-center gap-[26px]">
+      <div className="absolute inset-x-0 bottom-[34px] flex items-center justify-center gap-5">
         <button
           onClick={onNope}
           aria-label="Not her look"
-          className="grid h-[72px] w-[72px] place-items-center rounded-full border-0 bg-white shadow-[0_6px_18px_rgba(0,0,0,.18)]"
+          className="grid h-12 w-12 place-items-center rounded-full border-0 bg-white shadow-[0_4px_12px_rgba(0,0,0,.16)]"
         >
           <svg
-            width="30"
-            height="30"
+            width="22"
+            height="22"
             viewBox="0 0 24 24"
             fill="none"
             stroke="#FF4D6D"
-            strokeWidth="3.4"
+            strokeWidth="3.2"
             strokeLinecap="round"
             aria-hidden="true"
           >
@@ -592,9 +592,9 @@ function CardFace({
         <button
           onClick={onLike}
           aria-label="Like her"
-          className="grid h-[72px] w-[72px] place-items-center rounded-full border-0 bg-white shadow-[0_6px_18px_rgba(0,0,0,.18)]"
+          className="grid h-12 w-12 place-items-center rounded-full border-0 bg-white shadow-[0_4px_12px_rgba(0,0,0,.16)]"
         >
-          <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
             <path
               d="M12 21C5 16.2 2 12.8 2 8.6 2 5.5 4.4 3 7.4 3c1.9 0 3.5 1 4.6 2.6C13.1 4 14.7 3 16.6 3 19.6 3 22 5.5 22 8.6c0 4.2-3 7.6-10 12.4z"
               fill="#3DDC84"
@@ -652,9 +652,9 @@ function VoiceButton({
   onClick: () => void;
   size?: "large" | "small";
 }) {
-  const outer = size === "large" ? 88 : 60;
-  const inner = size === "large" ? 76 : 50;
-  const icon = size === "large" ? 30 : 22;
+  const outer = size === "large" ? 68 : 60;
+  const inner = size === "large" ? 58 : 50;
+  const icon = size === "large" ? 24 : 22;
   // On her photo the ring is white; on the light profile page, purple.
   const ring = size === "large" ? "#fff" : "#7B2FF2";
   const track = size === "large" ? "rgba(255,255,255,.35)" : "rgba(123,47,242,.25)";
@@ -701,7 +701,7 @@ function VoiceButton({
         style={{ width: inner, height: inner }}
       >
         {loading ? (
-          <span className="h-7 w-7 animate-spin rounded-full border-[3px] border-white/35 border-t-white" />
+          <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-white/35 border-t-white" />
         ) : playing ? (
           <svg width={icon} height={icon} viewBox="0 0 24 24" aria-hidden="true">
             <rect x="6" y="4.5" width="4" height="15" rx="1.4" fill="#fff" />
@@ -930,7 +930,7 @@ function ProfileSheet({
       </div>
 
       <div
-        className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[480px] justify-center gap-[26px] bg-gradient-to-t from-[#EEEDF6] via-[#EEEDF6] to-transparent pt-6"
+        className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[480px] justify-center gap-5 bg-gradient-to-t from-[#EEEDF6] via-[#EEEDF6] to-transparent pt-6"
         style={{ paddingBottom: "max(22px, env(safe-area-inset-bottom))" }}
       >
         {decided ? (
@@ -945,15 +945,15 @@ function ProfileSheet({
             <button
               onClick={() => onDecide("passed")}
               aria-label="Not her look"
-              className="grid h-[72px] w-[72px] place-items-center rounded-full border-0 bg-white shadow-[0_6px_18px_rgba(0,0,0,.18)]"
+              className="grid h-12 w-12 place-items-center rounded-full border-0 bg-white shadow-[0_4px_12px_rgba(0,0,0,.16)]"
             >
               <svg
-                width="30"
-                height="30"
+                width="22"
+                height="22"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="#FF4D6D"
-                strokeWidth="3.4"
+                strokeWidth="3.2"
                 strokeLinecap="round"
                 aria-hidden="true"
               >
@@ -963,9 +963,9 @@ function ProfileSheet({
             <button
               onClick={() => onDecide("liked")}
               aria-label="Like her"
-              className="grid h-[72px] w-[72px] place-items-center rounded-full border-0 bg-white shadow-[0_6px_18px_rgba(0,0,0,.18)]"
+              className="grid h-12 w-12 place-items-center rounded-full border-0 bg-white shadow-[0_4px_12px_rgba(0,0,0,.16)]"
             >
-              <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   d="M12 21C5 16.2 2 12.8 2 8.6 2 5.5 4.4 3 7.4 3c1.9 0 3.5 1 4.6 2.6C13.1 4 14.7 3 16.6 3 19.6 3 22 5.5 22 8.6c0 4.2-3 7.6-10 12.4z"
                   fill="#3DDC84"
