@@ -2,29 +2,29 @@ import SwiftUI
 
 /// Design tokens from the "Chat with Elena" reference designs (dark dashboard look).
 enum Theme {
-    static let background = Color(hex: 0x0E0E0F)
-    static let card = Color(hex: 0x171718)
-    static let button = Color(hex: 0x161617)
-    static let border = Color(hex: 0x262628)
-    static let composerBorder = Color(hex: 0x2A2A2D)
-    static let divider = Color(hex: 0x222224)
-    static let text = Color(hex: 0xEDEDED)
-    static let secondaryText = Color(hex: 0xC7C7CC)
-    static let muted = Color(hex: 0xA1A1A6)
-    static let meta = Color(hex: 0x8A8A90)
-    static let faint = Color(hex: 0x6B6B70)
-    static let green = Color(hex: 0x5FD39A)
-    static let greenTint = Color(hex: 0x1F2A22)
-    static let yellow = Color(hex: 0xF5C451)
-    static let blue = Color(hex: 0x6EA8FE)
-    static let pink = Color(hex: 0xF07FB3)
-    static let purple = Color(hex: 0xA78BFA)
-    static let red = Color(hex: 0xE5484D)
-    static let sheet = Color(hex: 0x141415)
-    static let chipBorder = Color(hex: 0x2E2E31)
-    static let gold = Color(hex: 0xE9C46A)
-    static let unread = Color(hex: 0x4C9FFE)
-    static let errorText = Color(hex: 0xFCA5A5)
+    static let background = Color(hex: 0xEEEDF6)
+    static let card = Color(hex: 0xF4F3FA)
+    static let button = Color(hex: 0xFFFFFF)
+    static let border = Color(hex: 0xE4E1F0)
+    static let composerBorder = Color(hex: 0xE4E1F0)
+    static let divider = Color(hex: 0xECEAF4)
+    static let text = Color(hex: 0x111111)
+    static let secondaryText = Color(hex: 0x3D3950)
+    static let muted = Color(hex: 0x5B5670)
+    static let meta = Color(hex: 0x8A86A0)
+    static let faint = Color(hex: 0xB9B6C6)
+    static let green = Color(hex: 0x1E9E62)
+    static let greenTint = Color(hex: 0xE6F6EE)
+    static let yellow = Color(hex: 0xB26A00)
+    static let blue = Color(hex: 0x2F8CF0)
+    static let pink = Color(hex: 0xE556B4)
+    static let purple = Color(hex: 0x7B2FF2)
+    static let red = Color(hex: 0xE0245E)
+    static let sheet = Color(hex: 0xFFFFFF)
+    static let chipBorder = Color(hex: 0xE4E1F0)
+    static let gold = Color(hex: 0xB8860B)
+    static let unread = Color(hex: 0x7B2FF2)
+    static let errorText = Color(hex: 0xC8264F)
     static let avatarFallback = Color(hex: 0x5A4034)
     static let ink = Color(hex: 0x0E0E0F)
 
@@ -95,11 +95,11 @@ struct ToastView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(.white, in: Capsule())
-            .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
+            .shadow(color: Color(hex: 0x28145A).opacity(0.15), radius: 12, y: 6)
     }
 }
 
-/// The bottom sheet used across the app (GlassSheet): dark blurred backdrop, rounded top,
+/// The bottom sheet used across the app (GlassSheet): white card, rounded top,
 /// grab handle and a close button.
 struct GlassSheet<Content: View>: View {
     let onClose: () -> Void
@@ -108,7 +108,7 @@ struct GlassSheet<Content: View>: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             VStack(alignment: .leading, spacing: 16) {
-                Capsule().fill(.white.opacity(0.15)).frame(width: 40, height: 4)
+                Capsule().fill(Color(hex: 0xD9D5E8)).frame(width: 40, height: 4)
                     .frame(maxWidth: .infinity)
                 content
             }
@@ -117,7 +117,7 @@ struct GlassSheet<Content: View>: View {
             .padding(.bottom, 24)
             Button(action: onClose) {
                 Image(systemName: "xmark").font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(Theme.muted)
                     .frame(width: 44, height: 44)
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
@@ -127,7 +127,8 @@ struct GlassSheet<Content: View>: View {
             .accessibilityLabel("Close")
         }
         .background(Theme.sheet)
-        .environment(\.colorScheme, .dark)
+        .foregroundStyle(Theme.text)
+        .environment(\.colorScheme, .light)
         .presentationBackground(Theme.sheet)
         .presentationCornerRadius(24)
         .presentationDragIndicator(.hidden)
@@ -164,7 +165,7 @@ struct SizedSheet<Content: View>: View {
     }
 }
 
-/// Primary (white) and secondary (bordered) buttons.
+/// Primary (purple) and secondary (soft) buttons.
 struct PrimaryButton: View {
     let title: String
     var icon: String?
@@ -178,9 +179,9 @@ struct PrimaryButton: View {
                 if let icon { Image(systemName: icon).font(.system(size: 16, weight: .semibold)) }
                 Text(title).font(.system(size: 16, weight: .semibold))
             }
-            .foregroundStyle(Theme.ink)
+            .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: height)
-            .background(Theme.text, in: Capsule())
+            .background(Theme.purple, in: Capsule())
             .opacity(enabled ? 1 : 0.4)
         }
         .buttonStyle(PressStyle())
@@ -192,7 +193,7 @@ struct SecondaryButton: View {
     let title: String
     var icon: String?
     var height: CGFloat = 54
-    var tint: Color = .white
+    var tint: Color = Theme.text
     let action: () -> Void
 
     var body: some View {
@@ -218,8 +219,8 @@ struct CoinBadge: View {
             .font(.system(size: size * 0.42))
             .foregroundStyle(Theme.gold)
             .frame(width: size, height: size)
-            .background(Color(hex: 0x25210F), in: RoundedRectangle(cornerRadius: size * 0.29))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.29).stroke(Color(hex: 0x5C4F25)))
+            .background(Color(hex: 0xFBF3DC), in: RoundedRectangle(cornerRadius: size * 0.29))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.29).stroke(Color(hex: 0xEADBAE)))
     }
 }
 

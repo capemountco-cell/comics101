@@ -13,17 +13,17 @@ struct MemoriesSheet: View {
         let items = model.memoriesAboutUser
         VStack(alignment: .leading, spacing: 14) {
             Text("\(items.count) \(items.count == 1 ? "THING" : "THINGS")")
-                .font(.system(size: 11, weight: .medium)).tracking(2.75).foregroundStyle(.white.opacity(0.5))
+                .font(.system(size: 11, weight: .medium)).tracking(2.75).foregroundStyle(Light.sub)
             Text("What \(model.herName) remembers about you").font(.system(size: 24, weight: .semibold)).padding(.trailing, 40)
             Text("She picks these up from your chats. Everything stays only on this device\(model.loggedIn ? ", locked with your pattern" : "").")
-                .font(.system(size: 14)).foregroundStyle(.white.opacity(0.65))
+                .font(.system(size: 14)).foregroundStyle(Light.sub)
             if items.isEmpty {
-                Text("Nothing yet. Keep talking.").font(.system(size: 15)).foregroundStyle(.white.opacity(0.5)).padding(.vertical, 8)
+                Text("Nothing yet. Keep talking.").font(.system(size: 15)).foregroundStyle(Light.sub).padding(.vertical, 8)
             }
             ForEach(items) { m in
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(m.kind.uppercased()).font(.system(size: 11, weight: .medium)).tracking(1.65).foregroundStyle(.white.opacity(0.5))
+                        Text(m.kind.uppercased()).font(.system(size: 11, weight: .medium)).tracking(1.65).foregroundStyle(Light.sub)
                         Text(m.content).font(.system(size: 15))
                     }
                     Spacer(minLength: 0)
@@ -69,7 +69,7 @@ struct PersonalSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("A personal photo from \(model.herName)").font(.system(size: 22, weight: .semibold)).padding(.trailing, 44)
                 Text("She holds up a handwritten note with your name, in the scene you pick.")
-                    .font(.system(size: 14)).foregroundStyle(.white.opacity(0.65))
+                    .font(.system(size: 14)).foregroundStyle(Light.sub)
             }
             HStack(spacing: 10) {
                 tierCard("quick", icon: "pencil.line", detail: "A photo of her holding a handwritten note with your name", cost: model.wallet.prices.personalQuick)
@@ -85,9 +85,9 @@ struct PersonalSheet: View {
                     ForEach(PersonalScene.all) { s in
                         Button { scene = s } label: {
                             Text("\(s.emoji) \(s.label)").font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(scene == s ? .black : .white)
+                                .foregroundStyle(scene == s ? .white : Light.ink)
                                 .padding(.horizontal, 14).frame(height: 40)
-                                .background(scene == s ? Color.white : Theme.card, in: Capsule())
+                                .background(scene == s ? Light.purple : Theme.card, in: Capsule())
                                 .overlay(Capsule().stroke(scene == s ? .clear : Theme.chipBorder))
                         }
                         .buttonStyle(PressStyle())
@@ -106,14 +106,14 @@ struct PersonalSheet: View {
                         .onChange(of: message) { _, v in if v.count > 160 { message = String(v.prefix(160)) } }
                         .inputStyle()
                     Text("She says your name and puts your message in her own words.")
-                        .font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
+                        .font(.system(size: 12)).foregroundStyle(Light.sub)
                 }
             }
             if let error { Text(error).font(.system(size: 14)).foregroundStyle(Theme.errorText) }
             PrimaryButton(title: model.ordering ? "She's on it…" : "Order for \(cost) coins", enabled: !model.ordering, action: order)
             if model.wallet.enabled {
                 Text("You have \(model.wallet.balance) coins · 18+ only · your coins come back if it doesn't work out")
-                    .font(.system(size: 12)).foregroundStyle(.white.opacity(0.5)).frame(maxWidth: .infinity)
+                    .font(.system(size: 12)).foregroundStyle(Light.sub).frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)
             }
         }
@@ -124,22 +124,22 @@ struct PersonalSheet: View {
         Button { tier = id } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: icon).font(.system(size: 18))
-                Text(detail).font(.system(size: 13)).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.leading)
+                Text(detail).font(.system(size: 13)).foregroundStyle(Light.ink).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 Text("\(cost) coins").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.gold)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Light.ink)
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-            .background(tier == id ? Color.white.opacity(0.1) : Theme.card, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(tier == id ? .white.opacity(0.7) : Theme.border))
+            .background(tier == id ? Color(hex: 0xF1E9FE) : Theme.card, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(tier == id ? Light.purple : Theme.border))
         }
         .buttonStyle(PressStyle())
     }
 
     private func field<C: View>(_ label: String, @ViewBuilder content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(label).font(.system(size: 11, weight: .medium)).tracking(2.2).foregroundStyle(.white.opacity(0.5))
+            Text(label).font(.system(size: 11, weight: .medium)).tracking(2.2).foregroundStyle(Light.sub)
             content()
         }
     }
@@ -167,7 +167,7 @@ extension View {
     func inputStyle() -> some View {
         self.font(.system(size: 16))
             .padding(.horizontal, 14).padding(.vertical, 12)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.border))
     }
 }
@@ -219,12 +219,12 @@ struct WalletSheet: View {
                         Text(prompt.reason == .browse ? "Your wallet" : "Get more coins").font(.system(size: 22, weight: .semibold))
                     }
                     .padding(.trailing, 44)
-                    Text(subtitle).font(.system(size: 14)).foregroundStyle(.white.opacity(0.7))
+                    Text(subtitle).font(.system(size: 14)).foregroundStyle(Light.sub)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Your balance").font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+                        Text("Your balance").font(.system(size: 13)).foregroundStyle(Light.sub)
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text("\(model.wallet.balance)").font(.system(size: 36, weight: .semibold))
-                            Text("coins").font(Theme.mono(12)).foregroundStyle(.white.opacity(0.6))
+                            Text("coins").font(Theme.mono(12)).foregroundStyle(Light.sub)
                         }
                     }
                     .padding(16)
@@ -234,10 +234,10 @@ struct WalletSheet: View {
                     if model.wallet.payments {
                         ForEach(model.wallet.packs) { pack in packRow(pack) }
                     } else {
-                        Text("Buying coins isn't available yet. Check back soon.").font(.system(size: 14)).foregroundStyle(.white.opacity(0.6))
+                        Text("Buying coins isn't available yet. Check back soon.").font(.system(size: 14)).foregroundStyle(Light.sub)
                     }
                     if let error { Text(error).font(.system(size: 14)).foregroundStyle(Theme.errorText) }
-                    Text("Secure checkout by Stripe. Coins never expire.").font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
+                    Text("Secure checkout by Stripe. Coins never expire.").font(.system(size: 12)).foregroundStyle(Light.sub)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -275,15 +275,15 @@ struct WalletSheet: View {
                             Label(badge, systemImage: "sparkles").font(Theme.mono(10)).foregroundStyle(Theme.green)
                         }
                     }
-                    Text("\(pack.coins) coins").font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+                    Text("\(pack.coins) coins").font(.system(size: 13)).foregroundStyle(Light.sub)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(busy == pack.id ? "…" : pack.price).font(.system(size: 15, weight: .semibold))
-                    Text("one-time").font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+                    Text("one-time").font(.system(size: 11)).foregroundStyle(Light.sub)
                 }
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Light.ink)
             .padding(12)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.border))
@@ -336,9 +336,9 @@ struct ContactPhotoSheet: View {
         let photos = model.photos.reversed().compactMap(\.photoId)
         VStack(alignment: .leading, spacing: 14) {
             Text("Her contact photo").font(.system(size: 22, weight: .semibold)).padding(.trailing, 44)
-            Text("Pick any photo \(model.herName) has sent you").font(.system(size: 14)).foregroundStyle(.white.opacity(0.65))
+            Text("Pick any photo \(model.herName) has sent you").font(.system(size: 14)).foregroundStyle(Light.sub)
             if photos.isEmpty {
-                Text("No photos yet. Ask her for one, then come back here.").font(.system(size: 15)).foregroundStyle(.white.opacity(0.5))
+                Text("No photos yet. Ask her for one, then come back here.").font(.system(size: 15)).foregroundStyle(Light.sub)
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                     ForEach(photos, id: \.self) { id in
@@ -346,11 +346,11 @@ struct ContactPhotoSheet: View {
                             Color(hex: 0x2A2420).aspectRatio(3 / 4, contentMode: .fit)
                                 .overlay { if let img = model.image(id) { Image(uiImage: img).resizable().scaledToFill() } }
                                 .clipShape(RoundedRectangle(cornerRadius: 16))
-                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(selected == id ? .white : .clear, lineWidth: 3))
+                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(selected == id ? Light.purple : .clear, lineWidth: 3))
                                 .overlay(alignment: .topTrailing) {
                                     if selected == id {
-                                        Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
-                                            .frame(width: 24, height: 24).background(.white, in: Circle()).padding(6)
+                                        Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Light.ink)
+                                            .frame(width: 24, height: 24).background(Light.purple, in: Circle()).padding(6)
                                     }
                                 }
                         }

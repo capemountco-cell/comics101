@@ -35,7 +35,7 @@ struct MainTabs: View {
                 case .likes: ChatListView(mode: .likes, onOpenChat: onOpenChat, onDiscover: { tab = .discover })
                 case .me:
                     NavigationStack { SettingsView(onDiscoverFilters: { openFilters = true; tab = .discover }) }
-                        .environment(\.colorScheme, .dark)
+                        .environment(\.colorScheme, .light)
                 }
             }
             .frame(maxHeight: .infinity)

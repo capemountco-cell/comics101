@@ -1284,13 +1284,13 @@ function ChatPage() {
       <GlassSheet open={memOpen} onClose={() => setMemOpen(false)} labelledBy="mem-title">
         {/* Only what she remembers about you; her notes about herself stay hidden but in use. */}
         <div className="flex flex-col gap-1.5 pr-12">
-          <span className="text-[11px] tracking-[0.25em] text-white/55">
+          <span className="text-[11px] tracking-[0.25em] text-[#5B5670]">
             {aboutYou.length} {aboutYou.length === 1 ? "THING" : "THINGS"}
           </span>
           <h2 id="mem-title" className="text-2xl font-semibold tracking-tight">
             What {name} remembers about you
           </h2>
-          <p className="text-sm leading-relaxed text-white/65">
+          <p className="text-sm leading-relaxed text-[#5B5670]">
             She picks these up from your chats. Everything stays only on this device
             {inPatternVault() ? ", locked with your pattern" : ""}.
           </p>
@@ -1298,15 +1298,15 @@ function ChatPage() {
 
         <ul className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1">
           {aboutYou.length === 0 && (
-            <li className="text-sm text-white/50">Nothing yet. Keep talking.</li>
+            <li className="text-sm text-[#5B5670]">Nothing yet. Keep talking.</li>
           )}
           {aboutYou.map((m) => (
             <li
               key={m.id}
-              className="flex items-center gap-3 rounded-[18px] border border-[#262628] bg-[#171718] py-3 pl-3.5 pr-2"
+              className="flex items-center gap-3 rounded-[18px] border border-[#E4E1F0] bg-[#F4F3FA] py-3 pl-3.5 pr-2"
             >
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-[11px] font-semibold tracking-[0.15em] text-white/50">
+                <span className="text-[11px] font-semibold tracking-[0.15em] text-[#5B5670]">
                   {m.kind.toUpperCase()}
                 </span>
                 <span className="text-[15px] leading-snug">{m.content}</span>
@@ -1318,7 +1318,7 @@ function ChatPage() {
                   await forgetMemory(m.id);
                   setMemories((ms) => ms.filter((x) => x.id !== m.id));
                 }}
-                className="grid size-11 shrink-0 place-items-center rounded-xl border border-red-500/25 bg-red-500/10 text-red-200 transition hover:bg-red-500/20"
+                className="grid size-11 shrink-0 place-items-center rounded-xl border border-red-500/25 bg-red-500/10 text-[#C8264F] transition hover:bg-red-500/20"
               >
                 <Trash2 className="size-4" />
               </button>
@@ -1330,14 +1330,14 @@ function ChatPage() {
           <button
             type="button"
             onClick={() => void backup()}
-            className="flex h-12 items-center justify-center gap-2 rounded-xl border border-[#262628] bg-[#171718] text-sm font-semibold transition hover:bg-white/10"
+            className="flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E4E1F0] bg-[#F4F3FA] text-sm font-semibold transition hover:bg-[#F4F3FA]"
           >
             <Download className="size-4" /> Back up
           </button>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="flex h-12 items-center justify-center gap-2 rounded-xl border border-[#262628] bg-[#171718] text-sm font-semibold transition hover:bg-white/10"
+            className="flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E4E1F0] bg-[#F4F3FA] text-sm font-semibold transition hover:bg-[#F4F3FA]"
           >
             <Upload className="size-4" /> Restore
           </button>
@@ -1355,7 +1355,7 @@ function ChatPage() {
         <button
           type="button"
           onClick={() => void eraseAll()}
-          className="h-11 rounded-xl text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
+          className="h-11 rounded-xl text-sm font-semibold text-[#C8264F] transition hover:bg-red-500/10"
         >
           Delete this chat
         </button>
@@ -1370,17 +1370,17 @@ function ChatPage() {
             <button
               type="button"
               onClick={() => void logOut()}
-              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#171718]"
+              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#F4F3FA]"
             >
-              <LogOut className="size-5 text-white/75" strokeWidth={1.75} /> Log out
+              <LogOut className="size-5 text-[#5B5670]" strokeWidth={1.75} /> Log out
             </button>
           ) : (
             <button
               type="button"
               onClick={logIn}
-              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#171718]"
+              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#F4F3FA]"
             >
-              <KeyRound className="size-5 text-white/75" strokeWidth={1.75} /> Log in to a private
+              <KeyRound className="size-5 text-[#5B5670]" strokeWidth={1.75} /> Log in to a private
               chat
             </button>
           )}
@@ -1390,9 +1390,9 @@ function ChatPage() {
               setMenuOpen(false);
               void openMemories();
             }}
-            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#171718]"
+            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#F4F3FA]"
           >
-            <Brain className="size-5 text-white/75" strokeWidth={1.75} /> What {name} remembers
+            <Brain className="size-5 text-[#5B5670]" strokeWidth={1.75} /> What {name} remembers
           </button>
           <button
             type="button"
@@ -1400,9 +1400,9 @@ function ChatPage() {
               setMenuOpen(false);
               setPersonalOpen(true);
             }}
-            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#171718]"
+            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#F4F3FA]"
           >
-            <PenLine className="size-5 text-white/75" strokeWidth={1.75} /> Personal photo &amp;
+            <PenLine className="size-5 text-[#5B5670]" strokeWidth={1.75} /> Personal photo &amp;
             voice note
           </button>
           {wallet.enabled && (
@@ -1412,22 +1412,22 @@ function ChatPage() {
                 setMenuOpen(false);
                 openWalletSheet("browse");
               }}
-              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#171718]"
+              className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-[#F4F3FA]"
             >
               <Coins className="size-5 text-[#e9c46a]" strokeWidth={1.75} /> Coins
-              <span className="ml-auto text-sm font-semibold text-white/60">{wallet.balance}</span>
+              <span className="ml-auto text-sm font-semibold text-[#5B5670]">{wallet.balance}</span>
             </button>
           )}
           <Link
             to="/settings"
-            className="flex h-12 items-center gap-3 rounded-2xl px-3 font-semibold text-white no-underline hover:bg-[#171718]"
+            className="flex h-12 items-center gap-3 rounded-2xl px-3 font-semibold text-[#111] no-underline hover:bg-[#F4F3FA]"
           >
-            <Sparkles className="size-5 text-white/75" strokeWidth={1.75} /> Customize {name}
+            <Sparkles className="size-5 text-[#5B5670]" strokeWidth={1.75} /> Customize {name}
           </Link>
           <button
             type="button"
             onClick={() => void eraseAll()}
-            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold text-red-300 hover:bg-red-500/10"
+            className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left font-semibold text-[#C8264F] hover:bg-red-500/10"
           >
             <Trash2 className="size-5" strokeWidth={1.75} /> Delete this chat
           </button>

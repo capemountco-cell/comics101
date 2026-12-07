@@ -18,18 +18,17 @@ struct UnlockView: View {
 
     var body: some View {
         ZStack {
-            RadialGradient(colors: [Color(hex: 0x181818), Color(hex: 0x0B0B0B)], center: UnitPoint(x: 0.5, y: 0.45), startRadius: 0, endRadius: 520)
-                .ignoresSafeArea()
+            Light.bg.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 10) {
                     Image(systemName: stage == .draw ? "key" : "person")
                         .font(.system(size: 15)).frame(width: 36, height: 36)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 10))
+                        .background(.white, in: RoundedRectangle(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
-                    Text(kicker).font(.system(size: 12, weight: .medium)).tracking(3.6).foregroundStyle(.white.opacity(0.6))
+                    Text(kicker).font(.system(size: 12, weight: .medium)).tracking(3.6).foregroundStyle(Light.sub)
                 }
                 Text(title).font(.system(size: 28, weight: .semibold)).padding(.top, 20)
-                Text(sub).font(.system(size: 15)).foregroundStyle(.white.opacity(0.65)).padding(.top, 8)
+                Text(sub).font(.system(size: 15)).foregroundStyle(Light.sub).padding(.top, 8)
                 Spacer()
                 if stage == .name {
                     nameStage
@@ -61,12 +60,12 @@ struct UnlockView: View {
 
     @ViewBuilder private var statusLine: some View {
         if busy {
-            Text("Opening…").font(.system(size: 14)).foregroundStyle(.white.opacity(0.6))
+            Text("Opening…").font(.system(size: 14)).foregroundStyle(Light.sub)
         } else if let error {
             Text(error).font(.system(size: 14)).foregroundStyle(Theme.errorText)
         } else if stage == .confirm {
             Button("Use a different pattern") { stage = .draw; first = [] }
-                .font(.system(size: 14, weight: .medium)).foregroundStyle(.white.opacity(0.8))
+                .font(.system(size: 14, weight: .medium)).foregroundStyle(Light.ink)
         } else {
             Text(" ").font(.system(size: 14))
         }
@@ -76,12 +75,14 @@ struct UnlockView: View {
         if stage == .draw {
             VStack(spacing: 14) {
                 Text("First time? Draw any pattern you'll remember to create your login.")
-                    .font(.system(size: 13)).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center)
+                    .font(.system(size: 13)).foregroundStyle(Light.sub).multilineTextAlignment(.center)
                 Button("Continue without logging in") {
                     Task { await model.logOutQuietly(); onDone() }
                 }
-                .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: 48)
+                .font(.system(size: 15, weight: .bold)).foregroundStyle(Light.ink)
+                .padding(.horizontal, 24).frame(minHeight: 48)
+                .background(.white, in: Capsule())
+                .shadow(color: Color(hex: 0x28145A).opacity(0.08), radius: 4, y: 2)
             }
             .frame(maxWidth: .infinity)
         } else if stage == .confirm {
@@ -181,7 +182,7 @@ struct PatternLockView: View {
             let side = min(geo.size.width, geo.size.height)
             let scale = side / 500
             let center = { (d: Int) in CGPoint(x: (50 + CGFloat(Pattern.col(d)) * 100) * scale, y: (50 + CGFloat(Pattern.row(d)) * 100) * scale) }
-            let color: Color = error ? Color(hex: 0xF87171) : .white
+            let color: Color = error ? Color(hex: 0xE0245E) : Light.purple
             ZStack {
                 Path { p in
                     for (i, d) in pattern.enumerated() {
@@ -197,7 +198,7 @@ struct PatternLockView: View {
                     let on = pattern.contains(d)
                     ZStack {
                         if on { Circle().fill(color.opacity(0.16)).frame(width: 68 * scale, height: 68 * scale) }
-                        Circle().fill(on ? color : Color(hex: 0x5F5F5F)).frame(width: (on ? 34 : 24) * scale, height: (on ? 34 : 24) * scale)
+                        Circle().fill(on ? color : Color(hex: 0xC9C4DE)).frame(width: (on ? 34 : 24) * scale, height: (on ? 34 : 24) * scale)
                     }
                     .position(center(d))
                 }

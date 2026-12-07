@@ -59,7 +59,7 @@ struct ChatView: View {
         .glassSheet(isPresented: $menuOpen) { menu }
         .glassSheet(isPresented: $memoriesOpen) { MemoriesSheet(onBackUp: backUp, onRestore: { importForUnreadable = false; importing = true }, onDelete: { memoriesOpen = false; confirmDelete = true }) }
         .glassSheet(isPresented: $personalOpen) { PersonalSheet(onClose: { personalOpen = false }) }
-        .sheet(item: $model.walletPrompt) { prompt in WalletSheet(prompt: prompt).environment(\.colorScheme, .dark) }
+        .sheet(item: $model.walletPrompt) { prompt in WalletSheet(prompt: prompt).environment(\.colorScheme, .light) }
         .sheet(item: Binding(get: { model.checkoutURL.map(IdentifiedURL.init) }, set: { if $0 == nil { model.checkoutURL = nil } })) { item in
             CheckoutView(url: item.url) { returned in Task { await model.checkoutReturned(returned) } }
         }
@@ -72,7 +72,7 @@ struct ChatView: View {
         }
         .fullScreenCover(item: Binding(get: { viewerIndex.map(IdentifiedInt.init) }, set: { viewerIndex = $0?.value })) { item in
             PhotoViewer(startIndex: item.value, onClose: { viewerIndex = nil })
-                .environment(\.colorScheme, .dark)
+                .environment(\.colorScheme, .light)
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }

@@ -15,7 +15,7 @@ struct PhotoViewer: View {
     var body: some View {
         let photos = model.photos
         ZStack {
-            Color.black.opacity(1 - min(Double(dragY) / 400, 1)).ignoresSafeArea()
+            Light.bg.opacity(1 - min(Double(dragY) / 400, 1)).ignoresSafeArea()
             TabView(selection: $index) {
                 ForEach(Array(photos.enumerated()), id: \.element.id) { i, m in
                     Group {
@@ -56,24 +56,24 @@ struct PhotoViewer: View {
         let isContact = current != nil && current == model.contents.contactPhoto
         return HStack(spacing: 8) {
             Button(action: onClose) {
-                Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 48, height: 48).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(Light.ink)
+                    .frame(width: 48, height: 48).background(.white, in: RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.border))
             }
             .accessibilityLabel("Close photo")
             Spacer()
             Button { if let current, !isContact { model.setContactPhoto(current) } } label: {
                 Label("Contact photo", systemImage: isContact ? "checkmark" : "person.crop.circle")
-                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(Light.ink)
                     .padding(.horizontal, 14).frame(height: 48)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .background(.white, in: RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.chipBorder))
             }
             Button { save(current) } label: {
                 Label(saving ? "Saving…" : "Save", systemImage: "square.and.arrow.down")
-                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(.black)
+                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(Light.ink)
                     .padding(.horizontal, 14).frame(height: 48)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 14))
+                    .background(Light.purple, in: RoundedRectangle(cornerRadius: 14))
             }
             .disabled(saving || current == nil)
         }
@@ -83,22 +83,22 @@ struct PhotoViewer: View {
     private func bottomBar(_ count: Int) -> some View {
         HStack(spacing: 12) {
             Button { withAnimation(.easeOut(duration: 0.32)) { index -= 1 } } label: {
-                Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 48, height: 48).background(.ultraThinMaterial, in: Circle())
+                Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).foregroundStyle(Light.ink)
+                    .frame(width: 48, height: 48).background(.white, in: Circle())
             }
             .disabled(index <= 0).opacity(index <= 0 ? 0.3 : 1)
             Button(action: onClose) {
                 HStack(spacing: 6) {
                     Text("Close")
-                    if count > 1 { Text("\(index + 1)/\(count)").font(Theme.mono(12)).foregroundStyle(.white.opacity(0.6)) }
+                    if count > 1 { Text("\(index + 1)/\(count)").font(Theme.mono(12)).foregroundStyle(Light.sub) }
                 }
-                .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                .font(.system(size: 15, weight: .semibold)).foregroundStyle(Light.ink)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(.ultraThinMaterial, in: Capsule())
+                .background(.white, in: Capsule())
             }
             Button { withAnimation(.easeOut(duration: 0.32)) { index += 1 } } label: {
-                Image(systemName: "chevron.right").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 48, height: 48).background(.ultraThinMaterial, in: Circle())
+                Image(systemName: "chevron.right").font(.system(size: 18, weight: .semibold)).foregroundStyle(Light.ink)
+                    .frame(width: 48, height: 48).background(.white, in: Circle())
             }
             .disabled(index >= count - 1).opacity(index >= count - 1 ? 0.3 : 1)
         }

@@ -39,7 +39,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            (lightScreen ? Light.bg : Theme.background).ignoresSafeArea()
+            (adult.isEmpty ? Color.black : Light.bg).ignoresSafeArea()
             if adult.isEmpty {
                 WelcomeView {
                     adult = ISO8601DateFormatter().string(from: Date())
@@ -59,11 +59,10 @@ struct RootView: View {
                 .transition(.opacity)
             }
         }
-        .preferredColorScheme(lightScreen && !adult.isEmpty ? .light : .dark)
+        .preferredColorScheme(adult.isEmpty ? .dark : .light)
         .animation(.easeOut(duration: 0.25), value: adult.isEmpty)
         .animation(.easeOut(duration: 0.25), value: route)
     }
 
     /// Discover, its tabs (Customize included) and the chat use the light look; the rest is still dark.
-    private var lightScreen: Bool { route == .chat || route == .tabs }
 }
