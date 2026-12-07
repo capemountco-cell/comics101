@@ -34,7 +34,8 @@ function Landing() {
   function enter() {
     confirmAge();
     void requestPersistence();
-    navigate({ to: "/" });
+    // Straight to Discover; the chat opens from there.
+    navigate({ to: "/discover" });
   }
 
   return (
@@ -62,7 +63,7 @@ function Landing() {
             onClick={enter}
             className="h-14 rounded-full bg-white text-base font-semibold tracking-tight text-black shadow-[0_10px_40px_-10px_rgba(255,255,255,0.4)] transition hover:bg-white/95 active:scale-[0.98]"
           >
-            I'm 18+ · Start chatting
+            I'm 18+ · Enter
           </button>
           <p className="text-center text-xs leading-relaxed text-white/55">
             Adults only. {character.name} is a fictional AI character.

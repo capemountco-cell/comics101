@@ -5,7 +5,7 @@ The companion is called Elena.
 A live chat with a fictional adult character who texts naturally, remembers you across
 conversations, and sends flirty photos of herself on request.
 
-- **No sign-up or login.** One tap on "I'm 18+ · Start chatting" and you're in. Returning visitors
+- **No sign-up or login.** One tap on "I'm 18+ · Enter" opens Discover. Returning visitors
   go straight to the chat.
 - **Optional pattern-locked chats.** From the lock icon, visitors can draw a pattern on a 5x5 grid.
   Each pattern keeps its own chat history, encrypted with a key made from the pattern.
