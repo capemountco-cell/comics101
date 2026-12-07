@@ -33,11 +33,13 @@ final class CompanionTests: XCTestCase {
     }
 
     func testCallLogRoundTrip() {
-        let line = Companion.callLog(seconds: 125, perMinute: 10, voiceName: "Hope")
-        XCTAssertEqual(line, "📞 Voice call · 2:05 · 30 coins (free in preview) (Hope voice)")
+        let line = Companion.callLog(seconds: 125, perMinute: 10)
+        XCTAssertEqual(line, "📞 Voice call · 2:05 · 30 coins (free in preview)")
+        XCTAssertFalse(line.contains("voice)"))
         let parsed = Companion.parseCallLog(line)
         XCTAssertEqual(parsed?.length, "2:05")
-        XCTAssertEqual(parsed?.voice, "Hope")
+        // Older lines named a voice; it is parsed but never shown.
+        XCTAssertEqual(Companion.parseCallLog("📞 Voice call · 0:51 · 10 coins (Hope voice)")?.length, "0:51")
         XCTAssertNil(Companion.parseCallLog("hello"))
         XCTAssertEqual(Companion.callCost(seconds: 0), 0)
         XCTAssertEqual(Companion.callCost(seconds: 61), 20)

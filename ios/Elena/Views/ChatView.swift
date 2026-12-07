@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct ChatView: View {
     @Environment(AppModel.self) private var model
     let onLogin: () -> Void
+    var onBack: (() -> Void)? = nil
 
     @State private var input = ""
     @State private var menuOpen = false
@@ -18,7 +19,6 @@ struct ChatView: View {
     @State private var importing = false
     @State private var importForUnreadable = false
     @State private var shareURL: URL?
-    @State private var showHint = true
     @FocusState private var inputFocused: Bool
 
     var body: some View {
@@ -33,7 +33,7 @@ struct ChatView: View {
                 footer
             }
         }
-        .background(Theme.background)
+        .background(Light.bg)
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .top) {
             if let t = model.toast {
@@ -44,18 +44,22 @@ struct ChatView: View {
         .animation(.easeOut(duration: 0.2), value: model.toast)
         .task {
             await model.start()
+            // From the Calls tab: her call screen or her voicemails.
+            if let open = model.pendingOpen {
+                model.pendingOpen = nil
+                callStartsOnVoicemails = open == "voicemails"
+                callOpen = true
+            }
             if model.justLoggedIn, model.loggedIn {
                 model.justLoggedIn = false
                 model.show("Logged in · your private chat is open", ms: 2600)
             }
-            try? await Task.sleep(for: .seconds(Companion.personalHint))
-            showHint = false
         }
-        .navigationDestination(isPresented: $settingsOpen) { SettingsView() }
+        .navigationDestination(isPresented: $settingsOpen) { SettingsView().environment(\.colorScheme, .light) }
         .glassSheet(isPresented: $menuOpen) { menu }
         .glassSheet(isPresented: $memoriesOpen) { MemoriesSheet(onBackUp: backUp, onRestore: { importForUnreadable = false; importing = true }, onDelete: { memoriesOpen = false; confirmDelete = true }) }
         .glassSheet(isPresented: $personalOpen) { PersonalSheet(onClose: { personalOpen = false }) }
-        .sheet(item: $model.walletPrompt) { prompt in WalletSheet(prompt: prompt) }
+        .sheet(item: $model.walletPrompt) { prompt in WalletSheet(prompt: prompt).environment(\.colorScheme, .dark) }
         .sheet(item: Binding(get: { model.checkoutURL.map(IdentifiedURL.init) }, set: { if $0 == nil { model.checkoutURL = nil } })) { item in
             CheckoutView(url: item.url) { returned in Task { await model.checkoutReturned(returned) } }
         }
@@ -64,9 +68,11 @@ struct ChatView: View {
         }
         .fullScreenCover(isPresented: $callOpen) {
             CallScreen(startOnVoicemails: callStartsOnVoicemails, onClose: { callOpen = false })
+                .environment(\.colorScheme, .light)
         }
         .fullScreenCover(item: Binding(get: { viewerIndex.map(IdentifiedInt.init) }, set: { viewerIndex = $0?.value })) { item in
             PhotoViewer(startIndex: item.value, onClose: { viewerIndex = nil })
+                .environment(\.colorScheme, .dark)
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }
@@ -87,41 +93,48 @@ struct ChatView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
+            if let onBack {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left").font(.system(size: 20, weight: .bold)).foregroundStyle(Light.ink)
+                        .frame(width: 32, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Back to chats")
+            }
             Button { settingsOpen = true } label: {
                 HStack(spacing: 12) {
                     ZStack(alignment: .bottomTrailing) {
-                        Avatar(image: model.avatar, name: model.herName)
+                        Avatar(image: model.avatar, name: model.herName, size: 44, circle: true)
                         if model.loggedIn {
-                            Image(systemName: "lock.fill").font(.system(size: 8, weight: .bold)).foregroundStyle(.black)
-                                .frame(width: 18, height: 18).background(.white, in: Circle())
-                                .overlay(Circle().stroke(Theme.background, lineWidth: 2))
+                            Image(systemName: "lock.fill").font(.system(size: 8, weight: .bold)).foregroundStyle(.white)
+                                .frame(width: 18, height: 18).background(Light.ink, in: Circle())
+                                .overlay(Circle().stroke(Light.bg, lineWidth: 2))
                                 .offset(x: 4, y: 4)
                         } else {
-                            Circle().fill(Theme.green).frame(width: 10, height: 10)
-                                .overlay(Circle().stroke(Theme.background, lineWidth: 2))
+                            Circle().fill(Light.green).frame(width: 12, height: 12)
+                                .overlay(Circle().stroke(Light.bg, lineWidth: 2))
                                 .offset(x: 2, y: 2)
                         }
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(model.herName).font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
-                        Text(status).font(Theme.mono(11))
-                            .foregroundStyle(model.sending || !model.loggedIn ? Theme.green : .white.opacity(0.6))
+                        Text(model.herName).font(.system(size: 17, weight: .heavy)).foregroundStyle(Light.ink)
+                        Text(status).font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(model.sending || !model.loggedIn ? Color(hex: 0x2E8A57) : Light.sub)
                     }
                 }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Customize \(model.herName)")
             Spacer()
-            IconButton(systemName: "phone", tint: .white, label: "Call \(model.herName)") {
+            LightCircleButton(systemName: "phone.fill", tint: Light.purple, label: "Call \(model.herName)") {
                 callStartsOnVoicemails = false
                 callOpen = true
             }
             .disabled(!model.ready)
-            IconButton(systemName: "ellipsis", tint: .white, label: "Menu") { menuOpen = true }
+            LightCircleButton(systemName: "ellipsis", tint: Light.ink, label: "Menu") { menuOpen = true }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.divider).frame(height: 1) }
     }
 
     private var status: String {
@@ -137,37 +150,37 @@ struct ChatView: View {
 
     private var loginTip: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "checkmark.shield").font(.system(size: 20)).foregroundStyle(.white.opacity(0.8))
+            Image(systemName: "checkmark.shield").font(.system(size: 20, weight: .semibold)).foregroundStyle(Light.purple)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Keep your chats private").font(.system(size: 15, weight: .semibold))
+                Text("Keep your chats private").font(.system(size: 15, weight: .heavy)).foregroundStyle(Light.ink)
                 Text("Log in with a pattern to save a private chat only you can open. No email or password.")
-                    .font(.system(size: 13)).foregroundStyle(.white.opacity(0.65))
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Light.sub)
             }
             Spacer(minLength: 0)
             Button { model.dismissLoginTip() } label: {
-                Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+                Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Color(hex: 0x8A86A0))
                     .frame(width: 32, height: 32)
             }
             .accessibilityLabel("Dismiss")
         }
         .padding(14)
-        .background(Theme.sheet, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.border))
+        .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
         .contentShape(Rectangle())
         .onTapGesture(perform: onLogin)
     }
 
     private var unreadableCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Your saved chat couldn't be opened").font(.system(size: 17, weight: .semibold))
+            Text("Your saved chat couldn't be opened").font(.system(size: 17, weight: .bold)).foregroundStyle(Light.ink)
             Text("The messages are still on this device, but the key that unlocks them is missing. If you have a backup file, restore it below. Otherwise you can start over.")
-                .font(.system(size: 14)).foregroundStyle(.white.opacity(0.7))
+                .font(.system(size: 14)).foregroundStyle(Light.sub)
             PrimaryButton(title: "Start a new chat", height: 48) { Task { await model.startOverUnreadable() } }
             SecondaryButton(title: "Restore a backup", height: 48) { importForUnreadable = true; importing = true }
         }
         .padding(16)
-        .background(Theme.sheet, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.border))
+        .background(.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
         .padding(16)
     }
 
@@ -177,7 +190,7 @@ struct ChatView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
-                    if !model.loggedIn && !model.loginTipDismissed && model.ready {
+                    if !model.loggedIn && !model.loginTipDismissed && model.ready && model.openChatId == AppModel.mainChat {
                         loginTip.padding(.bottom, 8)
                     }
                     ForEach(model.visibleMessages) { m in
@@ -227,17 +240,17 @@ struct ChatView: View {
             TextBubble(text: "you just saw a photo of me, \(model.userName ?? "babe") 😘 want another one like it?", role: .assistant, copyable: false)
             HStack(spacing: 8) {
                 Button("Yes, a similar one") { Task { await model.send(Companion.askSimilar) } }
-                    .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 14).frame(height: 40)
-                    .background(Theme.text, in: RoundedRectangle(cornerRadius: 12))
+                    .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                    .padding(.horizontal, 16).frame(height: 44)
+                    .background(Light.purple, in: Capsule())
                 Button("Something new") { Task { await model.send(Companion.askPhoto) } }
-                    .font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
-                    .padding(.horizontal, 14).frame(height: 40)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.chipBorder))
+                    .font(.system(size: 14, weight: .bold)).foregroundStyle(Light.ink)
+                    .padding(.horizontal, 16).frame(height: 44)
+                    .background(.white, in: Capsule())
+                    .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
                 Button("Not now") { model.photoConfirm = false }
-                    .font(.system(size: 14)).foregroundStyle(.white.opacity(0.6))
-                    .padding(.horizontal, 8).frame(height: 40)
+                    .font(.system(size: 14, weight: .bold)).foregroundStyle(Light.sub)
+                    .padding(.horizontal, 8).frame(height: 44)
             }
             .buttonStyle(PressStyle())
         }
@@ -249,66 +262,60 @@ struct ChatView: View {
         VStack(spacing: 8) {
             if let error = model.error {
                 HStack(spacing: 10) {
-                    Text(error).font(.system(size: 14)).foregroundStyle(Theme.errorText)
+                    Text(error).font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(hex: 0xC0262D))
                     Spacer(minLength: 0)
                     if model.retry != nil {
                         Button("Try again") { Task { await model.retryNow() } }
-                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(.black)
-                            .padding(.horizontal, 14).frame(height: 40)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 12))
+                            .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                            .padding(.horizontal, 16).frame(height: 40)
+                            .background(Light.ink, in: Capsule())
                     }
                 }
                 .padding(.horizontal, 4)
             }
-            if showHint && model.ready {
-                Button { personalOpen = true } label: {
-                    Label("Personal photo & voice note", systemImage: "pencil.line")
-                        .font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
-                        .padding(.horizontal, 16).frame(height: 44)
-                        .background(Theme.button, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
-                }
-                .buttonStyle(PressStyle())
-                .disabled(model.ordering)
-            }
             composer
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
         .padding(.top, 8)
         .padding(.bottom, 8)
     }
 
     private var composer: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 10) {
             Button { Task { await model.askPhoto() } } label: {
-                Image(systemName: "camera").font(.system(size: 18)).foregroundStyle(.white.opacity(0.7))
-                    .frame(width: 44, height: 44)
+                Image(systemName: "camera").font(.system(size: 20, weight: .semibold)).foregroundStyle(Light.purple)
+                    .frame(width: 52, height: 52)
+                    .background(.white, in: Circle())
+                    .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
             }
+            .buttonStyle(PressStyle(scale: 0.94))
             .disabled(model.sending)
             .accessibilityLabel("Ask for a photo")
-            TextField("Message \(model.herName)", text: $input)
+            TextField("", text: $input, prompt: Text("Message \(model.herName)").foregroundStyle(Color(hex: 0x8A86A0)))
                 .font(.system(size: 16))
+                .foregroundStyle(Light.ink)
+                .tint(Light.purple)
                 .autocorrectionDisabled(false)
                 .focused($inputFocused)
                 .submitLabel(.send)
                 .onSubmit(sendInput)
                 .onChange(of: input) { _, v in if v.count > 4000 { input = String(v.prefix(4000)) } }
+                .padding(.horizontal, 18)
+                .frame(height: 52)
+                .background(.white, in: Capsule())
+                .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
+                .accessibilityLabel("Message \(model.herName)")
             Button(action: sendInput) {
-                HStack(spacing: 4) {
-                    Text("Send").font(.system(size: 14, weight: .medium))
-                    Image(systemName: "arrow.right").font(.system(size: 13, weight: .semibold))
-                }
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 14).frame(height: 44)
-                .background(Theme.text, in: RoundedRectangle(cornerRadius: 12))
-                .opacity(canSend ? 1 : 0.4)
+                Image(systemName: "arrow.right").font(.system(size: 19, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 52, height: 52)
+                    .background(Light.purple, in: Circle())
+                    .shadow(color: Light.purple.opacity(canSend ? 0.35 : 0), radius: 8, y: 6)
+                    .opacity(canSend ? 1 : 0.4)
             }
-            .buttonStyle(PressStyle(scale: 0.95))
+            .buttonStyle(PressStyle(scale: 0.94))
             .disabled(!canSend)
+            .accessibilityLabel("Send")
         }
-        .padding(6)
-        .background(Theme.button, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.composerBorder))
     }
 
     private var canSend: Bool {
@@ -359,6 +366,27 @@ struct ChatView: View {
 
     private func backUp() {
         shareURL = model.exportBackup()
+    }
+}
+
+/// A white round header button in the light style.
+struct LightCircleButton: View {
+    let systemName: String
+    var tint: Color = Light.ink
+    var label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 44, height: 44)
+                .background(.white, in: Circle())
+                .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
+        }
+        .buttonStyle(PressStyle(scale: 0.94))
+        .accessibilityLabel(label)
     }
 }
 

@@ -6,6 +6,12 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    /// In the Customize her tab: a row that opens Discover's filters ("Who you see in Discover").
+    var onDiscoverFilters: (() -> Void)?
+
+    init(onDiscoverFilters: (() -> Void)? = nil) {
+        self.onDiscoverFilters = onDiscoverFilters
+    }
 
     @State private var draft = Persona.default
     @State private var saved = Customization(persona: .default, portraits: [])
@@ -32,33 +38,49 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             header
             ScrollView {
-                VStack(alignment: .leading, spacing: 32) {
-                    photosSection
-                    closenessSection
-                    nameField
-                    section("HER LOOK", keys: [.age, .ethnicity, .eyes, .hairStyle, .hairColor])
-                    section("HER BODY", keys: [.body, .bust, .butt, .tattoos])
-                    section("HER VIBE", keys: [.personality, .relationship])
+                VStack(alignment: .leading, spacing: 12) {
+                    if let onDiscoverFilters {
+                        Button(action: onDiscoverFilters) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "slider.horizontal.3").font(.system(size: 15, weight: .bold)).foregroundStyle(Light.purple)
+                                    .frame(width: 34, height: 34).background(Color(hex: 0xF3EEFF), in: Circle())
+                                Text("Who you see in Discover").font(.system(size: 15, weight: .heavy))
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(Light.faint)
+                            }
+                            .foregroundStyle(Light.ink).padding(.horizontal, 16).frame(height: 58)
+                            .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
+                        }
+                        .buttonStyle(PressStyle(scale: 0.99))
+                    }
+                    photosSection.lightCard()
+                    closenessSection.lightCard()
+                    nameField.lightCard()
+                    section("HER LOOK", keys: [.age, .ethnicity, .eyes, .hairStyle, .hairColor]).lightCard()
+                    section("HER BODY", keys: [.body, .bust, .butt, .tattoos]).lightCard()
+                    section("HER VIBE", keys: [.personality, .relationship]).lightCard()
                     Button { confirmReset = true } label: {
                         Label("Reset to the original Elena", systemImage: "arrow.counterclockwise")
-                            .font(.system(size: 15, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+                            .font(.system(size: 14, weight: .bold)).foregroundStyle(Light.sub)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                 }
+                .foregroundStyle(Light.ink)
                 .padding(.horizontal, 16)
-                .padding(.top, 20)
+                .padding(.top, 6)
                 .padding(.bottom, 160)
                 .frame(maxWidth: 576)
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .background(Theme.background)
+        .background(Light.bg)
         .safeAreaInset(edge: .bottom) { footer }
         .overlay(alignment: .bottom) {
             if let notice {
-                Label(notice, systemImage: "checkmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(.black)
-                    .padding(.horizontal, 16).padding(.vertical, 10).background(.white, in: Capsule())
+                Label(notice, systemImage: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                    .padding(.horizontal, 16).padding(.vertical, 10).background(Light.ink, in: Capsule())
                     .padding(.bottom, 120).transition(.opacity)
             }
         }
@@ -94,17 +116,16 @@ struct SettingsView: View {
     private var header: some View {
         HStack(spacing: 12) {
             Button { dismiss() } label: {
-                Image(systemName: "arrow.left").font(.system(size: 17, weight: .medium)).foregroundStyle(.white)
-                    .frame(width: 44, height: 44).background(Theme.button, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
+                Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold)).foregroundStyle(Light.ink)
+                    .frame(width: 44, height: 44).background(.white, in: Circle())
+                    .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
             }
-            .accessibilityLabel("Back to chat")
-            Text("Customize her").font(.system(size: 18, weight: .semibold))
+            .accessibilityLabel("Back")
+            Text("Customize her").font(.system(size: 26, weight: .heavy)).tracking(-0.4).foregroundStyle(Light.ink)
             Spacer()
         }
-        .padding(.horizontal, 16).padding(.vertical, 10)
-        .background(.ultraThinMaterial)
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.divider).frame(height: 1) }
+        .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 10)
+        .background(Light.bg)
     }
 
     // MARK: Photos
@@ -117,42 +138,43 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Her photos").font(.system(size: 18, weight: .semibold))
-                    Text("\(displayed.count) of 3 · \(photoSubtitle)").font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+                    Text("Her photos").font(.system(size: 17, weight: .heavy))
+                    Text("\(displayed.count) of 3 · \(photoSubtitle)").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Light.sub)
                 }
                 Spacer()
                 if portraitsChanged && preview == nil {
                     Button("Undo") { portraits = saved.portraits; newOnes = [] }
-                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
-                        .padding(.horizontal, 14).frame(height: 36)
-                        .overlay(Capsule().stroke(Theme.chipBorder))
+                        .font(.system(size: 13.5, weight: .heavy)).foregroundStyle(Light.purple)
+                        .padding(.horizontal, 16).frame(height: 40)
+                        .background(Color(hex: 0xF3EEFF), in: Capsule())
                 } else {
                     Button { pickerForReplace = false; replaceIndex = nil; showPicker = true } label: {
                         Label(busy ? "Adding…" : "Upload", systemImage: "square.and.arrow.up")
-                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(.black)
-                            .padding(.horizontal, 14).frame(height: 36).background(.white, in: Capsule())
+                            .font(.system(size: 13.5, weight: .heavy)).foregroundStyle(.white)
+                            .padding(.horizontal, 14).frame(height: 40).background(Light.purple, in: Capsule())
                     }
                     .disabled(busy || creating)
                 }
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(Array(displayed.enumerated()), id: \.offset) { i, img in
                     photoCard(img, index: i)
                 }
                 if displayed.count < 3 && !creating && preview == nil {
                     Button { pickerForReplace = false; replaceIndex = nil; showPicker = true } label: {
                         VStack(spacing: 8) {
-                            Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).foregroundStyle(.black)
-                                .frame(width: 40, height: 40).background(.white, in: RoundedRectangle(cornerRadius: 12))
-                            Text("Add photo").font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.8))
+                            Image(systemName: "plus").font(.system(size: 17, weight: .heavy)).foregroundStyle(.white)
+                                .frame(width: 36, height: 36).background(Light.purple, in: Circle())
+                            Text("Add photo").font(.system(size: 12.5, weight: .heavy)).foregroundStyle(Light.purple)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 168)
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])).foregroundStyle(.white.opacity(0.35)))
+                        .frame(maxWidth: .infinity, minHeight: 148)
+                        .background(Color(hex: 0xF8F6FD), in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [6, 4])).foregroundStyle(Color(hex: 0xCFC8E6)))
                     }
                     .buttonStyle(PressStyle())
                 }
             }
-            Text(photoHelp).font(.system(size: 13)).foregroundStyle(.white.opacity(0.55))
+            Text(photoHelp).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Light.sub)
         }
     }
 
@@ -183,23 +205,22 @@ struct SettingsView: View {
             showReplace = true
         } label: {
             Color(hex: 0x2A2420)
-                .frame(height: 168)
+                .frame(height: 148)
                 .overlay { Image(uiImage: img).resizable().scaledToFill() }
                 .clipShape(RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(newOnes.contains(index) && preview == nil ? .white : .clear, lineWidth: 2).padding(-2))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(newOnes.contains(index) && preview == nil ? Light.purple : .clear, lineWidth: 2).padding(-2))
                 .overlay(alignment: .topLeading) {
                     if newOnes.contains(index) && preview == nil {
-                        Text("NEW").font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
-                            .padding(.horizontal, 7).padding(.vertical, 2).background(.white, in: Capsule()).padding(8)
+                        Text("NEW").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+                            .padding(.horizontal, 8).padding(.vertical, 3).background(Light.purple, in: Capsule()).padding(8)
                     }
                 }
                 .overlay(alignment: .bottom) {
                     if preview == nil && !creating {
-                        Label("Replace", systemImage: "arrow.clockwise").font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
-                            .padding(.horizontal, 10).frame(height: 32)
-                            .background(.black.opacity(0.6), in: Capsule())
-                            .overlay(Capsule().stroke(.white.opacity(0.2)))
-                            .padding(8)
+                        Label("Replace", systemImage: "arrow.clockwise").font(.system(size: 12, weight: .heavy)).foregroundStyle(Light.ink)
+                            .frame(maxWidth: .infinity).frame(height: 30)
+                            .background(.white.opacity(0.95), in: Capsule())
+                            .padding(6)
                     }
                 }
         }
@@ -310,20 +331,20 @@ struct SettingsView: View {
             set: { model.closeness = all[Int($0.rounded())] })
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("How close to her photos").font(.system(size: 18, weight: .semibold))
+                Text("How close to her photos").font(.system(size: 15, weight: .heavy))
                 Spacer()
-                Text(model.closeness.label).font(.system(size: 14, weight: .medium)).foregroundStyle(.white.opacity(0.8))
+                Text(model.closeness.label).font(.system(size: 14, weight: .heavy)).foregroundStyle(Light.purple)
             }
-            Slider(value: idx, in: 0...2, step: 1).tint(.white)
+            Slider(value: idx, in: 0...2, step: 1).tint(Light.purple)
             HStack {
                 ForEach(all, id: \.self) { c in
                     Button(c.label) { model.closeness = c }
-                        .font(.system(size: 13, weight: model.closeness == c ? .semibold : .regular))
-                        .foregroundStyle(model.closeness == c ? .white : .white.opacity(0.5))
+                        .font(.system(size: 12.5, weight: model.closeness == c ? .heavy : .bold))
+                        .foregroundStyle(model.closeness == c ? Light.purple : Light.sub)
                     if c != all.last { Spacer() }
                 }
             }
-            Text("\(model.closeness.hint) Used when you create her new look.").font(.system(size: 13)).foregroundStyle(.white.opacity(0.55))
+            Text("\(model.closeness.hint) Used when you create her new look.").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Light.sub)
         }
     }
 
@@ -331,20 +352,21 @@ struct SettingsView: View {
 
     private var nameField: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Name").font(.system(size: 18, weight: .semibold))
+            Text("NAME").font(.system(size: 12, weight: .heavy)).tracking(1.4).foregroundStyle(Light.sub)
             TextField("Elena", text: $draft.name)
                 .onChange(of: draft.name) { _, v in if v.count > 20 { draft.name = String(v.prefix(20)) } }
-                .frame(height: 24)
-                .inputStyle()
+                .font(.system(size: 16, weight: .bold)).foregroundStyle(Light.ink).tint(Light.purple)
+                .padding(.horizontal, 14).frame(height: 48)
+                .background(Color(hex: 0xF4F3F9), in: RoundedRectangle(cornerRadius: 14))
         }
     }
 
     private func section(_ title: String, keys: [PersonaKey]) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text(title).font(.system(size: 12, weight: .medium)).tracking(3).foregroundStyle(.white.opacity(0.5))
+        VStack(alignment: .leading, spacing: 16) {
+            Text(title).font(.system(size: 12, weight: .heavy)).tracking(1.4).foregroundStyle(Light.sub)
             ForEach(keys, id: \.self) { key in
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(key.label).font(.system(size: 15, weight: .semibold))
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(key.label).font(.system(size: 14, weight: .heavy))
                     FlowLayout(spacing: 8) {
                         ForEach(key.options) { o in chip(key, o) }
                     }
@@ -361,13 +383,12 @@ struct SettingsView: View {
             preview = nil
         } label: {
             HStack(spacing: 8) {
-                if let swatch { Circle().fill(Color(hex: swatch)).frame(width: 16, height: 16).overlay(Circle().stroke(.white.opacity(0.25))) }
-                Text(o.label).font(.system(size: 14, weight: .medium))
+                if let swatch { Circle().fill(Color(hex: swatch)).frame(width: 14, height: 14).overlay(Circle().stroke(.black.opacity(0.15))) }
+                Text(o.label).font(.system(size: 13.5, weight: .bold))
             }
-            .foregroundStyle(on ? .black : .white)
-            .padding(.horizontal, 16).frame(minHeight: 44)
-            .background(on ? Color.white : Theme.card, in: Capsule())
-            .overlay(Capsule().stroke(on ? .clear : Theme.chipBorder))
+            .foregroundStyle(on ? .white : Light.ink)
+            .padding(.horizontal, 14).frame(minHeight: 40)
+            .background(on ? Light.purple : Color(hex: 0xF4F3F9), in: Capsule())
         }
         .buttonStyle(PressStyle())
     }
@@ -381,39 +402,39 @@ struct SettingsView: View {
 
     private var footer: some View {
         VStack(spacing: 10) {
-            if let error { Text(error).font(.system(size: 14)).foregroundStyle(Theme.errorText) }
+            if let error { Text(error).font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(hex: 0xC0262D)) }
             if creating {
                 PhotoProgressView(progress: progress, name: model.herName, label: "Creating her new look…", fullWidth: true)
             } else if let preview {
                 HStack(spacing: 10) {
-                    SecondaryButton(title: "Try again") { Task { await createLook() } }
-                    PrimaryButton(title: "Use this look") {
+                    LightButton(title: "Try again", primary: false) { Task { await createLook() } }
+                    LightButton(title: "Use this look") {
                         model.saveCustomization(Customization(persona: cleaned, portraits: preview))
                         dismiss()
                     }
                 }
             } else if portraitsChanged {
-                PrimaryButton(title: "Save her photos") {
+                LightButton(title: "Save her photos") {
                     model.saveCustomization(Customization(persona: cleaned, portraits: portraits))
                     saved = model.contents.customization ?? saved
                     newOnes = []
                     flash("Saved")
                 }
             } else if lookChanged {
-                PrimaryButton(title: "Create her new look\(model.wallet.enabled ? " · \(model.wallet.prices.look) coins" : "")", icon: "sparkles") {
+                LightButton(title: "Create her new look\(model.wallet.enabled ? " · \(model.wallet.prices.look) coins" : "")", icon: "sparkles") {
                     Task { await createLook() }
                 }
             } else {
-                PrimaryButton(title: otherChanged ? "Save" : "No changes", enabled: otherChanged) {
+                LightButton(title: otherChanged ? "Save" : "No changes", enabled: otherChanged) {
                     model.saveCustomization(Customization(persona: cleaned, portraits: saved.portraits))
                     dismiss()
                 }
             }
         }
         .padding(.horizontal, 16)
-        .padding(.top, 12)
+        .padding(.top, 20)
         .padding(.bottom, 8)
-        .background(.ultraThinMaterial)
+        .background(LinearGradient(colors: [Light.bg.opacity(0), Light.bg, Light.bg], startPoint: .top, endPoint: .bottom))
     }
 
     private var cleaned: Persona {
@@ -465,6 +486,40 @@ struct SettingsView: View {
         } catch {
             self.error = isNetworkError(error) ? "Connection dropped. Try again." : "Couldn't create her new look. Try again."
         }
+    }
+}
+
+/// The light style's big round buttons: purple (primary) or white.
+struct LightButton: View {
+    let title: String
+    var icon: String?
+    var primary = true
+    var enabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if let icon { Image(systemName: icon).font(.system(size: 16, weight: .bold)) }
+                Text(title).font(.system(size: 16, weight: .heavy))
+            }
+            .foregroundStyle(!enabled ? Light.sub : primary ? .white : Light.ink)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(!enabled ? Color(hex: 0xDCD8E8) : primary ? Light.purple : .white, in: Capsule())
+            .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
+        }
+        .buttonStyle(PressStyle())
+        .disabled(!enabled)
+    }
+}
+
+private extension View {
+    /// A white rounded card on the light background.
+    func lightCard() -> some View {
+        self.frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
     }
 }
 

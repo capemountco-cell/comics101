@@ -69,6 +69,20 @@ final class AppModel {
     // MARK: Derived
 
     var persona: Persona { contents.customization?.persona ?? .default }
+    /// Her own voice (a Discover match's); nil is her default.
+    var herVoice: String? { contents.customization?.voice }
+    /// The chat on screen: "main" or a Discover match's card id.
+    var openChatId: String { vault?.matchId ?? AppModel.mainChat }
+    static let mainChat = "main"
+    /// A private (pattern) chat kept open while you visit a match, so coming back needs no pattern.
+    private var parkedPattern: Vault?
+    /// Opened from the Calls tab: the chat shows her call screen ("call") or voicemails.
+    var pendingOpen: String?
+
+    static var activeChat: String {
+        get { UserDefaults.standard.string(forKey: "elena.activeChat") ?? mainChat }
+        set { UserDefaults.standard.set(newValue == mainChat ? nil : newValue, forKey: "elena.activeChat") }
+    }
     var herName: String { persona.name.isEmpty ? Companion.defaultName : persona.name }
     var userName: String? { contents.name }
     var loggedIn: Bool { vault?.isPattern ?? false }
@@ -85,7 +99,7 @@ final class AppModel {
             return img
         }
         if let id = photos.last?.photoId { return image(id) }
-        return nil
+        return openChatId == AppModel.mainChat ? Bundled.image("ref-3") : nil
     }
 
     func image(_ id: String) -> UIImage? {
@@ -110,7 +124,13 @@ final class AppModel {
 
     /// Opens the main chat (or keeps the open private chat) and loads everything.
     func start() async {
+        if vault == nil, AppModel.activeChat != AppModel.mainChat,
+            let v = try? Vault.openMatch(AppModel.activeChat)
+        {
+            try? use(v)
+        }
         if vault == nil {
+            AppModel.activeChat = AppModel.mainChat
             do {
                 try use(Vault.openDevice())
             } catch VaultError.unreadable {
@@ -128,9 +148,11 @@ final class AppModel {
         vault = v
         unreadable = false
         mediaCache.removeAllObjects()
+        if !v.isMatch { AppModel.activeChat = AppModel.mainChat }
         if v.contents.messages.isEmpty {
+            let opener = v.isMatch ? Discover.opener(v.contents.customization?.persona ?? .default) : Companion.opener
             v.update {
-                $0.messages.append(StoredMessage(id: "opener", role: .assistant, content: Companion.opener, createdAt: 0))
+                $0.messages.append(StoredMessage(id: "opener", role: .assistant, content: opener, createdAt: 0))
             }
         }
         contents = v.contents
@@ -195,6 +217,41 @@ final class AppModel {
         }
     }
 
+    // MARK: Discover matches
+
+    /// Shows a chat: the main one (the private chat if you were in it) or a match's, made the
+    /// first time with her look, portrait and voice.
+    func switchChat(_ id: String, card: Card? = nil, portrait: Data? = nil) async {
+        if id == AppModel.mainChat {
+            if let v = vault, !v.isMatch { return }
+            vault = nil
+            if let p = parkedPattern {
+                parkedPattern = nil
+                try? use(p)
+            }
+            await start()
+            return
+        }
+        if id == openChatId, vault != nil { return }
+        do {
+            let v = try Vault.openMatch(id)
+            if v.contents.customization == nil, let card {
+                v.update {
+                    $0.customization = Customization(
+                        persona: card.persona,
+                        portraits: portrait.map { [$0.base64EncodedString()] } ?? [],
+                        voice: card.voice)
+                }
+            }
+            if let current = vault, current.isPattern { parkedPattern = current }
+            try use(v)
+            AppModel.activeChat = id
+            await afterOpen()
+        } catch {
+            show("Her chat couldn't open on this phone.", ms: 2600)
+        }
+    }
+
     // MARK: Store helpers
 
     func refreshContents() { contents = vault?.contents ?? contents }
@@ -220,7 +277,12 @@ final class AppModel {
 
     func saveName(_ name: String?) { mutate { $0.name = name } }
 
-    func saveCustomization(_ c: Customization?) { mutate { $0.customization = c } }
+    func saveCustomization(_ c: Customization?) {
+        // Her own voice (a Discover match's) stays when her look is edited.
+        var next = c
+        if next != nil, next?.voice == nil { next?.voice = contents.customization?.voice }
+        mutate { $0.customization = next }
+    }
 
     func forget(_ memory: StoredMemory) { mutate { $0.memories.removeAll { $0.id == memory.id } } }
 
@@ -487,6 +549,7 @@ final class AppModel {
         var body: [String: Any] = [
             "tier": tier, "name": name, "sceneId": scene.id, "customScene": customScene,
             "message": message, "persona": jsonObject(persona), "references": references,
+            "voice": orNull(herVoice),
         ]
         if let a = anchor { body["anchor"] = a }
         if let w = wallet.walletId ?? WalletInfo.storedId { body["walletId"] = w }
@@ -626,9 +689,9 @@ final class AppModel {
                               messages: contents.messages, userName: userName)
     }
 
-    func saveCall(seconds: Int, voiceName: String) {
+    func saveCall(seconds: Int) {
         mutate { $0.voicemails = Voicemails.afterCall($0.voicemails, now: Clock.ms()) }
-        let line = Companion.callLog(seconds: seconds, perMinute: wallet.prices.callPerMinute, voiceName: voiceName)
+        let line = Companion.callLog(seconds: seconds, perMinute: wallet.prices.callPerMinute)
         let m = StoredMessage(id: UUID().uuidString.lowercased(), role: .assistant, content: line,
                               createdAt: max(Clock.ms(), (contents.messages.last?.createdAt ?? 0) + 1))
         mutate { $0.messages.append(m) }
@@ -651,6 +714,8 @@ final class AppModel {
             "walletId": orNull(wallet.walletId ?? WalletInfo.storedId),
             "context": callContext().context,
             "when": Voicemails.whenLabel(item.at),
+            "voice": orNull(herVoice),
+            "persona": jsonObject(persona),
         ]
         do {
             let res = try await api.post("voicemail", body)
@@ -710,6 +775,7 @@ final class AppModel {
     func deleteChat() async {
         vault?.erase()
         vault = nil
+        AppModel.activeChat = AppModel.mainChat
         try? use(Vault.openDevice())
         await afterOpen()
     }

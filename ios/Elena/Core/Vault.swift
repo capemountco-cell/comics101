@@ -51,7 +51,10 @@ final class Vault {
             .appendingPathComponent("vaults", isDirectory: true)
     }
 
-    var isPattern: Bool { id != "device" }
+    var isPattern: Bool { id != "device" && !isMatch }
+    /// A Discover match's chat (opened with the device key).
+    var isMatch: Bool { id.hasPrefix(Vault.matchPrefix) }
+    var matchId: String? { isMatch ? String(id.dropFirst(Vault.matchPrefix.count)) : nil }
     private var contentsURL: URL { root.appendingPathComponent("contents.bin") }
     private var mediaDir: URL { root.appendingPathComponent("media", isDirectory: true) }
 
@@ -78,18 +81,39 @@ final class Vault {
 
     /// The main chat. Throws `unreadable` if a chat exists but its key is gone.
     static func openDevice(base: URL = Vault.baseURL) throws -> Vault {
+        try Vault(id: "device", key: deviceKey(base: base), base: base)
+    }
+
+    /// The device key (Keychain), made on first use. Throws `unreadable` if a chat exists but its
+    /// key is gone.
+    static func deviceKey(base: URL = Vault.baseURL) throws -> SymmetricKey {
+        if let raw = Keychain.get(deviceKeyAccount) { return SymmetricKey(data: raw) }
         let exists = FileManager.default.fileExists(
             atPath: base.appendingPathComponent("device/contents.bin").path)
-        let key: SymmetricKey
-        if let raw = Keychain.get(deviceKeyAccount) {
-            key = SymmetricKey(data: raw)
-        } else {
-            if exists { throw VaultError.unreadable }
-            let raw = Seal.randomBytes(32)
-            Keychain.set(raw, for: deviceKeyAccount)
-            key = SymmetricKey(data: raw)
-        }
-        return try Vault(id: "device", key: key, base: base)
+        if exists { throw VaultError.unreadable }
+        let raw = Seal.randomBytes(32)
+        Keychain.set(raw, for: deviceKeyAccount)
+        return SymmetricKey(data: raw)
+    }
+
+    // MARK: Discover matches
+
+    static let matchPrefix = "match-"
+
+    private static func matchVaultId(_ id: String) -> String {
+        matchPrefix + String(id.filter { $0.isLetter || $0.isNumber || $0 == "-" }.prefix(60))
+    }
+
+    /// A match's own chat, made the first time.
+    static func openMatch(_ id: String, base: URL = Vault.baseURL) throws -> Vault {
+        try Vault(id: matchVaultId(id), key: deviceKey(base: base), base: base)
+    }
+
+    /// Reads a match's chat without opening it in the app.
+    static func peekMatch(_ id: String, base: URL = Vault.baseURL) -> VaultContents? {
+        let url = base.appendingPathComponent(matchVaultId(id)).appendingPathComponent("contents.bin")
+        guard FileManager.default.fileExists(atPath: url.path), let v = try? openMatch(id, base: base) else { return nil }
+        return v.contents
     }
 
     /// Deletes the main chat and its key (after "Start a new chat" on an unreadable chat).

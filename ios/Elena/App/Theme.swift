@@ -127,6 +127,7 @@ struct GlassSheet<Content: View>: View {
             .accessibilityLabel("Close")
         }
         .background(Theme.sheet)
+        .environment(\.colorScheme, .dark)
         .presentationBackground(Theme.sheet)
         .presentationCornerRadius(24)
         .presentationDragIndicator(.hidden)
