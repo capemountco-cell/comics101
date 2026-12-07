@@ -2,7 +2,7 @@
 // cards 2-12 are random mixes of the "Customize her" options, each with her own name and voice.
 // Shared by the web app and the iOS app's server (the iOS app mirrors it in Swift).
 import { PERSONA_OPTIONS, type Persona, type PersonaKey, personaLabel } from "./persona";
-import { VOICES } from "./voices";
+import { DEFAULT_VOICE_ID } from "./voices";
 
 export const DECK_SIZE = 12;
 
@@ -83,7 +83,7 @@ export function buildDeck(seed: number, filters: DeckFilters = {}, defaultName =
   for (let i = 1; i < DECK_SIZE; i++) {
     const persona = randomPersona(r, filters, taken);
     taken.push(persona.name);
-    out.push({ id: `${seed.toString(36)}-${i}`, persona, voice: VOICES[i % VOICES.length]!.id });
+    out.push({ id: `${seed.toString(36)}-${i}`, persona, voice: DEFAULT_VOICE_ID });
   }
   return out;
 }
