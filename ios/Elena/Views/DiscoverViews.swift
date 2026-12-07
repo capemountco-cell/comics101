@@ -502,6 +502,68 @@ struct VoiceButton: View {
     }
 }
 
+/// Her 10-second voice note on her profile, like a voice message: play button, a waveform that
+/// fills as it plays, the time left, and a "New" tag until you've heard it.
+struct VoiceCard: View {
+    let player: HelloPlayer
+    let id: String
+    let loading: Bool
+    let unheard: Bool
+    let action: () -> Void
+
+    private static let wave: [CGFloat] = [6, 10, 15, 9, 18, 13, 20, 11, 7, 14, 19, 10, 16, 8, 12, 18, 9, 15, 20, 12, 7, 13, 17, 10, 6, 11]
+
+    var body: some View {
+        let playing = player.playing == id
+        HStack(spacing: 12) {
+            Button(action: action) {
+                ZStack {
+                    Circle().fill(Light.purple)
+                    if loading { ProgressView().tint(.white) }
+                    else {
+                        Image(systemName: playing ? "pause.fill" : "play.fill")
+                            .font(.system(size: 19, weight: .bold)).foregroundStyle(.white)
+                            .offset(x: playing ? 0 : 2)
+                    }
+                }
+                .frame(width: 52, height: 52)
+                .shadow(color: Light.purple.opacity(0.35), radius: 6, y: 4)
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(playing ? "Pause her voice note" : "Play her voice note")
+            TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+                let done = playing ? player.fraction : 0
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 8) {
+                            Text("Hear her say hi").font(.system(size: 15, weight: .heavy)).foregroundStyle(Light.ink)
+                            if unheard && !playing {
+                                Text("New").font(.system(size: 11, weight: .heavy)).foregroundStyle(Light.purple)
+                                    .padding(.horizontal, 8).padding(.vertical, 2).background(Color(hex: 0xF3EEFF), in: Capsule())
+                            }
+                        }
+                        HStack(spacing: 3) {
+                            ForEach(Self.wave.indices, id: \.self) { i in
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(playing && Double(i) / Double(Self.wave.count) < done ? Light.purple : Color(hex: 0xD9D4EA))
+                                    .frame(width: 3, height: Self.wave[i])
+                            }
+                        }
+                        .frame(height: 22)
+                        .accessibilityHidden(true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(String(format: "0:%02d", playing ? max(0, Int((10 * (1 - done)).rounded(.up))) : 10))
+                        .font(.system(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(Light.sub)
+                }
+            }
+        }
+        .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 12)
+        .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
+    }
+}
+
 // MARK: Profile
 
 struct ProfileView: View {
@@ -541,11 +603,13 @@ struct ProfileView: View {
                         Text(card.blurb ?? "…").font(.system(size: 15, weight: .semibold)).foregroundStyle(Light.ink)
                             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
                             .background(.white, in: RoundedRectangle(cornerRadius: 20))
-                        HStack(spacing: 12) {
-                            VoiceButton(player: player, id: card.id, loading: helloLoading, unheard: !card.hasHello, small: true, action: onPlay)
-                            Text("HER VOICE NOTE · 0:10").font(.system(size: 13, weight: .heavy)).foregroundStyle(Light.sub)
+                        VoiceCard(player: player, id: card.id, loading: helloLoading, unheard: !card.hasHello, action: onPlay)
+                        HStack(spacing: 8) {
+                            Text("Her photos").font(.system(size: 17, weight: .heavy)).foregroundStyle(Light.ink)
+                            Text("Free").font(.system(size: 11, weight: .heavy)).foregroundStyle(Light.coin)
+                                .padding(.horizontal, 9).padding(.vertical, 3).background(Color(hex: 0xEEF6DF), in: Capsule())
                         }
-                        Text("HER PHOTOS · FREE").font(.system(size: 13, weight: .heavy)).foregroundStyle(Light.sub)
+                        .padding(.top, 4)
                         ForEach(Discover.photoKinds, id: \.self) { kind in
                             ZStack(alignment: .topLeading) {
                                 Color(hex: 0xD9D5EA)
