@@ -69,9 +69,7 @@ struct TabBar: View {
                 if let icon {
                     Image(systemName: icon).font(.system(size: 26, weight: .bold))
                 } else {
-                    GenderSymbol()
-                        .stroke(style: StrokeStyle(lineWidth: 2.9, lineCap: .round, lineJoin: .round))
-                        .frame(width: 27, height: 27)
+                    GenderSymbol().frame(width: 28, height: 28)
                 }
             }
             .foregroundStyle(tab == t ? Light.ink : Light.faint)
@@ -83,19 +81,30 @@ struct TabBar: View {
     }
 }
 
-/// The Discover tab's female/male symbol: one ring with the Venus cross below and the Mars
-/// arrow above (the web's 24-unit drawing, scaled).
-struct GenderSymbol: Shape {
-    func path(in rect: CGRect) -> Path {
-        let k = min(rect.width, rect.height) / 24
-        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * k, y: rect.minY + y * k) }
-        var path = Path()
-        path.addEllipse(in: CGRect(origin: p(5, 6), size: CGSize(width: 10 * k, height: 10 * k)))
-        path.move(to: p(10, 16)); path.addLine(to: p(10, 22))
-        path.move(to: p(7, 19.5)); path.addLine(to: p(13, 19.5))
-        path.move(to: p(13.6, 7.4)); path.addLine(to: p(19.5, 1.5))
-        path.move(to: p(15, 1.5)); path.addLine(to: p(19.5, 1.5)); path.addLine(to: p(19.5, 6))
-        return path
+/// The Discover tab's female/male symbol, drawn heavy with a solid arrowhead to match the
+/// filled icons beside it (the web's 24-unit drawing, scaled).
+struct GenderSymbol: View {
+    var body: some View {
+        GeometryReader { geo in
+            let k = min(geo.size.width, geo.size.height) / 24
+            ZStack {
+                Path { path in
+                    func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * k, y: y * k) }
+                    path.addEllipse(in: CGRect(x: 5.4 * k, y: 7.4 * k, width: 9.2 * k, height: 9.2 * k))
+                    path.move(to: p(10, 16.6)); path.addLine(to: p(10, 22))
+                    path.move(to: p(6.8, 19.6)); path.addLine(to: p(13.2, 19.6))
+                    path.move(to: p(13.4, 8.6)); path.addLine(to: p(17.8, 4.2))
+                }
+                .stroke(style: StrokeStyle(lineWidth: 3.4 * k, lineCap: .round, lineJoin: .round))
+                Path { path in
+                    path.move(to: CGPoint(x: 14.2 * k, y: 1.6 * k))
+                    path.addLine(to: CGPoint(x: 22.4 * k, y: 1.6 * k))
+                    path.addLine(to: CGPoint(x: 22.4 * k, y: 9.8 * k))
+                    path.closeSubpath()
+                }
+                .fill()
+            }
+        }
     }
 }
 
