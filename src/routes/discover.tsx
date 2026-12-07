@@ -681,6 +681,77 @@ function VoiceButton({
   );
 }
 
+const WAVE = [
+  6, 10, 15, 9, 18, 13, 20, 11, 7, 14, 19, 10, 16, 8, 12, 18, 9, 15, 20, 12, 7, 13, 17, 10, 6, 11,
+];
+
+/**
+ * Her 10-second voice note on her profile, like a voice message: play button, a waveform that
+ * fills as it plays, the time left, and a "New" tag until you've heard it.
+ */
+function VoiceCard({
+  playing,
+  progress,
+  loading,
+  unheard,
+  onClick,
+}: {
+  playing: boolean;
+  progress: number;
+  loading: boolean;
+  unheard: boolean;
+  onClick: () => void;
+}) {
+  const left = playing ? Math.max(0, Math.ceil(10 * (1 - progress))) : 10;
+  return (
+    <div className="flex items-center gap-3 rounded-[22px] bg-white py-3 pr-4 pl-3 shadow-[0_2px_8px_rgba(40,20,90,.08)]">
+      <button
+        onClick={onClick}
+        aria-label={playing ? "Pause her voice note" : "Play her voice note"}
+        className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full border-0 bg-[#7B2FF2] shadow-[0_4px_12px_rgba(123,47,242,.35)]"
+      >
+        {loading ? (
+          <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-white/35 border-t-white" />
+        ) : playing ? (
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="4.5" width="4" height="15" rx="1.4" fill="#fff" />
+            <rect x="14" y="4.5" width="4" height="15" rx="1.4" fill="#fff" />
+          </svg>
+        ) : (
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className="ml-[3px]">
+            <path d="M7 4.5v15l12.5-7.5z" fill="#fff" />
+          </svg>
+        )}
+      </button>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex items-center gap-2">
+          <span className="text-[15px] font-extrabold">Hear her say hi</span>
+          {unheard && !playing && (
+            <span className="rounded-full bg-[#F3EEFF] px-2 py-0.5 text-[11px] font-extrabold text-[#7B2FF2]">
+              New
+            </span>
+          )}
+        </div>
+        <div className="flex h-[22px] items-center gap-[3px]" aria-hidden="true">
+          {WAVE.map((h, i) => (
+            <span
+              key={i}
+              className="block w-[3px] rounded-[2px] transition-colors"
+              style={{
+                height: h,
+                background: playing && i / WAVE.length < progress ? "#7B2FF2" : "#D9D4EA",
+              }}
+            />
+          ))}
+        </div>
+      </div>
+      <span className="text-[13px] font-bold text-[#5B5670] tabular-nums">
+        0:{String(left).padStart(2, "0")}
+      </span>
+    </div>
+  );
+}
+
 function ProfileSheet({
   card,
   playing,
@@ -781,21 +852,18 @@ function ProfileSheet({
         <p className="m-0 rounded-[20px] bg-white p-4 text-[15px] leading-snug font-semibold shadow-[0_2px_8px_rgba(40,20,90,.06)]">
           {card.blurb ?? "…"}
         </p>
-        <div className="flex items-center gap-3">
-          <VoiceButton
-            size="small"
-            playing={playing}
-            progress={progress}
-            loading={helloLoading}
-            unheard={!card.hello}
-            onClick={onPlay}
-          />
-          <span className="text-[13px] font-extrabold tracking-[.06em] text-[#5B5670] uppercase">
-            Her voice note · 0:10
+        <VoiceCard
+          playing={playing}
+          progress={progress}
+          loading={helloLoading}
+          unheard={!card.hello}
+          onClick={onPlay}
+        />
+        <div className="mt-2 flex items-center gap-2">
+          <span className="text-[17px] font-extrabold">Her photos</span>
+          <span className="rounded-full bg-[#EEF6DF] px-2.5 py-0.5 text-[11px] font-extrabold text-[#4F7A0B]">
+            Free
           </span>
-        </div>
-        <div className="text-[13px] font-extrabold tracking-[.06em] text-[#5B5670] uppercase">
-          Her photos · free
         </div>
         <div className="grid grid-cols-1 gap-3">
           {PROFILE_PHOTOS.map((kind) => (
