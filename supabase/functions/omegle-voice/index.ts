@@ -30,7 +30,7 @@ const AGENT_PREFIX = "omegle-elena-v3";
 const PINNED: string[] = [];
 /** Her default voice: "Hope - Smooth talker". */
 const DEFAULT_VOICE = "WAhoMTNdLdMoq1j3wf3I";
-/** For now every call uses DEFAULT_VOICE unless the app asks for one of HER_VOICES. */
+/** Every call, voicemail and voice note uses DEFAULT_VOICE. */
 const VOICE_LOCKED = true;
 
 /** The only voice spoken: Hope, found in the Voice Library if the account lacks it. */
@@ -261,7 +261,7 @@ async function ensureAgent(voiceId: string): Promise<string> {
  */
 async function diagnose(): Promise<Record<string, unknown>> {
   try {
-    const id = await ensureAgent((await voices())[0]!.voiceId);
+    const id = await ensureAgent(await usableVoice(DEFAULT_VOICE));
     const a = await xi(`/convai/agents/${id}`);
     const agent = a.ok ? ((await a.json()) as Record<string, any>) : { error: a.status };
     const c = await xi(`/convai/conversations?agent_id=${id}&page_size=5`);
@@ -386,7 +386,9 @@ Deno.serve(async (req) => {
     if (body.action === "voices") {
       const all = await voices();
       const locked = VOICE_LOCKED ? all.filter((x) => x.voiceId === DEFAULT_VOICE) : [];
-      const v = locked.length ? locked : all;
+      const v = locked.length
+        ? locked
+        : [{ id: DEFAULT_VOICE, name: "Hope", desc: "Smooth talker", voiceId: DEFAULT_VOICE, preview: null }];
       return json(200, {
         voices: v.map(({ id, name, desc, preview }) => ({ id, name, desc, preview })),
         defaultId: (v.find((x) => x.voiceId === DEFAULT_VOICE) ?? v[0])?.id ?? null,
