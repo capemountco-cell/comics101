@@ -1,5 +1,6 @@
 // The chats on this device: the main chat plus one per Discover match.
 import { character } from "./character";
+import { imageSrc } from "./image-src";
 import { MAIN_CHAT, peekChat, type StoredMessage } from "./device";
 import { likedCards, MAIN_CARD } from "./discover-store";
 import { DEFAULT_PERSONA, type Persona } from "./persona";
@@ -12,7 +13,7 @@ export type ChatRow = {
   last: StoredMessage | null;
 };
 
-const src = (p: string) => (p.startsWith("/") ? p : `data:image/png;base64,${p}`);
+const src = imageSrc;
 
 export async function listChats(): Promise<ChatRow[]> {
   const main = await peekChat(MAIN_CHAT);

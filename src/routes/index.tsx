@@ -1,3 +1,4 @@
+import { imageSrc } from "@/lib/image-src";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -372,9 +373,7 @@ function ChatPage() {
   const avatarUrl =
     contactUrl ??
     (custom?.portraits[0]
-      ? custom.portraits[0].startsWith("/")
-        ? custom.portraits[0]
-        : `data:image/jpeg;base64,${custom.portraits[0]}`
+      ? imageSrc(custom.portraits[0])
       : (backdrop ?? (openChatId() === MAIN_CHAT ? character.referencePhotos[0] : undefined)));
 
   /** Handles the photo part of a stream. Returns true once the photo (or a failure line) arrived. */
