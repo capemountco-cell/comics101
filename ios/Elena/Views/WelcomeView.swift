@@ -30,7 +30,7 @@ struct WelcomeView: View {
     private var cta: some View {
         VStack(spacing: 16) {
             Button(action: onStart) {
-                Text("I'm 18+ · Start chatting")
+                Text("I'm 18+ · Enter")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity, minHeight: 56)

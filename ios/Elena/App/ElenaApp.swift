@@ -42,6 +42,9 @@ struct RootView: View {
             (adult.isEmpty ? Color.black : Light.bg).ignoresSafeArea()
             if adult.isEmpty {
                 WelcomeView {
+                    // Straight to Discover; the chat opens from there.
+                    tab = .discover
+                    route = .tabs
                     adult = ISO8601DateFormatter().string(from: Date())
                     Notifier.requestPermission()
                 }
