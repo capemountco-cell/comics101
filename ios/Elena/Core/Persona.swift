@@ -182,9 +182,36 @@ struct Persona: Codable, Equatable, Hashable {
             "\(pick(.body).prompt) with \(pick(.bust).prompt) and \(pick(.butt).prompt)",
             "minimal no-makeup look",
             pick(.tattoos).prompt,
-            "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant",
+            jewelry,
         ].joined(separator: ", ")
     }
+
+    /// Her jewellery (personaJewelry): Elena's fish necklace for Elena only; everyone else gets
+    /// one look picked from her name, or none at all. Same list and hash as the web app.
+    var jewelry: String {
+        let key = name.trimmingCharacters(in: .whitespaces).lowercased()
+        if key == "elena" {
+            return "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant"
+        }
+        var h: UInt32 = 0x811c9dc5
+        for unit in key.utf16 { h ^= UInt32(unit); h = h &* 0x01000193 }
+        return Persona.jewelryLooks[Int(h % UInt32(Persona.jewelryLooks.count))]
+    }
+
+    static let jewelryLooks = [
+        "wears no jewellery at all, no necklace and no earrings",
+        "wears no necklace and no earrings, bare neck and ears",
+        "always wears tiny silver huggie hoop earrings and no necklace",
+        "always wears small diamond stud earrings and a delicate silver chain with a tiny crescent-moon pendant",
+        "always wears thin gold hoop earrings and two layered dainty gold chains with no pendant",
+        "always wears pearl stud earrings and a single small pearl on a fine gold chain",
+        "always wears silver ear cuffs and a short silver choker chain",
+        "always wears small gold star stud earrings and no necklace",
+        "always wears a tiny nose stud and small silver hoop earrings, no necklace",
+        "always wears a thin black cord choker with a small silver charm and silver stud earrings",
+        "always wears long gold drop earrings and no necklace",
+        "always wears a rose-gold bar necklace and tiny rose-gold studs",
+    ]
 
     var personality: String { pick(.personality).prompt }
 
