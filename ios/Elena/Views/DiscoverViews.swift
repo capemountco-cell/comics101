@@ -886,10 +886,11 @@ struct ChatListView: View {
                     ForEach(fresh) { r in
                         Button { open(r.id) } label: {
                             VStack(spacing: 6) {
-                                avatar(r, 72).overlay(Circle().stroke(Light.pink, lineWidth: 3).padding(-4))
+                                // The ring sits inside her frame, so the scrolling row can't clip it.
+                                avatar(r, 68).padding(6).overlay(Circle().strokeBorder(Light.pink, lineWidth: 3))
                                 Text(r.persona.name).font(.system(size: 13, weight: .bold)).foregroundStyle(Light.ink)
                             }
-                            .frame(width: 80)
+                            .frame(width: 84)
                         }
                         .buttonStyle(.plain)
                     }
