@@ -51,7 +51,7 @@ struct TabBar: View {
 
     var body: some View {
         HStack {
-            item(.discover, "heart.circle.fill", "Discover")
+            item(.discover, nil, "Discover")
             item(.calls, "phone.fill", "Calls and voicemails")
             item(.chats, "bubble.left.fill", "Chats")
             item(.likes, "heart.fill", "Likes")
@@ -63,15 +63,39 @@ struct TabBar: View {
         .background(Light.bg)
     }
 
-    private func item(_ t: MainTab, _ icon: String, _ label: String) -> some View {
+    private func item(_ t: MainTab, _ icon: String?, _ label: String) -> some View {
         Button { tab = t } label: {
-            Image(systemName: icon).font(.system(size: 26, weight: .bold))
-                .foregroundStyle(tab == t ? Light.ink : Light.faint)
-                .frame(maxWidth: .infinity, minHeight: 48)
+            Group {
+                if let icon {
+                    Image(systemName: icon).font(.system(size: 26, weight: .bold))
+                } else {
+                    GenderSymbol()
+                        .stroke(style: StrokeStyle(lineWidth: 2.9, lineCap: .round, lineJoin: .round))
+                        .frame(width: 27, height: 27)
+                }
+            }
+            .foregroundStyle(tab == t ? Light.ink : Light.faint)
+            .frame(maxWidth: .infinity, minHeight: 48)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityAddTraits(tab == t ? .isSelected : [])
+    }
+}
+
+/// The Discover tab's female/male symbol: one ring with the Venus cross below and the Mars
+/// arrow above (the web's 24-unit drawing, scaled).
+struct GenderSymbol: Shape {
+    func path(in rect: CGRect) -> Path {
+        let k = min(rect.width, rect.height) / 24
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * k, y: rect.minY + y * k) }
+        var path = Path()
+        path.addEllipse(in: CGRect(origin: p(5, 6), size: CGSize(width: 10 * k, height: 10 * k)))
+        path.move(to: p(10, 16)); path.addLine(to: p(10, 22))
+        path.move(to: p(7, 19.5)); path.addLine(to: p(13, 19.5))
+        path.move(to: p(13.6, 7.4)); path.addLine(to: p(19.5, 1.5))
+        path.move(to: p(15, 1.5)); path.addLine(to: p(19.5, 1.5)); path.addLine(to: p(19.5, 6))
+        return path
     }
 }
 

@@ -22,13 +22,20 @@ export function TabBar({
         aria-current={active === "discover" ? "page" : undefined}
         className="grid h-12 place-items-center"
       >
-        <svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true">
-          <path
-            d="M18 31C9 25 4 20 4 13.5 4 9 7.5 6 11.5 6c2.7 0 4.9 1.4 6.5 3.6C19.6 7.4 21.8 6 24.5 6 28.5 6 32 9 32 13.5 32 20 27 25 18 31z"
-            fill={c("discover")}
-          />
-          <circle cx="13" cy="14" r="2.6" fill="#EEEDF6" />
-          <circle cx="23" cy="14" r="2.6" fill="#EEEDF6" />
+        {/* Female/male symbol: one ring with the Venus cross below and the Mars arrow above. */}
+        <svg
+          width="30"
+          height="30"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={c("discover")}
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="10" cy="11" r="5" />
+          <path d="M10 16v6M7 19.5h6M13.6 7.4 19.5 1.5M15 1.5h4.5V6" />
         </svg>
       </Link>
       <Link
