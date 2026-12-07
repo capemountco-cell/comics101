@@ -556,14 +556,14 @@ function ChatPage() {
   }
 
   /** A line in the chat after a call, so she remembers it happened. */
-  async function saveCall(seconds: number, voiceName: string) {
+  async function saveCall(seconds: number) {
     void updateVoicemails((v) => afterCall(v, Date.now()));
     const m = Math.floor(seconds / 60);
     const s = String(seconds % 60).padStart(2, "0");
     push(
       await addMessage({
         role: "assistant",
-        content: `📞 Voice call · ${m}:${s} · ${callCost(seconds, wallet.prices.callPerMinute || undefined)} coins${CALLS_FREE ? " (free in preview)" : ""} (${voiceName} voice)`,
+        content: `📞 Voice call · ${m}:${s} · ${callCost(seconds, wallet.prices.callPerMinute || undefined)} coins${CALLS_FREE ? " (free in preview)" : ""}`,
       }),
     );
   }
@@ -1479,7 +1479,7 @@ function ChatPage() {
         context={callContext}
         herVoice={custom?.voice}
         persona={custom?.persona}
-        onEnded={(seconds, voice) => void saveCall(seconds, voice.name)}
+        onEnded={(seconds) => void saveCall(seconds)}
         perMinute={wallet.prices.callPerMinute || undefined}
         balance={wallet.enabled ? wallet.balance : null}
       />
@@ -1551,10 +1551,7 @@ function Bubble({
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-sm font-bold">Voice call</span>
-          <span className="truncate text-xs font-semibold text-[#5B5670]">
-            {call.length}
-            {call.voice ? ` · ${call.voice} voice` : ""}
-          </span>
+          <span className="truncate text-xs font-semibold text-[#5B5670]">{call.length}</span>
         </span>
         {onOpenCall && <ChevronRight className="size-5 shrink-0 text-[#B9B6C6]" />}
       </>
@@ -1641,7 +1638,7 @@ function Bubble({
   );
 }
 
-/** A call in the chat ("📞 Voice call · 0:51 · … (Hope voice)"): its length and voice. */
+/** A call in the chat ("📞 Voice call · 0:51 · …"): its length. Older lines also named a voice; that is never shown. */
 function callLog(msg: StoredMessage): { length: string; voice: string } | null {
   if (msg.role !== "assistant") return null;
   const m = msg.content.match(/^📞 Voice call · (\d+:\d\d)(?:.*\((.+?) voice\))?/u);
