@@ -38,7 +38,7 @@ struct CallScreen: View {
         .task { await loadVoices() }
         .onDisappear { call.hangUp() }
         .glassSheet(isPresented: $contactSheet) { ContactPhotoSheet(onClose: { contactSheet = false }) }
-        .sheet(item: Binding(get: { model.walletPrompt }, set: { model.walletPrompt = $0 })) { p in WalletSheet(prompt: p).environment(\.colorScheme, .dark) }
+        .sheet(item: Binding(get: { model.walletPrompt }, set: { model.walletPrompt = $0 })) { p in WalletSheet(prompt: p).environment(\.colorScheme, .light) }
         .foregroundStyle(Light.ink)
     }
 

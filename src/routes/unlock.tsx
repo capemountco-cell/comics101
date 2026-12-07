@@ -110,13 +110,14 @@ function Unlock() {
   }[stage];
 
   return (
-    <main className="flex min-h-dvh flex-col items-center bg-[radial-gradient(circle_at_50%_45%,#181818_0%,#0b0b0b_70%)] px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))] font-sans text-white">
+    <main className="flex min-h-dvh flex-col items-center bg-[#EEEDF6] px-6 text-[#111] pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))] font-sans"
+      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
       {/* Compact so the whole screen fits in Safari's visible area without scrolling. */}
       <div className="flex w-full max-w-md flex-col items-center gap-1.5 text-center">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden
-            className="grid size-9 place-items-center rounded-xl border border-[#262628] bg-[#171718]"
+            className="grid size-9 place-items-center rounded-xl border border-[#E4E1F0] bg-white"
           >
             {stage === "draw" ? (
               <KeyRound className="size-[17px]" strokeWidth={1.9} />
@@ -124,14 +125,14 @@ function Unlock() {
               <UserRound className="size-[17px]" strokeWidth={1.9} />
             )}
           </span>
-          <span className="text-xs font-semibold tracking-[0.3em] text-white/60">
+          <span className="text-xs font-semibold tracking-[0.3em] text-[#5B5670]">
             {copy.kicker}
           </span>
         </div>
         <h1 className="mt-1.5 text-[28px] font-semibold leading-tight tracking-tight sm:text-4xl">
           {copy.title}
         </h1>
-        <p className="max-w-[300px] text-sm leading-snug text-white/65">{copy.sub}</p>
+        <p className="max-w-[300px] text-sm leading-snug text-[#5B5670]">{copy.sub}</p>
       </div>
 
       {stage === "name" ? (
@@ -146,11 +147,11 @@ function Unlock() {
             maxLength={40}
             onChange={(e) => setName(e.target.value)}
             placeholder="Your name"
-            className="h-14 rounded-2xl border border-[#262628] bg-white/5 px-4 text-base outline-none placeholder:text-white/40 focus:border-white/30"
+            className="h-14 rounded-2xl border border-[#E4E1F0] bg-white px-4 text-base outline-none placeholder:text-[#8A86A0] focus:border-[#7B2FF2]/60"
           />
           <button
             type="submit"
-            className="mt-2 h-14 rounded-full bg-white text-base font-semibold text-black shadow-[0_10px_40px_-10px_rgba(255,255,255,0.4)] transition hover:bg-white/95 active:scale-[0.98]"
+            className="mt-2 h-14 rounded-full bg-[#7B2FF2] text-base font-semibold text-white shadow-[0_6px_18px_rgba(123,47,242,.35)] transition active:scale-[0.98]"
           >
             {name.trim() ? "Continue" : "Skip"}
           </button>
@@ -160,9 +161,9 @@ function Unlock() {
           <PatternLock onComplete={(p) => void onPattern(p)} disabled={busy} error={!!error} />
           <p role="status" aria-live="polite" className="mt-3 min-h-5 text-center text-sm">
             {busy ? (
-              <span className="text-white/60">Opening…</span>
+              <span className="text-[#5B5670]">Opening…</span>
             ) : error ? (
-              <span className="text-red-300">{error}</span>
+              <span className="text-[#C8264F]">{error}</span>
             ) : stage === "confirm" ? (
               <button
                 type="button"
@@ -170,14 +171,14 @@ function Unlock() {
                   setStage("draw");
                   setFirst([]);
                 }}
-                className="min-h-11 px-4 text-white/60 underline-offset-4 hover:text-white hover:underline"
+                className="min-h-11 px-4 text-[#5B5670] underline-offset-4 hover:text-[#111] hover:underline"
               >
                 Use a different pattern
               </button>
             ) : null}
           </p>
           {stage === "draw" && !busy && !error && (
-            <p className="mx-auto max-w-[290px] text-center text-[13px] leading-snug text-white/55">
+            <p className="mx-auto max-w-[290px] text-center text-[13px] leading-snug text-[#5B5670]">
               First time? Draw any pattern you&apos;ll remember to create your login.
             </p>
           )}
@@ -189,14 +190,14 @@ function Unlock() {
                   await openDeviceVault();
                   navigate({ to: "/" });
                 }}
-                className="h-12 rounded-xl border border-[#262628] bg-[#171718] px-6 text-sm font-semibold text-white/90 backdrop-blur-2xl transition hover:bg-white/10"
+                className="h-12 rounded-full border-0 bg-white px-6 text-sm font-bold text-[#111] shadow-[0_2px_8px_rgba(40,20,90,.08)] transition active:scale-[0.98]"
               >
                 Continue without logging in
               </button>
             </div>
           )}
           {stage === "confirm" && (
-            <p className="mx-auto mt-2 max-w-xs text-center text-xs leading-relaxed text-white/45">
+            <p className="mx-auto mt-2 max-w-xs text-center text-xs leading-relaxed text-[#5B5670]">
               Remember it. There&apos;s no reset: if you forget this pattern, this chat can&apos;t
               be opened again.
             </p>

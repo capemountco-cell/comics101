@@ -645,7 +645,7 @@ function Settings() {
                 <h2 id="replace-title" className="text-lg font-semibold">
                   Replace photo {sheetIndex + 1}
                 </h2>
-                <span className="text-[13px] text-white/60">
+                <span className="text-[13px] text-[#5B5670]">
                   Pick a new photo to put in its place.
                 </span>
               </div>
@@ -654,28 +654,28 @@ function Settings() {
               <button
                 type="button"
                 onClick={() => pick(sheetIndex)}
-                className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-white text-base font-semibold text-black"
+                className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-[#7B2FF2] text-base font-semibold text-white"
               >
                 <ImageIcon className="size-5" strokeWidth={2} /> Choose from photos
               </button>
               <button
                 type="button"
                 onClick={() => pick(sheetIndex, true)}
-                className="flex h-14 items-center justify-center gap-2.5 rounded-full border border-[#2E2E31] bg-[#171718] text-base font-semibold"
+                className="flex h-14 items-center justify-center gap-2.5 rounded-full border border-[#E4E1F0] bg-[#F4F3FA] text-base font-semibold"
               >
                 <Camera className="size-5" strokeWidth={1.9} /> Take a photo
               </button>
               <button
                 type="button"
                 onClick={() => void removePortrait(sheetIndex)}
-                className="flex h-12 items-center justify-center gap-2.5 rounded-xl text-[15px] font-semibold text-red-300"
+                className="flex h-12 items-center justify-center gap-2.5 rounded-xl text-[15px] font-semibold text-[#C8264F]"
               >
                 <Trash2 className="size-[18px]" strokeWidth={1.9} /> Remove this photo
               </button>
               <button
                 type="button"
                 onClick={() => setSheetIndex(null)}
-                className="h-11 text-[15px] font-semibold text-white/60"
+                className="h-11 text-[15px] font-semibold text-[#5B5670]"
               >
                 Cancel
               </button>

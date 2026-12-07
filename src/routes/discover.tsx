@@ -1042,7 +1042,7 @@ function FiltersSheet({
   const [f, setF] = useState<DeckFilters>(initial);
   return (
     <div
-      className="fixed inset-0 z-40 mx-auto flex max-w-[480px] flex-col bg-black/40"
+      className="fixed inset-0 z-40 mx-auto flex max-w-[480px] flex-col bg-[#1B1530]/35"
       role="dialog"
       aria-label="Shuffle her look"
       onClick={onClose}

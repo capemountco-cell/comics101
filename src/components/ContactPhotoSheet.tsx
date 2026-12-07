@@ -33,11 +33,11 @@ export function ContactPhotoSheet({ open, onClose, name, photos, current, onSave
         <h2 id="contact-photo-title" className="text-xl font-semibold tracking-tight">
           Her contact photo
         </h2>
-        <p className="text-sm text-white/60">Pick any photo {name} has sent you</p>
+        <p className="text-sm text-[#5B5670]">Pick any photo {name} has sent you</p>
       </div>
 
       {list.length === 0 ? (
-        <p className="py-10 text-center text-sm text-white/60">
+        <p className="py-10 text-center text-sm text-[#5B5670]">
           No photos yet. Ask her for one, then come back here.
         </p>
       ) : (
@@ -68,7 +68,7 @@ export function ContactPhotoSheet({ open, onClose, name, photos, current, onSave
                   className="size-full object-cover"
                 />
                 {selected && (
-                  <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-white text-black">
+                  <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-[#7B2FF2] text-white">
                     <Check className="size-3.5" strokeWidth={3} />
                   </span>
                 )}
@@ -83,7 +83,7 @@ export function ContactPhotoSheet({ open, onClose, name, photos, current, onSave
           type="button"
           disabled={!picked || picked === current}
           onClick={() => onSave(picked)}
-          className="h-[54px] rounded-full bg-white text-base font-semibold text-black transition active:scale-[0.98] disabled:bg-white/20 disabled:text-white/50"
+          className="h-[54px] rounded-full bg-[#7B2FF2] text-base font-semibold text-white transition active:scale-[0.98] disabled:bg-[#E4E1F0] disabled:text-[#8A86A0]"
         >
           Set as contact photo
         </button>
@@ -91,7 +91,7 @@ export function ContactPhotoSheet({ open, onClose, name, photos, current, onSave
           <button
             type="button"
             onClick={() => onSave(null)}
-            className="h-12 rounded-xl text-[15px] font-semibold text-white/75"
+            className="h-12 rounded-xl text-[15px] font-semibold text-[#5B5670]"
           >
             Use her default picture
           </button>

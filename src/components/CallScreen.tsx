@@ -428,7 +428,7 @@ export function CallScreen({
 
           {VOICE_PICKER ? (
             <>
-              <p className="-mb-2 mt-1 text-xs font-semibold tracking-[0.2em] text-white/60">
+              <p className="-mb-2 mt-1 text-xs font-semibold tracking-[0.2em] text-[#5B5670]">
                 PICK HER VOICE
               </p>
               <div
@@ -442,7 +442,7 @@ export function CallScreen({
                     <div
                       key={v.id}
                       className={`flex shrink-0 items-center gap-3 rounded-2xl border py-3 pl-[18px] pr-3.5 ${
-                        selected ? "border-white/75 bg-white/10" : "border-[#262628] bg-[#171718]"
+                        selected ? "border-[#7B2FF2] bg-[#F1E9FE]" : "border-[#E4E1F0] bg-[#F4F3FA]"
                       }`}
                     >
                       <button
@@ -453,14 +453,14 @@ export function CallScreen({
                         className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 text-left"
                       >
                         <span className="text-[17px] font-semibold">{v.name}</span>
-                        <span className="text-[13px] text-white/65">{v.desc}</span>
+                        <span className="text-[13px] text-[#5B5670]">{v.desc}</span>
                       </button>
                       {v.preview && (
                         <button
                           type="button"
                           aria-label={playing === v.id ? `Stop ${v.name}` : `Hear ${v.name}`}
                           onClick={() => togglePreview(v)}
-                          className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/20 bg-[#171718]"
+                          className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#E4E1F0] bg-[#F4F3FA]"
                         >
                           {playing === v.id ? (
                             <Pause className="size-4" fill="currentColor" />

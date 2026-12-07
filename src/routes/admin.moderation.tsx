@@ -49,10 +49,10 @@ const IMAGE_CATEGORIES = [
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "bad" }) {
   return (
-    <div className="rounded-2xl border border-[#2E2E31] bg-[#171718] p-4">
-      <div className="text-xs font-medium text-white/55">{label}</div>
+    <div className="rounded-2xl border border-[#E4E1F0] bg-white p-4">
+      <div className="text-xs font-medium text-[#5B5670]">{label}</div>
       <div
-        className={`mt-1 text-2xl font-semibold tabular-nums ${tone === "bad" ? "text-[#FF6B6B]" : "text-white"}`}
+        className={`mt-1 text-2xl font-semibold tabular-nums ${tone === "bad" ? "text-[#C8264F]" : "text-[#111]"}`}
       >
         {value}
       </div>
@@ -62,19 +62,19 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "ba
 
 function Bars({ data, total }: { data: [string, number][]; total: number }) {
   const max = Math.max(1, ...data.map(([, n]) => n));
-  if (!data.length) return <p className="text-sm text-white/55">Nothing yet.</p>;
+  if (!data.length) return <p className="text-sm text-[#5B5670]">Nothing yet.</p>;
   return (
     <ul className="flex flex-col gap-2">
       {data.map(([label, n]) => (
         <li key={label} className="grid grid-cols-[9rem_1fr_4.5rem] items-center gap-3 text-sm">
-          <span className="truncate text-white/80">{label}</span>
-          <span className="h-2.5 rounded-full bg-white/10">
+          <span className="truncate text-[#111]">{label}</span>
+          <span className="h-2.5 rounded-full bg-[#ECEAF4]">
             <span
-              className="block h-full rounded-full bg-[#FF6B6B]"
+              className="block h-full rounded-full bg-[#E0245E]"
               style={{ width: `${(n / max) * 100}%` }}
             />
           </span>
-          <span className="text-right tabular-nums text-white/70">
+          <span className="text-right tabular-nums text-[#5B5670]">
             {n} · {total ? Math.round((n / total) * 100) : 0}%
           </span>
         </li>
@@ -125,12 +125,12 @@ function ModerationDashboard() {
   const pct = (n: number) => (total ? `${Math.round((n / total) * 100)}%` : "0%");
 
   return (
-    <main className="min-h-dvh bg-black px-4 py-6 text-white">
+    <main className="min-h-dvh bg-[#EEEDF6] px-4 py-6 text-[#111]">
       <div className="mx-auto flex max-w-5xl flex-col gap-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold">Upload moderation</h1>
-            <p className="text-sm text-white/55">
+            <p className="text-sm text-[#5B5670]">
               Every uploaded reference photo, checked with OpenAI omni-moderation. Flagged photos
               are blocked; images themselves are never stored.
             </p>
@@ -139,7 +139,7 @@ function ModerationDashboard() {
             <select
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
-              className="h-10 rounded-xl border border-[#2E2E31] bg-[#171718] px-3 text-sm"
+              className="h-10 rounded-xl border border-[#E4E1F0] bg-[#F4F3FA] px-3 text-sm"
             >
               {[1, 7, 30, 90, 365].map((d) => (
                 <option key={d} value={d}>
@@ -151,14 +151,14 @@ function ModerationDashboard() {
               type="button"
               onClick={() => void load()}
               disabled={loading}
-              className="flex h-10 items-center gap-1.5 rounded-xl border border-[#2E2E31] px-3 text-sm disabled:opacity-50"
+              className="flex h-10 items-center gap-1.5 rounded-xl border border-[#E4E1F0] px-3 text-sm disabled:opacity-50"
             >
               <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /> Refresh
             </button>
           </div>
         </header>
 
-        {error && <p className="text-sm text-[#FF6B6B]">{error}</p>}
+        {error && <p className="text-sm text-[#C8264F]">{error}</p>}
 
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat label="Images checked" value={String(total)} />
@@ -176,20 +176,20 @@ function ModerationDashboard() {
         </section>
 
         <section className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-[#2E2E31] bg-[#171718] p-4">
-            <h2 className="mb-3 text-sm font-semibold text-white/80">Flagged by category</h2>
+          <div className="rounded-2xl border border-[#E4E1F0] bg-white p-4">
+            <h2 className="mb-3 text-sm font-semibold text-[#111]">Flagged by category</h2>
             <Bars data={categories} total={total} />
           </div>
-          <div className="rounded-2xl border border-[#2E2E31] bg-[#171718] p-4">
-            <h2 className="mb-3 text-sm font-semibold text-white/80">Checks by source</h2>
+          <div className="rounded-2xl border border-[#E4E1F0] bg-white p-4">
+            <h2 className="mb-3 text-sm font-semibold text-[#111]">Checks by source</h2>
             <Bars
               data={Object.entries(report?.by_source ?? {}).sort((a, b) => b[1] - a[1])}
               total={total}
             />
-            <h2 className="mb-3 mt-5 text-sm font-semibold text-white/80">By day</h2>
+            <h2 className="mb-3 mt-5 text-sm font-semibold text-[#111]">By day</h2>
             <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto text-sm tabular-nums">
               {[...(report?.by_day ?? [])].reverse().map((d) => (
-                <li key={d.day} className="flex justify-between text-white/75">
+                <li key={d.day} className="flex justify-between text-[#5B5670]">
                   <span>{d.day}</span>
                   <span>
                     {d.flagged} flagged / {d.total}
@@ -200,10 +200,10 @@ function ModerationDashboard() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[#2E2E31] bg-[#171718] p-4">
+        <section className="rounded-2xl border border-[#E4E1F0] bg-white p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold text-white/80">Log ({rows.length})</h2>
-            <label className="flex items-center gap-2 text-sm text-white/75">
+            <h2 className="text-sm font-semibold text-[#111]">Log ({rows.length})</h2>
+            <label className="flex items-center gap-2 text-sm text-[#5B5670]">
               <input
                 type="checkbox"
                 checked={flaggedOnly}
@@ -214,7 +214,7 @@ function ModerationDashboard() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="text-xs text-white/50">
+              <thead className="text-xs text-[#5B5670]">
                 <tr>
                   <th className="py-2 pr-3 font-medium">When</th>
                   <th className="py-2 pr-3 font-medium">Source</th>
@@ -231,34 +231,34 @@ function ModerationDashboard() {
                     .sort((a, b) => b[1] - a[1])
                     .slice(0, 3);
                   return (
-                    <tr key={r.id} className="border-t border-white/5 align-top">
-                      <td className="py-2 pr-3 whitespace-nowrap text-white/75">
+                    <tr key={r.id} className="border-t border-[#ECEAF4] align-top">
+                      <td className="py-2 pr-3 whitespace-nowrap text-[#5B5670]">
                         {new Date(r.created_at).toLocaleString()}
                       </td>
                       <td className="py-2 pr-3">{r.source}</td>
-                      <td className="py-2 pr-3 font-mono text-xs text-white/60">
+                      <td className="py-2 pr-3 font-mono text-xs text-[#5B5670]">
                         {r.uploader ?? "—"}
                       </td>
                       <td className="py-2 pr-3">
                         {r.error ? (
-                          <span className="text-amber-300">Not checked</span>
+                          <span className="text-[#B26A00]">Not checked</span>
                         ) : r.blocked ? (
-                          <span className="text-[#FF6B6B]">Blocked</span>
+                          <span className="text-[#C8264F]">Blocked</span>
                         ) : (
-                          <span className="text-emerald-300">Allowed</span>
+                          <span className="text-[#1E9E62]">Allowed</span>
                         )}
                       </td>
-                      <td className="py-2 pr-3 text-white/80">
+                      <td className="py-2 pr-3 text-[#111]">
                         {r.error ? r.error.slice(0, 80) : r.categories.join(", ") || "—"}
                       </td>
-                      <td className="py-2 pr-3 font-mono text-xs text-white/70">
+                      <td className="py-2 pr-3 font-mono text-xs text-[#5B5670]">
                         {top.map(([k, v]) => (
                           <div key={k}>
                             {k} {v.toFixed(3)}
                           </div>
                         ))}
                       </td>
-                      <td className="py-2 font-mono text-xs text-white/50" title={r.sha256}>
+                      <td className="py-2 font-mono text-xs text-[#5B5670]" title={r.sha256}>
                         {r.sha256.slice(0, 12)}
                       </td>
                     </tr>
@@ -266,7 +266,7 @@ function ModerationDashboard() {
                 })}
               </tbody>
             </table>
-            {!rows.length && <p className="py-4 text-sm text-white/55">No entries.</p>}
+            {!rows.length && <p className="py-4 text-sm text-[#5B5670]">No entries.</p>}
           </div>
         </section>
       </div>

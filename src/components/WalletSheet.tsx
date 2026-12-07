@@ -60,15 +60,15 @@ export function WalletSheet({ name }: { name: string }) {
           <h2 id="wallet-title" className="text-2xl font-semibold tracking-tight">
             {why && why !== "browse" ? "Get more coins" : "Your wallet"}
           </h2>
-          <p className="text-sm leading-snug text-white/65">{subtitle}</p>
+          <p className="text-sm leading-snug text-[#5B5670]">{subtitle}</p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-2xl border border-[#262628] bg-[#171718] px-5 py-5">
-        <span className="text-sm text-white/60">Your balance</span>
+      <div className="flex items-center justify-between rounded-2xl border border-[#E4E1F0] bg-[#F4F3FA] px-5 py-5">
+        <span className="text-sm text-[#5B5670]">Your balance</span>
         <span className="flex items-baseline gap-2">
           <span className="text-4xl font-semibold tracking-[-0.03em]">{w.balance}</span>
-          <span className="font-mono text-xs text-white/55">coins</span>
+          <span className="font-mono text-xs text-[#5B5670]">coins</span>
         </span>
       </div>
 
@@ -80,42 +80,42 @@ export function WalletSheet({ name }: { name: string }) {
                 type="button"
                 disabled={!!busy}
                 onClick={() => void buy(p.id)}
-                className="flex w-full items-center gap-4 rounded-2xl border border-[#262628] bg-[#171718] p-3.5 text-left transition hover:bg-[#1d1d1f] active:scale-[0.99] disabled:opacity-60"
+                className="flex w-full items-center gap-4 rounded-2xl border border-[#E4E1F0] bg-[#F4F3FA] p-3.5 text-left transition hover:bg-[#F4F3FA] active:scale-[0.99] disabled:opacity-60"
               >
                 <CoinBadge />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="text-base font-medium">{p.name}</span>
                     {p.badge && (
-                      <span className="flex items-center gap-1 rounded-md border border-[#2E2E31] px-1.5 py-0.5 font-mono text-[10px] text-[#5fd39a]">
+                      <span className="flex items-center gap-1 rounded-md border border-[#E4E1F0] px-1.5 py-0.5 font-mono text-[10px] text-[#1E9E62]">
                         <Sparkles className="size-3" /> {p.badge}
                       </span>
                     )}
                   </span>
-                  <span className="font-mono text-xs text-white/55">{p.coins} coins</span>
+                  <span className="font-mono text-xs text-[#5B5670]">{p.coins} coins</span>
                 </span>
                 <span className="flex flex-col items-end">
                   <span className="text-lg font-semibold">
                     {busy === p.id ? "…" : formatPrice(p.cents)}
                   </span>
-                  <span className="font-mono text-[11px] text-white/50">one-time</span>
+                  <span className="font-mono text-[11px] text-[#5B5670]">one-time</span>
                 </span>
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="rounded-2xl border border-[#262628] bg-[#171718] p-4 text-sm text-white/65">
+        <p className="rounded-2xl border border-[#E4E1F0] bg-[#F4F3FA] p-4 text-sm text-[#5B5670]">
           Buying coins isn&apos;t available yet. Check back soon.
         </p>
       )}
 
       {error && (
-        <p role="alert" className="text-center text-sm text-red-300">
+        <p role="alert" className="text-center text-sm text-[#C8264F]">
           {error}
         </p>
       )}
-      <p className="text-center text-xs text-white/50">
+      <p className="text-center text-xs text-[#5B5670]">
         Secure checkout by Stripe. Coins never expire.
       </p>
     </GlassSheet>
