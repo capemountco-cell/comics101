@@ -1,5 +1,6 @@
 // Pure helpers shared by the server and the browser. No secrets, no network calls.
 import { character } from "./character";
+import { personaPhotoStyle, personaStyle } from "./persona-style";
 import {
   DEFAULT_PERSONA,
   parsePersona,
@@ -113,6 +114,7 @@ export function buildSystemPrompt(opts: {
 }): string {
   const persona = opts.persona ?? DEFAULT_PERSONA;
   const c = { ...character, name: persona.name, age: personaAge(persona) };
+  const style = personaStyle(persona);
   let when: string;
   try {
     when = opts.now.toLocaleString("en-US", {
@@ -139,7 +141,14 @@ export function buildSystemPrompt(opts: {
     `- Your personality: ${personaPersonality(persona)}.`,
     `- You look like this (stay consistent if asked): ${personaAppearance(persona)}.`,
     ...c.personality.slice(1).map((p) => `- ${p}`),
-    ...c.backstory.map((p) => `- ${p}`),
+    ...(style
+      ? [
+          `- You live in ${style.city} and work as a ${style.job}.`,
+          `- You're into ${style.hobbies}, and you ${style.quirk}.`,
+          `- Your style: ${style.aesthetic}.`,
+          `- You have your own friends, family and history; invent details when it comes up and keep them consistent.`,
+        ]
+      : c.backstory.map((p) => `- ${p}`)),
     ``,
     `## How you text`,
     ...c.textingStyle.map((p) => `- ${p}`),
@@ -347,7 +356,7 @@ export function buildImagePrompt(
       card,
       look,
       avoid,
-      `Style: ${character.photoStyle}. ${noText}`,
+      `Style: ${personaPhotoStyle(persona)}. ${noText}`,
     ]
       .filter(Boolean)
       .join(" ");
@@ -371,7 +380,7 @@ export function buildImagePrompt(
     card,
     look,
     avoid,
-    `Style: ${character.photoStyle}.${ref ? "" : " Tasteful and suggestive, non-explicit."} ${noText}`,
+    `Style: ${personaPhotoStyle(persona)}.${ref ? "" : " Tasteful and suggestive, non-explicit."} ${noText}`,
   ]
     .filter(Boolean)
     .join(" ");
