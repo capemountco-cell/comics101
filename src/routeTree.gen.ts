@@ -10,7 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CallsRouteImport } from './routes/calls'
 import { Route as ChatRouteImport } from './routes/chat'
+import { Route as ChatsRouteImport } from './routes/chats'
+import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as LikesRouteImport } from './routes/likes'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as UnlockRouteImport } from './routes/unlock'
 import { Route as WelcomeRouteImport } from './routes/welcome'
@@ -18,6 +22,7 @@ import { Route as AdminModerationRouteImport } from './routes/admin.moderation'
 import { Route as ApiCallRouteImport } from './routes/api/call'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiCheckoutRouteImport } from './routes/api/checkout'
+import { Route as ApiDiscoverRouteImport } from './routes/api/discover'
 import { Route as ApiImageCheckRouteImport } from './routes/api/image-check'
 import { Route as ApiModerationReportRouteImport } from './routes/api/moderation-report'
 import { Route as ApiPersonalRouteImport } from './routes/api/personal'
@@ -34,9 +39,29 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CallsRoute = CallsRouteImport.update({
+  id: '/calls',
+  path: '/calls',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ChatRoute = ChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatsRoute = ChatsRouteImport.update({
+  id: '/chats',
+  path: '/chats',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscoverRoute = DiscoverRouteImport.update({
+  id: '/discover',
+  path: '/discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LikesRoute = LikesRouteImport.update({
+  id: '/likes',
+  path: '/likes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -72,6 +97,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
 const ApiCheckoutRoute = ApiCheckoutRouteImport.update({
   id: '/api/checkout',
   path: '/api/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDiscoverRoute = ApiDiscoverRouteImport.update({
+  id: '/api/discover',
+  path: '/api/discover',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiImageCheckRoute = ApiImageCheckRouteImport.update({
@@ -127,7 +157,11 @@ const ApiWalletRoute = ApiWalletRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/calls': typeof CallsRoute
   '/chat': typeof ChatRoute
+  '/chats': typeof ChatsRoute
+  '/discover': typeof DiscoverRoute
+  '/likes': typeof LikesRoute
   '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/welcome': typeof WelcomeRoute
@@ -135,6 +169,7 @@ export interface FileRoutesByFullPath {
   '/api/call': typeof ApiCallRoute
   '/api/chat': typeof ApiChatRoute
   '/api/checkout': typeof ApiCheckoutRoute
+  '/api/discover': typeof ApiDiscoverRoute
   '/api/image-check': typeof ApiImageCheckRoute
   '/api/moderation-report': typeof ApiModerationReportRoute
   '/api/personal': typeof ApiPersonalRoute
@@ -148,7 +183,11 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/calls': typeof CallsRoute
   '/chat': typeof ChatRoute
+  '/chats': typeof ChatsRoute
+  '/discover': typeof DiscoverRoute
+  '/likes': typeof LikesRoute
   '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/welcome': typeof WelcomeRoute
@@ -156,6 +195,7 @@ export interface FileRoutesByTo {
   '/api/call': typeof ApiCallRoute
   '/api/chat': typeof ApiChatRoute
   '/api/checkout': typeof ApiCheckoutRoute
+  '/api/discover': typeof ApiDiscoverRoute
   '/api/image-check': typeof ApiImageCheckRoute
   '/api/moderation-report': typeof ApiModerationReportRoute
   '/api/personal': typeof ApiPersonalRoute
@@ -170,7 +210,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/calls': typeof CallsRoute
   '/chat': typeof ChatRoute
+  '/chats': typeof ChatsRoute
+  '/discover': typeof DiscoverRoute
+  '/likes': typeof LikesRoute
   '/settings': typeof SettingsRoute
   '/unlock': typeof UnlockRoute
   '/welcome': typeof WelcomeRoute
@@ -178,6 +222,7 @@ export interface FileRoutesById {
   '/api/call': typeof ApiCallRoute
   '/api/chat': typeof ApiChatRoute
   '/api/checkout': typeof ApiCheckoutRoute
+  '/api/discover': typeof ApiDiscoverRoute
   '/api/image-check': typeof ApiImageCheckRoute
   '/api/moderation-report': typeof ApiModerationReportRoute
   '/api/personal': typeof ApiPersonalRoute
@@ -193,7 +238,11 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/calls'
     | '/chat'
+    | '/chats'
+    | '/discover'
+    | '/likes'
     | '/settings'
     | '/unlock'
     | '/welcome'
@@ -201,6 +250,7 @@ export interface FileRouteTypes {
     | '/api/call'
     | '/api/chat'
     | '/api/checkout'
+    | '/api/discover'
     | '/api/image-check'
     | '/api/moderation-report'
     | '/api/personal'
@@ -214,7 +264,11 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/calls'
     | '/chat'
+    | '/chats'
+    | '/discover'
+    | '/likes'
     | '/settings'
     | '/unlock'
     | '/welcome'
@@ -222,6 +276,7 @@ export interface FileRouteTypes {
     | '/api/call'
     | '/api/chat'
     | '/api/checkout'
+    | '/api/discover'
     | '/api/image-check'
     | '/api/moderation-report'
     | '/api/personal'
@@ -235,7 +290,11 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/calls'
     | '/chat'
+    | '/chats'
+    | '/discover'
+    | '/likes'
     | '/settings'
     | '/unlock'
     | '/welcome'
@@ -243,6 +302,7 @@ export interface FileRouteTypes {
     | '/api/call'
     | '/api/chat'
     | '/api/checkout'
+    | '/api/discover'
     | '/api/image-check'
     | '/api/moderation-report'
     | '/api/personal'
@@ -257,7 +317,11 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CallsRoute: typeof CallsRoute
   ChatRoute: typeof ChatRoute
+  ChatsRoute: typeof ChatsRoute
+  DiscoverRoute: typeof DiscoverRoute
+  LikesRoute: typeof LikesRoute
   SettingsRoute: typeof SettingsRoute
   UnlockRoute: typeof UnlockRoute
   WelcomeRoute: typeof WelcomeRoute
@@ -265,6 +329,7 @@ export interface RootRouteChildren {
   ApiCallRoute: typeof ApiCallRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiCheckoutRoute: typeof ApiCheckoutRoute
+  ApiDiscoverRoute: typeof ApiDiscoverRoute
   ApiImageCheckRoute: typeof ApiImageCheckRoute
   ApiModerationReportRoute: typeof ApiModerationReportRoute
   ApiPersonalRoute: typeof ApiPersonalRoute
@@ -286,11 +351,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/calls': {
+      id: '/calls'
+      path: '/calls'
+      fullPath: '/calls'
+      preLoaderRoute: typeof CallsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/chat': {
       id: '/chat'
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof ChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chats': {
+      id: '/chats'
+      path: '/chats'
+      fullPath: '/chats'
+      preLoaderRoute: typeof ChatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discover': {
+      id: '/discover'
+      path: '/discover'
+      fullPath: '/discover'
+      preLoaderRoute: typeof DiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/likes': {
+      id: '/likes'
+      path: '/likes'
+      fullPath: '/likes'
+      preLoaderRoute: typeof LikesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -340,6 +433,13 @@ declare module '@tanstack/react-router' {
       path: '/api/checkout'
       fullPath: '/api/checkout'
       preLoaderRoute: typeof ApiCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/discover': {
+      id: '/api/discover'
+      path: '/api/discover'
+      fullPath: '/api/discover'
+      preLoaderRoute: typeof ApiDiscoverRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/image-check': {
@@ -417,7 +517,11 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CallsRoute: CallsRoute,
   ChatRoute: ChatRoute,
+  ChatsRoute: ChatsRoute,
+  DiscoverRoute: DiscoverRoute,
+  LikesRoute: LikesRoute,
   SettingsRoute: SettingsRoute,
   UnlockRoute: UnlockRoute,
   WelcomeRoute: WelcomeRoute,
@@ -425,6 +529,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCallRoute: ApiCallRoute,
   ApiChatRoute: ApiChatRoute,
   ApiCheckoutRoute: ApiCheckoutRoute,
+  ApiDiscoverRoute: ApiDiscoverRoute,
   ApiImageCheckRoute: ApiImageCheckRoute,
   ApiModerationReportRoute: ApiModerationReportRoute,
   ApiPersonalRoute: ApiPersonalRoute,

@@ -23,6 +23,7 @@ describe("omegle-mobile", () => {
         "personal",
         "photo",
         "photo-unlock",
+        "discover",
         "portrait",
         "voicemail",
         "wallet",

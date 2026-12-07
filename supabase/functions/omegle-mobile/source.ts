@@ -6,7 +6,7 @@
 // /api/<name>:
 //
 //   POST /functions/v1/omegle-mobile/chat        (streamed, like /api/chat)
-//   POST /functions/v1/omegle-mobile/photo | photo-unlock | personal | portrait | voicemail | call | wallet | checkout
+//   POST /functions/v1/omegle-mobile/photo | photo-unlock | discover | personal | portrait | voicemail | call | wallet | checkout
 //   POST /functions/v1/omegle-mobile?status=1    which secrets are set (names only) and the models
 //
 // The handlers run as if the request had reached the web app (same origin), so her reference
@@ -15,6 +15,7 @@
 import { character } from "@/lib/character";
 import { handleCall } from "@/server/call-endpoint";
 import { handleChat } from "@/server/chat";
+import { handleDiscover } from "@/server/discover-endpoint";
 import { models } from "@/server/openai";
 import { handlePersonal } from "@/server/personal-endpoint";
 import { handlePhoto } from "@/server/photo-endpoint";
@@ -44,6 +45,7 @@ export const ROUTES: Record<string, Handler> = {
   call: handleCall,
   wallet: handleWallet,
   checkout: handleCheckout,
+  discover: handleDiscover,
 };
 
 const cors = {

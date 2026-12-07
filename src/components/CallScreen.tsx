@@ -1,5 +1,6 @@
 // Live voice call with her (ElevenLabs Agents): pick one of three voices, call, talk.
 // Paid in coins per started minute (free while in preview: the meter shows what it would cost).
+import { voiceName } from "@/lib/voices";
 import {
   Camera,
   Captions,
@@ -53,6 +54,10 @@ type Props = {
    * `variables` (her look and personality) go straight to the call.
    */
   context: () => Promise<{ context: CallContextInput; variables: Record<string, string> }>;
+  /** Her own ElevenLabs voice (a Discover match's); her default voice when unset. */
+  herVoice?: string | undefined;
+  /** Her look and personality, so the call agent plays the right woman. */
+  persona?: unknown;
   /** Called once a call ends, with its length in seconds. */
   onEnded?: (seconds: number, voice: CallVoice) => void;
   /** Coins a minute, and the wallet balance for the meter. */
@@ -91,6 +96,8 @@ export function CallScreen({
   onMoreVoicemails,
   startOnVoicemails = false,
   voicemailsStarted = false,
+  herVoice,
+  persona,
 }: Props) {
   const [showVoicemails, setShowVoicemails] = useState(false);
   useEffect(() => {
@@ -190,7 +197,8 @@ export function CallScreen({
       void conv?.endSession().catch(() => {});
       const length = startedAt.current ? Math.round((Date.now() - startedAt.current) / 1000) : 0;
       startedAt.current = null;
-      const v = voices.find((x) => x.id === voice) ?? voices[0]!;
+      const picked = voices.find((x) => x.id === voice) ?? voices[0]!;
+      const v = herVoice ? { ...picked, id: herVoice, name: voiceName(herVoice) } : picked;
       if (length > 0) onEnded?.(length, v);
       setStage("pick");
       setSecs(0);
@@ -199,7 +207,7 @@ export function CallScreen({
       setMuted(false);
       if (reason) setError(reason);
     },
-    [onEnded, voice, voices],
+    [onEnded, voice, voices, herVoice],
   );
 
   // Closing the screen hangs up.
@@ -254,7 +262,13 @@ export function CallScreen({
       const res = await fetch("/api/call", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "session", walletId, voice, context: known.context }),
+        body: JSON.stringify({
+          action: "session",
+          walletId,
+          voice: herVoice ?? voice,
+          persona,
+          context: known.context,
+        }),
       });
       const body = (await res.json().catch(() => ({}))) as {
         signedUrl?: string;

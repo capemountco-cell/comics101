@@ -96,6 +96,8 @@ export async function unlockVault(vault: VaultKey, opts: { create: boolean }): P
   const db = await openDb(vault.id);
   session = { id: vault.id, key: vault.key, db };
   if (vault.id !== DEVICE_VAULT_ID) await rememberOpenChat(vault);
+  // Logging in or out shows the main chat.
+  if (!vault.id.startsWith(MATCH_PREFIX)) setActiveChat(MAIN_CHAT);
   if (opts.create && !vaultExists(vault.id)) {
     setKnownVaults([...knownVaults(), vault.id]);
     await putMeta("createdAt", Date.now());
@@ -192,8 +194,8 @@ export async function saveWalletId(id: string): Promise<void> {
   }
 }
 
-/** Opens the main chat, which needs no pattern. */
-export async function openDeviceVault(): Promise<void> {
+/** The device key: random, kept on this device, needs no pattern. Made on first use. */
+async function deviceKey(): Promise<CryptoKey> {
   let stored: string | null = null;
   try {
     stored = localStorage.getItem(DEVICE_KEY);
@@ -220,11 +222,112 @@ export async function openDeviceVault(): Promise<void> {
   }
   if (backup !== stored) await writeBackupKey(stored);
 
-  const key = await crypto.subtle.importKey("raw", fromB64(stored), "AES-GCM", false, [
-    "encrypt",
-    "decrypt",
-  ]);
-  await unlockVault({ id: DEVICE_VAULT_ID, key }, { create: false });
+  return crypto.subtle.importKey("raw", fromB64(stored), "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+
+/** Opens the main chat, which needs no pattern. */
+export async function openDeviceVault(): Promise<void> {
+  await unlockVault({ id: DEVICE_VAULT_ID, key: await deviceKey() }, { create: false });
+}
+
+// ---------- Discover matches ----------
+// Each woman you match with on Discover gets her own chat: a vault like the main one, opened
+// with the same device key. "main" is the main chat (or the pattern chat when logged in).
+
+const MATCH_PREFIX = "match-";
+const ACTIVE_CHAT_KEY = "elena.activeChat";
+
+export const MAIN_CHAT = "main";
+
+/** The chat the chat screen shows: MAIN_CHAT or a match's id. */
+export function activeChat(): string {
+  try {
+    return localStorage.getItem(ACTIVE_CHAT_KEY) ?? MAIN_CHAT;
+  } catch {
+    return MAIN_CHAT;
+  }
+}
+
+function setActiveChat(id: string): void {
+  try {
+    if (id === MAIN_CHAT) localStorage.removeItem(ACTIVE_CHAT_KEY);
+    else localStorage.setItem(ACTIVE_CHAT_KEY, id);
+  } catch {
+    // ignore
+  }
+}
+
+const matchVaultId = (id: string) => MATCH_PREFIX + id.replace(/[^a-z0-9-]/gi, "").slice(0, 60);
+
+/**
+ * Switches the chat screen to a chat. The main chat reopens the pattern chat if one is open in
+ * this tab, else the device chat. A match's chat is made the first time.
+ */
+export async function switchChat(id: string): Promise<void> {
+  if (id === MAIN_CHAT) {
+    setActiveChat(MAIN_CHAT);
+    if (session && !session.id.startsWith(MATCH_PREFIX)) return;
+    lockVault();
+    if (!(await restoreOpenChat())) await openDeviceVault();
+    return;
+  }
+  const key = await deviceKey();
+  // Leaving a pattern chat keeps it open in this tab, so coming back needs no pattern.
+  const pattern = sessionStorage.getItem(OPEN_CHAT_KEY);
+  session?.db.close();
+  session = null;
+  const vid = matchVaultId(id);
+  session = { id: vid, key, db: await openDb(vid) };
+  if (pattern) sessionStorage.setItem(OPEN_CHAT_KEY, pattern);
+  if ((await getMeta<number>("createdAt")) === undefined) await putMeta("createdAt", Date.now());
+  setActiveChat(id);
+}
+
+/** The id of the chat that is open (MAIN_CHAT or a match's id). */
+export const openChatId = () =>
+  session?.id.startsWith(MATCH_PREFIX) ? session.id.slice(MATCH_PREFIX.length) : MAIN_CHAT;
+
+/**
+ * Reads a chat's customization and last message without leaving the open chat. The main chat
+ * reads the open pattern chat when logged in, else the device chat.
+ */
+export async function peekChat(
+  id: string,
+): Promise<{ last: StoredMessage | null; custom: Customization | null }> {
+  const mainOpen = session !== null && !session.id.startsWith(MATCH_PREFIX);
+  const own = id === MAIN_CHAT ? mainOpen : openChatId() === id && session !== null;
+  const key = own ? session!.key : await deviceKey();
+  const db = own
+    ? session!.db
+    : await openDb(id === MAIN_CHAT ? DEVICE_VAULT_ID : matchVaultId(id));
+  try {
+    const tx = (store: StoreName) => db.transaction(store).objectStore(store);
+    const meta = (await done(tx("meta").get("customization"))) as
+      ({ key: string } & Sealed) | undefined;
+    const custom = meta ? await open<Customization | null>(key, meta) : null;
+    const rows = (await done(tx("messages").getAll())) as Row[];
+    rows.sort((x, y) => x.createdAt - y.createdAt);
+    const lastRow = rows[rows.length - 1];
+    const last = lastRow ? await open<StoredMessage>(key, lastRow) : null;
+    return { last, custom };
+  } catch {
+    return { last: null, custom: null };
+  } finally {
+    if (!own) db.close();
+  }
+}
+
+/** Deletes a match's chat (unmatch). */
+export async function deleteMatchChat(id: string): Promise<void> {
+  if (openChatId() === id) {
+    lockVault();
+    setActiveChat(MAIN_CHAT);
+  }
+  await new Promise<void>((resolve) => {
+    const req = indexedDB.deleteDatabase(DB_PREFIX + matchVaultId(id));
+    req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    setTimeout(resolve, 1500);
+  });
 }
 
 /** Deletes the main chat's unreadable messages and starts it fresh (only when asked). */
@@ -282,6 +385,16 @@ let opening: Promise<void> | null = null;
 export function openCurrentChat(): Promise<void> {
   if (isUnlocked()) return Promise.resolve();
   opening ??= (async () => {
+    const chat = activeChat();
+    if (chat !== MAIN_CHAT) {
+      try {
+        await switchChat(chat);
+        return;
+      } catch (err) {
+        if (err instanceof UnreadableChatError) throw err;
+        setActiveChat(MAIN_CHAT);
+      }
+    }
     if (!(await restoreOpenChat())) await openDeviceVault();
   })().finally(() => {
     opening = null;
@@ -290,7 +403,8 @@ export function openCurrentChat(): Promise<void> {
 }
 
 /** True when a pattern vault (not the everyday device vault) is open. */
-export const inPatternVault = () => session !== null && session.id !== DEVICE_VAULT_ID;
+export const inPatternVault = () =>
+  session !== null && session.id !== DEVICE_VAULT_ID && !session.id.startsWith(MATCH_PREFIX);
 
 export function lockVault(): void {
   session?.db.close();
@@ -485,7 +599,12 @@ export async function forgetMemory(id: string): Promise<void> {
 // ---------- her customized look ----------
 // Saved per chat. Portraits are base64 JPEGs (her reference photos for that look).
 
-export type Customization = { persona: Persona; portraits: string[] };
+export type Customization = {
+  persona: Persona;
+  portraits: string[];
+  /** Her ElevenLabs voice (a Discover match's own); her default voice when unset. */
+  voice?: string;
+};
 
 export const loadCustomization = async () =>
   (await getMeta<Customization | null>("customization")) ?? null;

@@ -1,7 +1,9 @@
 // POST /api/call: live voice calls. Forwards to the "omegle-voice" Supabase Edge Function, which
 // holds the ElevenLabs key and returns the voice list or a short-lived signed URL for a call.
 // Calls are free for now; per-minute coins come later.
+import { parsePersona, personaAge, personaAppearance, personaPersonality } from "@/lib/persona";
 import { cleanText } from "@/lib/personal";
+import { parseVoice } from "@/lib/voices";
 import { undash } from "@/lib/companion";
 
 import { chatJSON, env } from "./openai";
@@ -80,6 +82,18 @@ function json(status: number, body: unknown): Response {
   });
 }
 
+/** Her name, age, look and personality for the call agent's prompt, when the app sends them. */
+function herVariables(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== "object") return {};
+  const p = parsePersona(raw);
+  return {
+    her_name: p.name,
+    her_age: String(personaAge(p)),
+    her_look: personaAppearance(p).slice(0, 600),
+    her_personality: personaPersonality(p),
+  };
+}
+
 export async function handleCall(request: Request): Promise<Response> {
   const ip =
     request.headers.get("cf-connecting-ip") ??
@@ -101,7 +115,7 @@ export async function handleCall(request: Request): Promise<Response> {
   }
   const isSession = raw["action"] === "session";
   const body = isSession
-    ? { action: "session", walletId: raw["walletId"], voice: raw["voice"] }
+    ? { action: "session", walletId: raw["walletId"], voice: parseVoice(raw["voice"]) }
     : { action: "voices" };
   try {
     const ctx = isSession ? parseContext(raw["context"]) : null;
@@ -127,6 +141,8 @@ export async function handleCall(request: Request): Promise<Response> {
       firstMessage: hello.greeting,
       // Dynamic variables for the agent's prompt, built from what the browser knows.
       variables: {
+        // Who she is (a Discover match has her own name, look and personality).
+        ...herVariables(raw["persona"]),
         // Her opening line goes in as a variable (the agent's first message is {{first_message}}).
         first_message: hello.greeting,
         user_name: hello.name || "babe",

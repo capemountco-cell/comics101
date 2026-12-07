@@ -1,0 +1,954 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+
+import { CoinChip, LightScreen, TabBar } from "@/components/discover/TabBar";
+import { APP_NAME, character } from "@/lib/character";
+import { base64ToBlob } from "@/lib/media";
+import {
+  DECK_SIZE,
+  FILTER_KEYS,
+  PROFILE_PHOTOS,
+  PROFILE_PHOTO_LABELS,
+  cardTags,
+  type DeckFilters,
+  type ProfilePhotoKind,
+} from "@/lib/discover";
+import { fetchCard, fetchHello, fetchProfilePhoto, matchOpener } from "@/lib/discover-client";
+import {
+  type Card,
+  MAIN_CARD,
+  getCard,
+  loadDeck,
+  newDeck,
+  saveCard,
+  setMainStatus,
+} from "@/lib/discover-store";
+import {
+  MAIN_CHAT,
+  ageConfirmed,
+  ensureOpener,
+  peekChat,
+  requestPersistence,
+  saveCustomization,
+  switchChat,
+} from "@/lib/device";
+import {
+  DEFAULT_PERSONA,
+  PERSONA_LABELS,
+  PERSONA_OPTIONS,
+  personaAge,
+  type Persona,
+} from "@/lib/persona";
+import { refreshWallet, useWallet } from "@/lib/wallet-client";
+import { voiceName } from "@/lib/voices";
+
+export const Route = createFileRoute("/discover")({
+  head: () => ({
+    meta: [{ title: `Discover · ${APP_NAME}` }, { name: "robots", content: "noindex" }],
+  }),
+  component: DiscoverPage,
+});
+
+/** Portraits made ahead of the card on top, so the next face is ready when you swipe. */
+const PREFETCH = 2;
+const SWIPE_AT = 110;
+
+const imgSrc = (b64: string) => (b64.startsWith("/") ? b64 : `data:image/png;base64,${b64}`);
+
+function DiscoverPage() {
+  const navigate = useNavigate();
+  const wallet = useWallet();
+  const [cards, setCards] = useState<Card[]>([]);
+  const [filters, setFilters] = useState<DeckFilters>({});
+  const [history, setHistory] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [profile, setProfile] = useState<Card | null>(null);
+  const [match, setMatch] = useState<Card | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [drag, setDrag] = useState(0);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [helloLoading, setHelloLoading] = useState<string | null>(null);
+  const [failed, setFailed] = useState<Set<string>>(new Set());
+  const cardsRef = useRef<Card[]>([]);
+  const inFlight = useRef(new Set<string>());
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const dragStart = useRef<number | null>(null);
+
+  const update = useCallback((c: Card) => {
+    cardsRef.current = cardsRef.current.map((x) => (x.id === c.id ? c : x));
+    setCards(cardsRef.current);
+    void saveCard(c);
+  }, []);
+
+  /** Card 1: the woman of the main chat, as you've customized her. */
+  async function mainCard(status: Card["status"]): Promise<Card> {
+    const { custom } = await peekChat(MAIN_CHAT).catch(() => ({ custom: null }));
+    const persona: Persona = custom?.persona ?? DEFAULT_PERSONA;
+    const saved = await getCard(MAIN_CARD).catch(() => undefined);
+    const same = saved && JSON.stringify(saved.persona) === JSON.stringify(persona);
+    return {
+      id: MAIN_CARD,
+      order: 1,
+      persona,
+      voice: custom?.voice ?? "",
+      portrait: custom?.portraits[0] ?? character.referencePhotos[0]!,
+      blurb: character.tagline,
+      photos: (same && saved.photos) || {},
+      ...(same && saved.hello ? { hello: saved.hello } : {}),
+      status,
+    };
+  }
+
+  const load = useCallback(async (deck: Awaited<ReturnType<typeof loadDeck>>) => {
+    const main = await mainCard(deck.meta.main ?? "new");
+    cardsRef.current = [main, ...deck.cards];
+    setCards(cardsRef.current);
+    setFilters(deck.meta.filters);
+    setHistory([]);
+  }, []);
+
+  useEffect(() => {
+    if (!ageConfirmed()) {
+      navigate({ to: "/welcome" });
+      return;
+    }
+    try {
+      sessionStorage.setItem("elena.discoverShown", "1");
+    } catch {
+      // ignore
+    }
+    void requestPersistence();
+    void refreshWallet();
+    loadDeck()
+      .then(load)
+      .catch(() => setError("This browser blocked on-device storage, so Discover can't run."));
+  }, [navigate, load]);
+
+  const top = cards.find((c) => c.status === "new") ?? null;
+  const topIndex = top ? cards.indexOf(top) : cards.length;
+
+  // Make the portraits of the card on top and the next few.
+  useEffect(() => {
+    const due = cards
+      .filter((c) => c.status === "new" && !c.portrait)
+      .slice(0, PREFETCH + 1)
+      .filter((c) => !inFlight.current.has(c.id) && !failed.has(c.id));
+    for (const c of due) {
+      inFlight.current.add(c.id);
+      fetchCard(c.persona)
+        .then((r) => {
+          const now = cardsRef.current.find((x) => x.id === c.id);
+          if (now) update({ ...now, portrait: r.portrait, sig: r.sig, blurb: r.blurb });
+        })
+        .catch((err: Error) => {
+          setError(err.message);
+          setFailed((f) => new Set(f).add(c.id));
+        })
+        .finally(() => inFlight.current.delete(c.id));
+    }
+  }, [cards, update, failed]);
+
+  function decide(c: Card, status: "liked" | "passed") {
+    setDrag(0);
+    // Her chat's photos are made from her portrait, so a like waits until she has one.
+    if (status === "liked" && !c.portrait) {
+      setError(`${c.persona.name}'s photo is still coming. Give it a moment.`);
+      return;
+    }
+    stopAudio();
+    const next = { ...c, status, decidedAt: Date.now() };
+    update(next);
+    if (c.id === MAIN_CARD) void setMainStatus(status);
+    setHistory((h) => [...h, c.id]);
+    setProfile(null);
+    if (status === "liked") setMatch(next);
+  }
+
+  function undo() {
+    const id = history[history.length - 1];
+    if (!id) return;
+    const c = cardsRef.current.find((x) => x.id === id);
+    setHistory((h) => h.slice(0, -1));
+    if (!c) return;
+    update({ ...c, status: "new" });
+    if (c.id === MAIN_CARD) void setMainStatus("new");
+  }
+
+  function stopAudio() {
+    audioRef.current?.pause();
+    audioRef.current = null;
+    setPlaying(null);
+  }
+
+  async function playHello(c: Card) {
+    if (playing === c.id) return stopAudio();
+    stopAudio();
+    let hello = c.hello;
+    if (!hello) {
+      setHelloLoading(c.id);
+      try {
+        hello = await fetchHello(c.persona, c.voice || undefined);
+        const now = cardsRef.current.find((x) => x.id === c.id) ?? c;
+        update({ ...now, hello });
+        if (profile?.id === c.id) setProfile({ ...now, hello });
+      } catch (err) {
+        setError((err as Error).message);
+        return;
+      } finally {
+        setHelloLoading(null);
+      }
+    }
+    const audio = new Audio(URL.createObjectURL(base64ToBlob(hello.base64, "audio/mpeg")));
+    audioRef.current = audio;
+    audio.onended = () => setPlaying(null);
+    setPlaying(c.id);
+    void audio.play().catch(() => setPlaying(null));
+  }
+
+  /** Starts (or reopens) her chat and goes to it. */
+  async function chatWith(c: Card) {
+    stopAudio();
+    try {
+      if (c.id === MAIN_CARD) {
+        await switchChat(MAIN_CHAT);
+      } else {
+        await switchChat(c.id);
+        await saveCustomization({
+          persona: c.persona,
+          portraits: c.portrait ? [c.portrait] : [],
+          voice: c.voice,
+        });
+        await ensureOpener(matchOpener(c.persona));
+      }
+      navigate({ to: "/" });
+    } catch {
+      setError("Her chat couldn't open on this device.");
+    }
+  }
+
+  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement).closest("button")) return;
+    dragStart.current = e.clientX;
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
+    if (dragStart.current !== null) setDrag(e.clientX - dragStart.current);
+  }
+  function onPointerUp() {
+    if (dragStart.current === null) return;
+    dragStart.current = null;
+    if (top && drag > SWIPE_AT) decide(top, "liked");
+    else if (top && drag < -SWIPE_AT) decide(top, "passed");
+    else if (top && Math.abs(drag) < 6) setProfile(top);
+    else setDrag(0);
+  }
+
+  async function deal(f: DeckFilters) {
+    setFiltersOpen(false);
+    stopAudio();
+    try {
+      await load(await newDeck(f));
+    } catch {
+      setError("Couldn't deal new faces. Try again.");
+    }
+  }
+
+  const behind = top ? cards.slice(topIndex + 1).find((c) => c.status === "new") : null;
+
+  return (
+    <LightScreen>
+      <header
+        className="flex items-center gap-3 px-4 pb-2.5"
+        style={{ paddingTop: "max(18px, env(safe-area-inset-top))" }}
+      >
+        <button
+          onClick={undo}
+          disabled={!history.length}
+          aria-label="Undo last swipe"
+          className="grid h-12 w-12 place-items-center rounded-full border-0 bg-white shadow-[0_2px_8px_rgba(40,20,90,.08)] disabled:opacity-40"
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#F2A93B"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+        </button>
+        <div className="flex-1 text-center text-[13px] font-bold text-[#5B5670]">
+          {top ? `${topIndex + 1} of ${DECK_SIZE}` : "All caught up"}
+        </div>
+        <button
+          onClick={() => setFiltersOpen(true)}
+          aria-label="Shuffle her look"
+          className="grid h-12 w-12 place-items-center rounded-full border-0 bg-white shadow-[0_2px_8px_rgba(40,20,90,.08)]"
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#7B2FF2"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+            <circle cx="16" cy="7" r="2.3" />
+            <circle cx="8" cy="17" r="2.3" />
+          </svg>
+        </button>
+        {wallet.enabled && <CoinChip balance={wallet.balance} />}
+      </header>
+
+      {error && (
+        <button
+          onClick={() => setError(null)}
+          className="mx-3 mb-2 rounded-2xl border-0 bg-white px-4 py-2.5 text-left text-[13px] font-semibold text-[#B4236F] shadow-[0_2px_8px_rgba(40,20,90,.08)]"
+        >
+          {error} <span className="text-[#8A86A0]">· dismiss</span>
+        </button>
+      )}
+
+      <div className="relative mx-3 flex-1">
+        {behind && (
+          <div className="absolute inset-0 scale-[.96] overflow-hidden rounded-[26px] bg-[#C9C4DE]">
+            {behind.portrait && (
+              <img
+                src={imgSrc(behind.portrait)}
+                alt=""
+                className="h-full w-full object-cover opacity-70"
+              />
+            )}
+          </div>
+        )}
+        {top ? (
+          <div
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={() => {
+              dragStart.current = null;
+              setDrag(0);
+            }}
+            className="absolute inset-0 touch-none overflow-hidden rounded-[26px] bg-[#8E86B5] shadow-[0_10px_30px_rgba(40,20,90,.18)] select-none"
+            style={{
+              transform: `translateX(${drag}px) rotate(${drag / 18}deg)`,
+              transition: dragStart.current === null ? "transform .25s" : "none",
+            }}
+          >
+            <CardFace
+              card={top}
+              drag={drag}
+              playing={playing === top.id}
+              helloLoading={helloLoading === top.id}
+              failed={failed.has(top.id)}
+              onRetry={() =>
+                setFailed((f) => {
+                  const n = new Set(f);
+                  n.delete(top.id);
+                  return n;
+                })
+              }
+              onPlay={() => void playHello(top)}
+              onNope={() => decide(top, "passed")}
+              onLike={() => decide(top, "liked")}
+              onProfile={() => setProfile(top)}
+            />
+          </div>
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-[26px] bg-white p-8 text-center shadow-[0_10px_30px_rgba(40,20,90,.12)]">
+            <div className="text-5xl">💜</div>
+            <div className="text-2xl font-extrabold">That's everyone</div>
+            <p className="m-0 text-sm text-[#5B5670]">
+              Chat with your matches, or deal 11 new faces.
+            </p>
+            <button
+              onClick={() => void deal(filters)}
+              className="h-12 rounded-full border-0 bg-[#7B2FF2] px-6 text-[15px] font-extrabold text-white"
+            >
+              Deal new faces
+            </button>
+            <button
+              onClick={() => navigate({ to: "/chats" })}
+              className="h-12 rounded-full border-0 bg-[#EEEDF6] px-6 text-[15px] font-extrabold text-[#111]"
+            >
+              Go to chats
+            </button>
+          </div>
+        )}
+      </div>
+
+      <TabBar active="discover" />
+
+      {profile && (
+        <ProfileSheet
+          card={cardsRef.current.find((c) => c.id === profile.id) ?? profile}
+          playing={playing === profile.id}
+          helloLoading={helloLoading === profile.id}
+          onPlay={() => void playHello(profile)}
+          onClose={() => setProfile(null)}
+          onDecide={(s) => {
+            const c = cardsRef.current.find((x) => x.id === profile.id) ?? profile;
+            if (c.status === "new") decide(c, s);
+            else if (s === "liked") void chatWith(c);
+            else setProfile(null);
+          }}
+          onPhoto={(kind, image) => {
+            const c = cardsRef.current.find((x) => x.id === profile.id) ?? profile;
+            update({ ...c, photos: { ...c.photos, [kind]: image } });
+          }}
+          onError={setError}
+        />
+      )}
+
+      {match && (
+        <MatchScreen
+          card={match}
+          onChat={() => {
+            const c = match;
+            setMatch(null);
+            void chatWith(c);
+          }}
+          onKeepSwiping={() => setMatch(null)}
+        />
+      )}
+
+      {filtersOpen && (
+        <FiltersSheet
+          initial={filters}
+          onClose={() => setFiltersOpen(false)}
+          onDeal={(f) => void deal(f)}
+        />
+      )}
+    </LightScreen>
+  );
+}
+
+function CardFace({
+  card,
+  drag,
+  playing,
+  helloLoading,
+  failed,
+  onRetry,
+  onPlay,
+  onNope,
+  onLike,
+  onProfile,
+}: {
+  card: Card;
+  drag: number;
+  playing: boolean;
+  helloLoading: boolean;
+  failed: boolean;
+  onRetry: () => void;
+  onPlay: () => void;
+  onNope: () => void;
+  onLike: () => void;
+  onProfile: () => void;
+}) {
+  const [tag, vibe] = cardTags(card.persona);
+  return (
+    <>
+      {card.portrait ? (
+        <img
+          src={imgSrc(card.portrait)}
+          alt={`${card.persona.name}'s portrait`}
+          draggable={false}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      ) : (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 text-white/90">
+          <div className="text-[120px] leading-none font-extrabold opacity-35">
+            {card.persona.name.slice(0, 1)}
+          </div>
+          {failed ? (
+            <button
+              onClick={onRetry}
+              className="h-11 rounded-full border-0 bg-white px-5 text-sm font-extrabold text-[#7B2FF2]"
+            >
+              Try her photo again
+            </button>
+          ) : (
+            <div className="animate-pulse text-xs font-bold tracking-[.08em] uppercase">
+              She's getting ready…
+            </div>
+          )}
+        </div>
+      )}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[190px] bg-gradient-to-b from-black/45 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[230px] bg-gradient-to-t from-black/55 to-transparent" />
+
+      {drag > 30 && (
+        <div
+          className="absolute top-24 left-6 -rotate-12 rounded-xl border-4 border-[#3DDC84] px-3 py-1 text-3xl font-extrabold text-[#3DDC84]"
+          style={{ opacity: Math.min(1, drag / SWIPE_AT) }}
+        >
+          LIKE
+        </div>
+      )}
+      {drag < -30 && (
+        <div
+          className="absolute top-24 right-6 rotate-12 rounded-xl border-4 border-[#FF4D6D] px-3 py-1 text-3xl font-extrabold text-[#FF4D6D]"
+          style={{ opacity: Math.min(1, -drag / SWIPE_AT) }}
+        >
+          NOPE
+        </div>
+      )}
+
+      <div className="absolute top-3.5 right-[18px] left-[18px] grid grid-cols-4 gap-1.5">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className={`h-1 rounded-sm ${i === 0 ? "bg-white" : "bg-white/45"}`} />
+        ))}
+      </div>
+
+      <button
+        onClick={onProfile}
+        className="absolute top-[34px] right-[18px] left-[18px] border-0 bg-transparent p-0 text-left text-white"
+      >
+        <div className="text-[34px] font-extrabold tracking-tight">
+          {card.persona.name}, {personaAge(card.persona)}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <span className="rounded-[9px] bg-[#2F8CF0] px-[11px] py-[5px] text-[13px] font-bold">
+            {tag}
+          </span>
+          <span className="rounded-[9px] bg-[#E556B4] px-[11px] py-[5px] text-[13px] font-bold">
+            {vibe}
+          </span>
+        </div>
+      </button>
+
+      <VoiceButton
+        className="absolute bottom-[112px] left-[18px]"
+        name={voiceName(card.voice || undefined)}
+        playing={playing}
+        loading={helloLoading}
+        onClick={onPlay}
+      />
+
+      <div className="absolute inset-x-0 bottom-[22px] flex items-center justify-center gap-[26px]">
+        <button
+          onClick={onNope}
+          aria-label="Not her look"
+          className="grid h-[72px] w-[72px] place-items-center rounded-full border-0 bg-white shadow-[0_6px_18px_rgba(0,0,0,.18)]"
+        >
+          <svg
+            width="30"
+            height="30"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#FF4D6D"
+            strokeWidth="3.4"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+        <button
+          onClick={onProfile}
+          aria-label="See her profile"
+          className="grid h-[72px] w-[72px] place-items-center rounded-full border-0 bg-[#7B2FF2] shadow-[0_6px_18px_rgba(123,47,242,.45)]"
+        >
+          <svg
+            width="30"
+            height="30"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5" width="18" height="14" rx="3" />
+            <circle cx="9" cy="10" r="2" fill="#fff" />
+            <path d="m4 18 5-5 4 4 3-3 4 4" />
+          </svg>
+        </button>
+        <button
+          onClick={onLike}
+          aria-label="Like her"
+          className="grid h-[72px] w-[72px] place-items-center rounded-full border-0 bg-white shadow-[0_6px_18px_rgba(0,0,0,.18)]"
+        >
+          <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 21C5 16.2 2 12.8 2 8.6 2 5.5 4.4 3 7.4 3c1.9 0 3.5 1 4.6 2.6C13.1 4 14.7 3 16.6 3 19.6 3 22 5.5 22 8.6c0 4.2-3 7.6-10 12.4z"
+              fill="#3DDC84"
+            />
+          </svg>
+        </button>
+      </div>
+    </>
+  );
+}
+
+function VoiceButton({
+  name,
+  playing,
+  loading,
+  onClick,
+  className = "",
+}: {
+  name: string;
+  playing: boolean;
+  loading: boolean;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={playing ? "Stop her voice note" : "Play her 10-second voice note"}
+      className={`flex h-11 items-center gap-2.5 rounded-full border-0 bg-white/90 pr-3.5 pl-1.5 text-[#111] ${className}`}
+    >
+      <span className="grid h-8 w-8 place-items-center rounded-full bg-[#7B2FF2]">
+        {loading ? (
+          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+        ) : playing ? (
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <rect x="2" y="1.5" width="3" height="9" rx="1" fill="#fff" />
+            <rect x="7" y="1.5" width="3" height="9" rx="1" fill="#fff" />
+          </svg>
+        ) : (
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M3 1.5v9l7.5-4.5z" fill="#fff" />
+          </svg>
+        )}
+      </span>
+      <svg
+        width="54"
+        height="18"
+        viewBox="0 0 54 18"
+        aria-hidden="true"
+        className={playing ? "animate-pulse" : ""}
+      >
+        <g stroke="#7B2FF2" strokeWidth="3" strokeLinecap="round">
+          <path d="M2 7v4M9 4v10M16 1v16M23 5v8M30 3v12M37 7v4M44 2v14M51 6v6" />
+        </g>
+      </svg>
+      <span className="text-[13px] font-bold">0:10 · {name}</span>
+    </button>
+  );
+}
+
+function ProfileSheet({
+  card,
+  playing,
+  helloLoading,
+  onPlay,
+  onClose,
+  onDecide,
+  onPhoto,
+  onError,
+}: {
+  card: Card;
+  playing: boolean;
+  helloLoading: boolean;
+  onPlay: () => void;
+  onClose: () => void;
+  onDecide: (s: "liked" | "passed") => void;
+  onPhoto: (kind: ProfilePhotoKind, image: string) => void;
+  onError: (message: string) => void;
+}) {
+  const [loading, setLoading] = useState<Set<ProfilePhotoKind>>(new Set());
+  const started = useRef(new Set<string>());
+
+  // Her three profile photos are made the first time you open her profile (free).
+  useEffect(() => {
+    for (const kind of PROFILE_PHOTOS) {
+      if (card.photos?.[kind] || started.current.has(kind)) continue;
+      if (card.id !== MAIN_CARD && (!card.portrait || !card.sig)) continue;
+      started.current.add(kind);
+      setLoading((s) => new Set(s).add(kind));
+      const from =
+        card.id === MAIN_CARD
+          ? { references: card.portrait?.startsWith("/") ? [] : [card.portrait ?? ""] }
+          : { portrait: card.portrait!, sig: card.sig! };
+      fetchProfilePhoto(card.persona, kind, from)
+        .then((r) => onPhoto(kind, r.image))
+        .catch((err: Error) => {
+          started.current.delete(kind);
+          onError(err.message);
+        })
+        .finally(() =>
+          setLoading((s) => {
+            const n = new Set(s);
+            n.delete(kind);
+            return n;
+          }),
+        );
+    }
+  }, [card, onPhoto, onError]);
+
+  const [tag, vibe] = cardTags(card.persona);
+  const decided = card.status !== "new";
+  return (
+    <div
+      className="fixed inset-0 z-40 mx-auto flex max-w-[480px] flex-col overflow-y-auto bg-[#EEEDF6]"
+      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+      role="dialog"
+      aria-label={`${card.persona.name}'s profile`}
+    >
+      <div className="relative h-[52vh] min-h-[320px] shrink-0">
+        {card.portrait && (
+          <img
+            src={imgSrc(card.portrait)}
+            alt={`${card.persona.name}'s portrait`}
+            className="h-full w-full object-cover"
+          />
+        )}
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/60 to-transparent" />
+        <button
+          onClick={onClose}
+          aria-label="Close her profile"
+          className="absolute right-4 grid h-11 w-11 place-items-center rounded-full border-0 bg-white/90"
+          style={{ top: "max(16px, env(safe-area-inset-top))" }}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#111"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+        <div className="absolute right-5 bottom-4 left-5 text-white">
+          <div className="text-[32px] font-extrabold tracking-tight">
+            {card.persona.name}, {personaAge(card.persona)}
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            <span className="rounded-[9px] bg-[#2F8CF0] px-[11px] py-[5px] text-[13px] font-bold">
+              {tag}
+            </span>
+            <span className="rounded-[9px] bg-[#E556B4] px-[11px] py-[5px] text-[13px] font-bold">
+              {vibe}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-4 px-4 pt-4 pb-36">
+        <p className="m-0 rounded-[20px] bg-white p-4 text-[15px] leading-snug font-semibold shadow-[0_2px_8px_rgba(40,20,90,.06)]">
+          {card.blurb ?? "…"}
+        </p>
+        <VoiceButton
+          className="self-start shadow-[0_2px_8px_rgba(40,20,90,.08)]"
+          name={voiceName(card.voice || undefined)}
+          playing={playing}
+          loading={helloLoading}
+          onClick={onPlay}
+        />
+        <div className="text-[13px] font-extrabold tracking-[.06em] text-[#5B5670] uppercase">
+          Her photos · free
+        </div>
+        <div className="grid grid-cols-1 gap-3">
+          {PROFILE_PHOTOS.map((kind) => (
+            <figure
+              key={kind}
+              className="relative m-0 aspect-[4/5] overflow-hidden rounded-[22px] bg-[#D9D5EA]"
+            >
+              {card.photos?.[kind] ? (
+                <img
+                  src={imgSrc(card.photos[kind])}
+                  alt={`${card.persona.name}: ${PROFILE_PHOTO_LABELS[kind]}`}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-2 text-[#5B5670]">
+                  {loading.has(kind) && (
+                    <span className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#7B2FF2] border-t-transparent" />
+                  )}
+                  <span className="text-sm font-bold">
+                    {loading.has(kind) ? "Taking her photo…" : "Photo coming up"}
+                  </span>
+                </div>
+              )}
+              <figcaption className="absolute top-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-extrabold">
+                {PROFILE_PHOTO_LABELS[kind]}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+
+      <div
+        className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[480px] justify-center gap-[26px] bg-gradient-to-t from-[#EEEDF6] via-[#EEEDF6] to-transparent pt-6"
+        style={{ paddingBottom: "max(22px, env(safe-area-inset-bottom))" }}
+      >
+        {decided ? (
+          <button
+            onClick={() => onDecide("liked")}
+            className="h-14 rounded-full border-0 bg-[#7B2FF2] px-8 text-base font-extrabold text-white shadow-[0_6px_18px_rgba(123,47,242,.45)]"
+          >
+            Message {card.persona.name}
+          </button>
+        ) : (
+          <>
+            <button
+              onClick={() => onDecide("passed")}
+              aria-label="Not her look"
+              className="grid h-[72px] w-[72px] place-items-center rounded-full border-0 bg-white shadow-[0_6px_18px_rgba(0,0,0,.18)]"
+            >
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#FF4D6D"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+            <button
+              onClick={() => onDecide("liked")}
+              aria-label="Like her"
+              className="grid h-[72px] w-[72px] place-items-center rounded-full border-0 bg-white shadow-[0_6px_18px_rgba(0,0,0,.18)]"
+            >
+              <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 21C5 16.2 2 12.8 2 8.6 2 5.5 4.4 3 7.4 3c1.9 0 3.5 1 4.6 2.6C13.1 4 14.7 3 16.6 3 19.6 3 22 5.5 22 8.6c0 4.2-3 7.6-10 12.4z"
+                  fill="#3DDC84"
+                />
+              </svg>
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MatchScreen({
+  card,
+  onChat,
+  onKeepSwiping,
+}: {
+  card: Card;
+  onChat: () => void;
+  onKeepSwiping: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 mx-auto flex max-w-[480px] flex-col items-center justify-center gap-6 bg-gradient-to-b from-[#7B2FF2] to-[#E556B4] px-8 text-center text-white"
+      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+      role="dialog"
+      aria-label="It's a match"
+    >
+      <div className="text-[44px] leading-none font-extrabold tracking-tight">It's a match!</div>
+      <p className="m-0 text-base font-semibold opacity-90">
+        {card.persona.name} liked you back. Say hi, she's waiting.
+      </p>
+      {card.portrait && (
+        <img
+          src={imgSrc(card.portrait)}
+          alt={card.persona.name}
+          className="h-56 w-56 rounded-full border-[6px] border-white object-cover shadow-[0_10px_30px_rgba(0,0,0,.25)]"
+        />
+      )}
+      <button
+        onClick={onChat}
+        className="h-14 w-full max-w-xs rounded-full border-0 bg-white text-base font-extrabold text-[#7B2FF2]"
+      >
+        Send a message
+      </button>
+      <button
+        onClick={onKeepSwiping}
+        className="h-12 w-full max-w-xs rounded-full border-2 border-white/80 bg-transparent text-base font-extrabold text-white"
+      >
+        Keep swiping
+      </button>
+    </div>
+  );
+}
+
+function FiltersSheet({
+  initial,
+  onClose,
+  onDeal,
+}: {
+  initial: DeckFilters;
+  onClose: () => void;
+  onDeal: (f: DeckFilters) => void;
+}) {
+  const [f, setF] = useState<DeckFilters>(initial);
+  return (
+    <div
+      className="fixed inset-0 z-40 mx-auto flex max-w-[480px] flex-col bg-black/40"
+      role="dialog"
+      aria-label="Shuffle her look"
+      onClick={onClose}
+    >
+      <div
+        className="mt-auto max-h-[88vh] overflow-y-auto rounded-t-[28px] bg-[#EEEDF6] px-4 pt-5"
+        style={{
+          fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+          paddingBottom: "max(22px, env(safe-area-inset-bottom))",
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center">
+          <h2 className="m-0 flex-1 text-2xl font-extrabold">Shuffle her look</h2>
+          <button
+            onClick={() => setF({})}
+            className="border-0 bg-transparent text-sm font-extrabold text-[#7B2FF2]"
+          >
+            All random
+          </button>
+        </div>
+        <p className="mt-1 mb-3 text-[13px] text-[#5B5670]">
+          Pick what you like. Anything left on Any is a surprise.
+        </p>
+        {FILTER_KEYS.map((k) => (
+          <div key={k} className="mb-3.5">
+            <div className="mb-1.5 text-xs font-extrabold tracking-[.06em] text-[#5B5670] uppercase">
+              {PERSONA_LABELS[k]}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {[{ id: "", label: "Any" }, ...PERSONA_OPTIONS[k]].map((o) => {
+                const on = (f[k] ?? "") === o.id;
+                return (
+                  <button
+                    key={o.id || "any"}
+                    onClick={() => {
+                      const next = { ...f };
+                      if (o.id) next[k] = o.id;
+                      else delete next[k];
+                      setF(next);
+                    }}
+                    aria-pressed={on}
+                    className={`h-9 rounded-full border-0 px-3.5 text-[13px] font-bold ${on ? "bg-[#7B2FF2] text-white" : "bg-white text-[#111]"}`}
+                  >
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        <button
+          onClick={() => onDeal(f)}
+          className="mt-2 h-14 w-full rounded-full border-0 bg-[#7B2FF2] text-base font-extrabold text-white shadow-[0_6px_18px_rgba(123,47,242,.35)]"
+        >
+          Deal 11 new faces
+        </button>
+      </div>
+    </div>
+  );
+}
