@@ -151,9 +151,16 @@
     border-color: var(--color-border);
   }
 
-  /* The whole app is dark: a black page lets Safari's toolbars and the status bar blend in. */
+  /* The app is light: a lavender page lets Safari's toolbars and the status bar blend in.
+     The dark welcome page switches it with the .page-dark class on <html>. */
   html,
   body {
+    background-color: #eeedf6;
+    color: #111;
+    color-scheme: light;
+  }
+  html.page-dark,
+  html.page-dark body {
     background-color: #0e0e0f;
     color: #fff;
     color-scheme: dark;

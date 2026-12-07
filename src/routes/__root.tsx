@@ -81,12 +81,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#0e0e0f" },
-      { name: "color-scheme", content: "dark" },
-      // Added to the Home Screen it opens full screen like an app, with a black status bar.
+      // Safari's status bar and toolbar take the page's colour: the app's light lavender.
+      { name: "theme-color", content: "#EEEDF6" },
+      { name: "color-scheme", content: "light" },
+      // Added to the Home Screen it opens full screen like an app, the status bar over the page.
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { name: "apple-mobile-web-app-title", content: "Omegle" },
       { title: "Omegle · 18+" },
       { name: "description", content: "Adult-themed AI companion chat." },
