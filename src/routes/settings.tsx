@@ -1,12 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
-  ArrowLeft,
   Camera,
   Check,
+  ChevronLeft,
+  ChevronRight,
   ImageIcon,
   Plus,
   RefreshCw,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Upload,
@@ -386,42 +388,49 @@ function Settings() {
   }
 
   const chip = (on: boolean) =>
-    `inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition ${
+    `inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-[13.5px] font-bold transition ${
       on
-        ? "border-white bg-white text-black"
-        : "border-[#2E2E31] bg-[#171718] text-white/85 hover:bg-white/10"
+        ? "border-[#7B2FF2] bg-[#7B2FF2] text-white"
+        : "border-[#F4F3F9] bg-[#F4F3F9] text-[#111] hover:bg-[#ECEAF4]"
     }`;
 
   return (
-    <div className="min-h-dvh bg-[#0e0e0f] font-sans text-white">
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-[#222224] bg-[#0e0e0f]/85 px-3 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-2xl">
+    <div
+      className="min-h-dvh bg-[#EEEDF6] text-[#111]"
+      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+    >
+      <header className="sticky top-0 z-10 flex items-center gap-3 bg-[#EEEDF6]/90 px-4 pb-2.5 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-2xl">
         <Link
           to="/"
           aria-label="Back to chat"
-          className="grid size-11 place-items-center rounded-xl border border-[#262628] bg-[#171718] text-white"
+          className="grid size-11 place-items-center rounded-full bg-white text-[#111] shadow-[0_2px_8px_rgba(40,20,90,.08)]"
         >
-          <ArrowLeft className="size-5" />
+          <ChevronLeft className="size-5" strokeWidth={2.6} />
         </Link>
-        <h1 className="text-lg font-semibold">Customize her</h1>
+        <h1 className="text-[26px] font-extrabold tracking-tight">Customize her</h1>
       </header>
 
-      <main className="mx-auto flex max-w-xl flex-col gap-8 px-4 pb-40 pt-6">
+      <main className="mx-auto flex max-w-xl flex-col gap-3 px-4 pb-40 pt-1.5">
         <a
           href="/discover?filters=1"
-          className="flex h-14 items-center justify-between rounded-2xl border border-[#262628] bg-[#171718] px-4 text-[15px] font-medium text-white transition hover:bg-[#1d1d1f]"
+          className="flex h-[58px] items-center gap-3 rounded-[20px] bg-white px-4 text-[15px] font-extrabold text-[#111] no-underline shadow-[0_2px_8px_rgba(40,20,90,.08)] transition active:scale-[0.99]"
         >
-          Who you see in Discover
-          <span aria-hidden="true" className="text-white/50">
-            ›
+          <span className="grid size-[34px] place-items-center rounded-full bg-[#F3EEFF] text-[#7B2FF2]">
+            <SlidersHorizontal className="size-[18px]" strokeWidth={2.4} />
           </span>
+          <span className="flex-1">Who you see in Discover</span>
+          <ChevronRight className="size-5 text-[#B9B6C6]" strokeWidth={2.6} />
         </a>
-        <section aria-labelledby="photos-title" className="flex flex-col gap-3.5">
+        <section
+          aria-labelledby="photos-title"
+          className="flex flex-col gap-3.5 rounded-[22px] bg-white p-4 shadow-[0_2px_8px_rgba(40,20,90,.08)]"
+        >
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5">
-              <h2 id="photos-title" className="text-base font-semibold">
+              <h2 id="photos-title" className="text-[17px] font-extrabold">
                 Her photos
               </h2>
-              <span className="text-xs text-white/55">
+              <span className="text-[12.5px] font-semibold text-[#5B5670]">
                 {shownCount} of {MAX_PORTRAITS} ·{" "}
                 {preview
                   ? "her new look"
@@ -436,7 +445,7 @@ function Settings() {
               <button
                 type="button"
                 onClick={undoPhotos}
-                className="h-10 shrink-0 rounded-xl border border-[#2E2E31] px-4 text-[13px] font-semibold text-white/85"
+                className="h-10 shrink-0 rounded-full bg-[#F3EEFF] px-4 text-[13.5px] font-extrabold text-[#7B2FF2]"
               >
                 Undo
               </button>
@@ -445,7 +454,7 @@ function Settings() {
                 type="button"
                 disabled={!ready || adding || !!creating}
                 onClick={() => pick(null)}
-                className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-white px-4 text-[13px] font-semibold text-black disabled:opacity-50"
+                className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#7B2FF2] px-3.5 text-[13.5px] font-extrabold text-white disabled:opacity-50"
               >
                 <Upload className="size-4" strokeWidth={2.2} /> {adding ? "Adding…" : "Upload"}
               </button>
@@ -478,9 +487,9 @@ function Settings() {
                 type="button"
                 disabled={!ready || adding}
                 onClick={() => pick(null)}
-                className="flex h-[168px] flex-col items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-white/35 bg-[#171718] text-[13px] font-semibold disabled:opacity-50"
+                className="flex h-[148px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#CFC8E6] bg-[#F8F6FD] text-[12.5px] font-extrabold text-[#7B2FF2] disabled:opacity-50"
               >
-                <span className="grid size-10 place-items-center rounded-xl bg-white text-black">
+                <span className="grid size-9 place-items-center rounded-full bg-[#7B2FF2] text-white">
                   <Plus className="size-5" strokeWidth={2.4} />
                 </span>
                 {adding ? "Adding…" : "Add photo"}
@@ -503,7 +512,7 @@ function Settings() {
             className="hidden"
             onChange={(e) => void onFiles(e.currentTarget)}
           />
-          <p className="text-xs leading-relaxed text-white/55">
+          <p className="text-[12.5px] font-semibold leading-relaxed text-[#5B5670]">
             {preview
               ? "Her new look. Use it, or try again for different portraits."
               : newCount
@@ -512,12 +521,17 @@ function Settings() {
           </p>
         </section>
 
-        <section aria-labelledby="closeness-title" className="flex flex-col gap-3">
+        <section
+          aria-labelledby="closeness-title"
+          className="flex flex-col gap-3 rounded-[22px] bg-white p-4 shadow-[0_2px_8px_rgba(40,20,90,.08)]"
+        >
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="closeness-title" className="text-sm font-semibold text-white/80">
+            <h2 id="closeness-title" className="text-[15px] font-extrabold">
               How close to her photos
             </h2>
-            <span className="text-sm font-semibold">{CLOSENESS[closenessIndex]?.label}</span>
+            <span className="text-sm font-extrabold text-[#7B2FF2]">
+              {CLOSENESS[closenessIndex]?.label}
+            </span>
           </div>
           <input
             type="range"
@@ -528,38 +542,41 @@ function Settings() {
             aria-labelledby="closeness-title"
             aria-valuetext={CLOSENESS[closenessIndex]?.label}
             onChange={(e) => chooseCloseness(Number(e.target.value))}
-            className="h-11 w-full cursor-pointer accent-white"
+            className="h-11 w-full cursor-pointer accent-[#7B2FF2]"
           />
-          <div className="-mt-2 flex justify-between text-xs font-semibold text-white/50">
+          <div className="-mt-2 flex justify-between text-[12.5px] font-bold text-[#5B5670]">
             {CLOSENESS.map((c, i) => (
               <button
                 key={c.id}
                 type="button"
                 onClick={() => chooseCloseness(i)}
-                className={`min-h-8 ${i === closenessIndex ? "text-white" : ""}`}
+                className={`min-h-8 ${i === closenessIndex ? "font-extrabold text-[#7B2FF2]" : ""}`}
               >
                 {c.label}
               </button>
             ))}
           </div>
-          <p className="text-xs leading-relaxed text-white/55">
+          <p className="text-[12.5px] font-semibold leading-relaxed text-[#5B5670]">
             {CLOSENESS[closenessIndex]?.hint} Used when you create her new look.
           </p>
         </section>
 
-        <label className="flex flex-col gap-2 text-sm font-semibold text-white/80">
+        <label className="flex flex-col gap-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#5B5670] rounded-[22px] bg-white p-4 shadow-[0_2px_8px_rgba(40,20,90,.08)]">
           Name
           <input
             value={draft.name}
             maxLength={20}
             onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-            className="h-12 rounded-2xl border border-[#262628] bg-white/5 px-4 text-base font-normal text-white outline-none focus:border-white/30"
+            className="h-12 rounded-[14px] bg-[#F4F3F9] px-3.5 text-base font-bold normal-case tracking-normal text-[#111] outline-none focus:ring-2 focus:ring-[#7B2FF2]/40"
           />
         </label>
 
         {SECTIONS.map((section) => (
-          <section key={section.title} className="flex flex-col gap-5">
-            <h2 className="text-xs font-semibold tracking-[0.25em] text-white/50">
+          <section
+            key={section.title}
+            className="flex flex-col gap-4 rounded-[22px] bg-white p-4 shadow-[0_2px_8px_rgba(40,20,90,.08)]"
+          >
+            <h2 className="text-xs font-extrabold tracking-[0.12em] text-[#5B5670]">
               {section.title.toUpperCase()}
             </h2>
             {section.keys.map((key) => (
@@ -569,7 +586,7 @@ function Settings() {
                 aria-label={PERSONA_LABELS[key]}
                 className="flex flex-col gap-2.5"
               >
-                <span className="text-sm font-semibold text-white/80">{PERSONA_LABELS[key]}</span>
+                <span className="text-sm font-extrabold">{PERSONA_LABELS[key]}</span>
                 <div className="flex flex-wrap gap-2">
                   {PERSONA_OPTIONS[key].map((o) => {
                     const on = draft[key] === o.id;
@@ -588,7 +605,7 @@ function Settings() {
                         {swatch && (
                           <span
                             aria-hidden
-                            className="size-4 rounded-full border border-white/30"
+                            className="size-3.5 rounded-full border border-black/15"
                             style={{ backgroundColor: swatch }}
                           />
                         )}
@@ -605,7 +622,7 @@ function Settings() {
         <button
           type="button"
           onClick={() => void resetToDefault()}
-          className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white/60 hover:text-white"
+          className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold text-[#5B5670] hover:text-[#111]"
         >
           <RotateCcw className="size-4" /> Reset to the original {character.name}
         </button>
@@ -678,10 +695,10 @@ function Settings() {
         </div>
       )}
 
-      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-[#222224] bg-[#0e0e0f]/90 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-2xl">
+      <footer className="fixed inset-x-0 bottom-0 z-20 bg-gradient-to-b from-[#EEEDF6]/0 via-[#EEEDF6] to-[#EEEDF6] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">
         <div className="mx-auto flex max-w-xl flex-col gap-2">
           {error && (
-            <p role="alert" className="text-sm text-red-300">
+            <p role="alert" className="text-sm font-semibold text-[#C0262D]">
               {error}
             </p>
           )}
@@ -694,14 +711,14 @@ function Settings() {
               <button
                 type="button"
                 onClick={() => void createLook()}
-                className="h-14 rounded-full border border-[#2E2E31] bg-[#171718] font-semibold"
+                className="h-14 rounded-full bg-white font-extrabold text-[#111] shadow-[0_2px_8px_rgba(40,20,90,.08)]"
               >
                 Try again
               </button>
               <button
                 type="button"
                 onClick={() => void save(preview)}
-                className="h-14 rounded-full bg-white font-semibold text-black"
+                className="h-14 rounded-full bg-[#7B2FF2] font-extrabold text-white"
               >
                 Use this look
               </button>
@@ -711,7 +728,7 @@ function Settings() {
               type="button"
               disabled={!ready || adding}
               onClick={() => void save(portraits)}
-              className="h-14 rounded-full bg-white text-base font-semibold text-black disabled:opacity-40"
+              className="h-14 rounded-full bg-[#7B2FF2] text-base font-extrabold text-white disabled:opacity-40"
             >
               Save her photos
             </button>
@@ -720,11 +737,11 @@ function Settings() {
               type="button"
               disabled={!ready}
               onClick={() => void createLook()}
-              className="flex h-14 items-center justify-center gap-2 rounded-full bg-white text-base font-semibold text-black disabled:opacity-50"
+              className="flex h-14 items-center justify-center gap-2 rounded-full bg-[#7B2FF2] text-base font-extrabold text-white disabled:opacity-50"
             >
               <Sparkles className="size-5" /> Create her new look
               {wallet.enabled && (
-                <span className="text-sm font-medium text-black/55">
+                <span className="text-sm font-semibold text-white/75">
                   · {wallet.prices.look} coins
                 </span>
               )}
@@ -734,7 +751,7 @@ function Settings() {
               type="button"
               disabled={!ready || !changed}
               onClick={() => void save(saved.portraits)}
-              className="h-14 rounded-full bg-white text-base font-semibold text-black disabled:opacity-40"
+              className="h-14 rounded-full bg-[#7B2FF2] text-base font-extrabold text-white disabled:bg-[#DCD8E8] disabled:text-[#5B5670]"
             >
               {changed ? "Save" : "No changes"}
             </button>
@@ -766,18 +783,18 @@ function PhotoCard({
       aria-label={`Replace photo ${index + 1}`}
       disabled={disabled}
       onClick={onOpen}
-      className={`relative block h-[168px] overflow-hidden rounded-2xl text-left active:scale-[0.98] disabled:active:scale-100 ${
-        isNew ? "outline outline-2 outline-offset-2 outline-white" : ""
+      className={`relative block h-[148px] overflow-hidden rounded-2xl text-left active:scale-[0.98] disabled:active:scale-100 ${
+        isNew ? "outline outline-2 outline-offset-2 outline-[#7B2FF2]" : ""
       }`}
     >
       <img src={src} alt="" className="size-full object-cover" />
       {isNew && (
-        <span className="absolute left-1.5 top-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold tracking-wide text-black">
+        <span className="absolute left-1.5 top-1.5 rounded-full bg-[#7B2FF2] px-2.5 py-1 text-[11px] font-extrabold tracking-wide text-white">
           NEW
         </span>
       )}
       {!disabled && (
-        <span className="absolute inset-x-1.5 bottom-1.5 flex h-8 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-black/60 text-xs font-semibold text-white backdrop-blur-md">
+        <span className="absolute inset-x-1.5 bottom-1.5 flex h-[30px] items-center justify-center gap-1.5 rounded-full bg-white/95 text-xs font-extrabold text-[#111]">
           <RefreshCw className="size-3.5" strokeWidth={2.2} /> Replace
         </span>
       )}
