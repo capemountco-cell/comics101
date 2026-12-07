@@ -6,6 +6,9 @@
 // POST { action: "session", walletId, voice }       -> { signedUrl, voiceId }
 // POST { action: "speak", text, voice? }             -> audio/mpeg in her voice (voicemails,
 //      voice notes). Only the app's server may use it: it must send this project's service key.
+// POST { action: "hello", text }                     -> audio/mpeg: her free 10-second Discover
+//      voice note. No key needed (like a call session): short text only, rate-limited per IP
+//      and per instance.
 //
 // `voice` (session and speak) is ignored: every call, voicemail and voice note, for every woman
 // in the app, is Hope (src/lib/voices.ts). If the account hasn't added Hope from the Voice
@@ -324,6 +327,26 @@ async function walletExists(id: unknown): Promise<boolean> {
   return typeof (await res.json()) === "number";
 }
 
+const MAX_HELLO_CHARS = 320;
+const MAX_HELLOS_PER_IP = 10;
+const MAX_HELLOS_PER_HOUR = 400;
+const helloHits = new Map<string, number[]>();
+let helloHour: { at: number; n: number } = { at: Date.now(), n: 0 };
+
+/** Free voice notes: a few per IP in 10 minutes, and a cap per instance per hour. */
+function helloAllowed(req: Request): boolean {
+  const now = Date.now();
+  if (now - helloHour.at > 60 * 60_000) helloHour = { at: now, n: 0 };
+  if (helloHour.n >= MAX_HELLOS_PER_HOUR) return false;
+  const ip = req.headers.get("x-omegle-client-ip") ?? req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "?";
+  const recent = (helloHits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+  if (recent.length >= MAX_HELLOS_PER_IP) return false;
+  helloHits.set(ip, [...recent, now]);
+  if (helloHits.size > 5000) helloHits.clear();
+  helloHour.n++;
+  return true;
+}
+
 /** Service keys seen to work here (kept briefly, so each voicemail doesn't re-check). */
 const goodKeys = new Map<string, number>();
 
@@ -399,7 +422,13 @@ Deno.serve(async (req) => {
       if (!text || text.length > 1500) return json(400, { error: "Bad text" });
       if (!(await isServer(req))) return json(403, { error: "Not allowed" });
       // Always Hope, whatever voice an older app asks for.
-      return await speak(text, DEFAULT_VOICE);
+      return await speak(text, await usableVoice(DEFAULT_VOICE));
+    }
+    if (body.action === "hello") {
+      const text = typeof body.text === "string" ? body.text.trim() : "";
+      if (!text || text.length > MAX_HELLO_CHARS) return json(400, { error: "Bad text" });
+      if (!helloAllowed(req)) return json(429, { error: "Slow down a little." });
+      return await speak(text, await usableVoice(DEFAULT_VOICE));
     }
     if (body.action === "session") {
       if (!allowed(req)) return json(429, { error: "Slow down a little." });

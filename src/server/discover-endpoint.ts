@@ -292,6 +292,12 @@ export async function handleDiscover(request: Request): Promise<Response> {
         transcript,
         `Speak as ${persona.name}, a ${personaAge(persona)}-year-old woman leaving a short, flirty hello: warm, smiling, playful, natural pauses.`,
         parseVoice(raw["voice"]),
+        {
+          clientIp:
+            request.headers.get("cf-connecting-ip") ??
+            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+            "unknown",
+        },
       );
       return json(200, { base64: toBase64(audio), mime: "audio/mpeg", transcript });
     } catch (err) {
