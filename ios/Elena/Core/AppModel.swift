@@ -149,6 +149,25 @@ final class AppModel {
         unreadable = false
         mediaCache.removeAllObjects()
         if !v.isMatch { AppModel.activeChat = AppModel.mainChat }
+        // A match's chat shows her, never Elena: fill in her profile from her liked card if it's
+        // missing, and replace a default opener with her own.
+        if v.isMatch, let id = v.matchId {
+            let store = DeckStore()
+            if v.contents.customization == nil, let card = store.loadCards().first(where: { $0.id == id }) {
+                v.update {
+                    $0.customization = Customization(
+                        persona: card.persona,
+                        portraits: store.data(id, "portrait").map { [$0.base64EncodedString()] } ?? [],
+                        voice: card.voice)
+                }
+            }
+            if let persona = v.contents.customization?.persona,
+                let i = v.contents.messages.firstIndex(where: { $0.id == "opener" }),
+                [Companion.opener, Discover.opener(.default)].contains(v.contents.messages[i].content)
+            {
+                v.update { $0.messages[i].content = Discover.opener(persona) }
+            }
+        }
         if v.contents.messages.isEmpty {
             let opener = v.isMatch ? Discover.opener(v.contents.customization?.persona ?? .default) : Companion.opener
             v.update {

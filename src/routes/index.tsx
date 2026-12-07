@@ -62,7 +62,6 @@ import {
   addPhoto,
   putPhoto,
   updateMessage,
-  loadCustomization,
   blobToDataUrl,
   loadContactPhoto,
   saveContactPhoto,
@@ -97,6 +96,7 @@ import {
   type StoredMemory,
   type StoredMessage,
 } from "@/lib/device";
+import { ensureMatchProfile } from "@/lib/match-chat";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -229,7 +229,7 @@ function ChatPage() {
 
   const loadAll = useCallback(async () => {
     setUserName(await loadName());
-    const c = await loadCustomization();
+    const c = await ensureMatchProfile();
     customRef.current = c;
     setCustom(c);
     setContactPhotoId(await loadContactPhoto());
