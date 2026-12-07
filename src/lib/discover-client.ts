@@ -4,7 +4,25 @@ import type { ProfilePhotoKind } from "./discover";
 import type { Persona } from "./persona";
 import { walletId } from "./wallet-client";
 
+/** Safari's "Load failed" (and other browsers' wording) for a request that dropped mid-way. */
+const DROPPED = /load failed|failed to fetch|networkerror|network connection was lost|aborted/i;
+const DROPPED_MESSAGE = "The connection dropped. Trying again…";
+
+/** Turns a browser's raw network error into words for people. */
+export function friendlyError(err: unknown): Error {
+  const message = err instanceof Error ? err.message : String(err);
+  return new Error(DROPPED.test(message) ? DROPPED_MESSAGE : message);
+}
+
 async function streamResult<T>(body: Record<string, unknown>): Promise<T> {
+  try {
+    return await streamOnce<T>(body);
+  } catch (err) {
+    throw friendlyError(err);
+  }
+}
+
+async function streamOnce<T>(body: Record<string, unknown>): Promise<T> {
   const res = await fetch("/api/discover", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -49,6 +67,8 @@ export async function fetchHello(
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action: "hello", persona, voice, walletId: walletId() }),
+  }).catch((err: unknown) => {
+    throw friendlyError(err);
   });
   const body = (await res.json().catch(() => ({}))) as {
     base64?: string;

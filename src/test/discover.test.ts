@@ -64,3 +64,14 @@ describe("endless Discover", () => {
     expect(new Set(taken.slice(0, 16)).size).toBeGreaterThan(12);
   });
 });
+
+describe("Discover messages", () => {
+  it("never shows the browser's raw network error", async () => {
+    const { friendlyError } = await import("@/lib/discover-client");
+    expect(friendlyError(new TypeError("Load failed")).message).toBe(
+      "The connection dropped. Trying again…",
+    );
+    expect(friendlyError(new TypeError("Failed to fetch")).message).toMatch(/connection dropped/);
+    expect(friendlyError(new Error("Slow down a little.")).message).toBe("Slow down a little.");
+  });
+});

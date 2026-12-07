@@ -142,6 +142,7 @@ struct DiscoverView: View {
     @State private var drag: CGFloat = 0
     @State private var inFlight: Set<String> = []
     @State private var failed: Set<String> = []
+    @Environment(\.scenePhase) private var scenePhase
     @State private var helloLoading: String?
     @State private var player = HelloPlayer()
     @State private var mainImage: UIImage?
@@ -186,6 +187,16 @@ struct DiscoverView: View {
         .onAppear { if openFilters { openFilters = false; filtersOpen = true } }
         .onChange(of: openFilters) { _, on in if on { openFilters = false; filtersOpen = true } }
         .onChange(of: cards) { _, _ in prefetch() }
+        // A message shows for 2 seconds, then goes.
+        .task(id: error) {
+            guard error != nil else { return }
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { error = nil }
+        }
+        // Back from the lock screen or another app: photos that dropped meanwhile try again.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, !failed.isEmpty { failed.removeAll(); prefetch() }
+        }
         .fullScreenCover(item: Binding(get: { profile.map(IdentifiedString.init) }, set: { profile = $0?.value })) { item in
             if let c = cards.first(where: { $0.id == item.value }) {
                 ProfileView(card: c, store: store, image: image(c), mainRefs: mainRefs, player: player,
@@ -379,12 +390,20 @@ struct DiscoverView: View {
                     store.put(r.portrait, c.id, "portrait")
                     updateCard(c.id) { $0.hasPortrait = true; $0.sig = r.sig; $0.blurb = r.blurb }
                 } catch {
-                    self.error = error.localizedDescription
+                    self.error = Self.friendly(error)
                     failed.insert(c.id)
                 }
                 inFlight.remove(c.id)
             }
         }
+    }
+
+    /// A dropped connection reads as words for people, not the system's error text.
+    static func friendly(_ error: Error) -> String {
+        if error is URLError || (error as NSError).domain == NSURLErrorDomain {
+            return "The connection dropped. Trying again…"
+        }
+        return error.localizedDescription
     }
 
     private func decide(_ c: Card, _ status: Card.Status) {
@@ -424,7 +443,7 @@ struct DiscoverView: View {
             updateCard(c.id) { $0.hasHello = true; $0.helloTranscript = r.transcript }
             player.play(r.audio, id: c.id)
         } catch {
-            self.error = error.localizedDescription
+            self.error = Self.friendly(error)
         }
     }
 

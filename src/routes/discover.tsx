@@ -78,6 +78,22 @@ function DiscoverPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const dragStart = useRef<number | null>(null);
 
+  // A message shows for 2 seconds, then goes.
+  useEffect(() => {
+    if (!error) return;
+    const t = setTimeout(() => setError(null), 2000);
+    return () => clearTimeout(t);
+  }, [error]);
+
+  // Back from the lock screen or another app: photos that dropped meanwhile try again.
+  useEffect(() => {
+    const onShow = () => {
+      if (document.visibilityState === "visible") setFailed(new Set());
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, []);
+
   // "Who you see in Discover" (in the Customize tab) opens the filters here.
   useEffect(() => {
     const url = new URL(window.location.href);
