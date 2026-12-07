@@ -319,7 +319,7 @@ export function buildImagePrompt(
     ? `A ${req.framing} of the same adult woman every time: ${appearance}.`
     : opts.photosFirst
       ? `A brand-new ${req.framing} of the woman in the reference photos. She must be unmistakably the same person: copy her face, features, skin tone, hair (colour, length and style), eye colour, body shape and build exactly from the reference photos. When the photos and the notes below disagree, the photos win. The notes only describe what the photos don't show: ${appearance}. Her outfit, setting, pose and lighting come from this description, not from the references.`
-      : `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos for her face, eyes, freckles, hair and gold jewellery, so she is clearly the same person; her figure follows the description below, and her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${appearance}.`;
+      : `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos for her face, eyes, freckles, hair and jewellery (or lack of it), so she is clearly the same person; her figure follows the description below, and her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${appearance}.`;
   const look = opts.faceless
     ? `Camera: ${opts.faceless}. Her face must NOT be visible. Her ${personaIdentifiers(persona)}${opts.photosFirst ? "" : " and freckled skin"} are clearly visible so it is unmistakably her.${opts.look ? ` Lighting: ${opts.look.light}.` : ""}`
     : opts.look

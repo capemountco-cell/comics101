@@ -66,7 +66,7 @@ const describe = (p: Persona) =>
   [
     `Name: ${p.name}`,
     `Age: ${personaAge(p)}`,
-    `Look: ${personaAppearance(p).split(", always wears")[0]}`,
+    `Look: ${personaAppearance(p, { jewelry: false })}`,
     `Personality: ${personaLabel("personality", p.personality)}, ${personaPersonality(p)}`,
   ].join("\n");
 

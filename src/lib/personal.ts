@@ -42,7 +42,7 @@ export const PERSONAL_SCENES: {
     emoji: "☕",
     request: {
       scene: "a cosy café table by the window, soft morning light, latte on the table",
-      outfit: "a fitted cream knit top with a gold necklace",
+      outfit: "a fitted cream knit top",
       framing: "selfie",
       mood: "sweet",
     },

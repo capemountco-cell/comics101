@@ -182,8 +182,47 @@ export function personaAge(p: Persona): number {
   return Number(pick("age", p.age).prompt.slice(0, 2));
 }
 
-/** Her look in words, used for every photo. Jewellery stays as her signature. */
-export function personaAppearance(p: Persona): string {
+/** Elena's own signature jewellery. Nobody else wears it. */
+const ELENA_JEWELRY =
+  "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant";
+
+/**
+ * Jewellery for everyone else: each woman gets one look, picked from her name, so it stays the
+ * same in all her photos; some wear none at all. Never Elena's fish necklace.
+ */
+export const JEWELRY = [
+  "wears no jewellery at all, no necklace and no earrings",
+  "wears no necklace and no earrings, bare neck and ears",
+  "always wears tiny silver huggie hoop earrings and no necklace",
+  "always wears small diamond stud earrings and a delicate silver chain with a tiny crescent-moon pendant",
+  "always wears thin gold hoop earrings and two layered dainty gold chains with no pendant",
+  "always wears pearl stud earrings and a single small pearl on a fine gold chain",
+  "always wears silver ear cuffs and a short silver choker chain",
+  "always wears small gold star stud earrings and no necklace",
+  "always wears a tiny nose stud and small silver hoop earrings, no necklace",
+  "always wears a thin black cord choker with a small silver charm and silver stud earrings",
+  "always wears long gold drop earrings and no necklace",
+  "always wears a rose-gold bar necklace and tiny rose-gold studs",
+] as const;
+
+/** FNV-1a over UTF-16 code units, so iOS picks the same jewellery for the same name. */
+function nameHash(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
+/** Her jewellery in words: Elena's signature, or her own (or none). */
+export function personaJewelry(p: Persona): string {
+  if (p.name.trim().toLowerCase() === character.name.toLowerCase()) return ELENA_JEWELRY;
+  return JEWELRY[nameHash(p.name.trim().toLowerCase()) % JEWELRY.length]!;
+}
+
+/** Her look in words, used for every photo (jewellery last; leave it out with jewelry: false). */
+export function personaAppearance(p: Persona, opts: { jewelry?: boolean } = {}): string {
   return [
     `${pick("age", p.age).prompt} ${pick("ethnicity", p.ethnicity).prompt} woman`,
     `${pick("hairColor", p.hairColor).prompt}, ${pick("hairStyle", p.hairStyle).prompt}`,
@@ -193,7 +232,7 @@ export function personaAppearance(p: Persona): string {
     `${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt} and ${pick("butt", p.butt).prompt}`,
     "minimal no-makeup look",
     pick("tattoos", p.tattoos).prompt,
-    "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant",
+    ...(opts.jewelry === false ? [] : [personaJewelry(p)]),
   ].join(", ");
 }
 
@@ -213,7 +252,14 @@ const SKIN: Record<string, string> = {
 
 /** The visible features that identify her when her face is hidden. */
 export function personaIdentifiers(p: Persona): string {
-  return `${pick("hairColor", p.hairColor).prompt} (${pick("hairStyle", p.hairStyle).label.toLowerCase()}), chunky gold teardrop hoop earrings, gold fish necklace, ${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt}, ${pick("tattoos", p.tattoos).prompt}`;
+  return `${pick("hairColor", p.hairColor).prompt} (${pick("hairStyle", p.hairStyle).label.toLowerCase()}), ${identifyingJewelry(p)}${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt}, ${pick("tattoos", p.tattoos).prompt}`;
+}
+
+/** Her jewellery as a short identifier, or nothing when she wears none. */
+function identifyingJewelry(p: Persona): string {
+  const j = personaJewelry(p);
+  if (j.startsWith("wears no")) return "";
+  return j.replace(/^always wears /, "").replace(/, no necklace$/, "") + ", ";
 }
 
 export const personaSkin = (p: Persona) => SKIN[p.ethnicity] ?? SKIN["nordic"];

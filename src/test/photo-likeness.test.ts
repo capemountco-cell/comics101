@@ -23,7 +23,7 @@ describe("photo likeness", () => {
 
   it("keeps the default wording for the default look", () => {
     const p = buildImagePrompt(req, { withReference: true });
-    expect(p).toContain("freckles, hair and gold jewellery");
+    expect(p).toContain("freckles, hair and jewellery (or lack of it)");
   });
 
   it("sends a pinned photo first, with her custom portraits, up to the limit", async () => {
