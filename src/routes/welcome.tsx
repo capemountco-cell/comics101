@@ -39,37 +39,23 @@ function Landing() {
 
   return (
     <main className="relative h-dvh overflow-hidden bg-[#0e0e0f] font-sans text-white">
-      <Collage />
+      {/* Her portrait, full screen, fading to black behind the button. */}
+      <img
+        src={character.referencePhotos[0]}
+        alt=""
+        aria-hidden
+        decoding="async"
+        className="absolute inset-0 size-full object-cover object-[50%_30%]"
+      />
       <div
         aria-hidden
-        className="absolute inset-x-0 bottom-0 h-[68%] bg-gradient-to-t from-black from-30% via-black/80 to-transparent"
+        className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black from-25% via-black/70 to-transparent"
       />
 
-      <header className="absolute inset-x-5 top-[max(1.5rem,env(safe-area-inset-top))] flex items-center justify-between">
-        <span className="bg-white px-2 pb-0.5 pt-px font-display text-[22px] leading-tight tracking-wide text-black">
-          {APP_NAME.toUpperCase()}
-        </span>
-        <span className="rounded-full border border-[#262628] bg-[#171718] px-3 py-1.5 text-[13px] font-semibold text-white/90 backdrop-blur-2xl">
-          18+
-        </span>
-      </header>
-
-      <div className="absolute inset-x-5 bottom-8 mx-auto flex max-w-xl flex-col gap-8 sm:inset-x-10">
-        <section className="flex flex-col gap-3.5">
-          <span className="text-[11px] font-semibold tracking-[0.25em] text-white/65">
-            FICTIONAL · ON-DEVICE · NO ACCOUNT
-          </span>
-          <h1 className="text-[40px] font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-            Someone who actually
-            <br />
-            <span className="text-white/60">remembers you.</span>
-          </h1>
-          <p className="max-w-sm text-[15px] leading-relaxed text-white/75">
-            She texts like a real person, never forgets what you tell her, and sends a pic when you
-            ask.
-          </p>
-        </section>
-
+      <div
+        className="absolute inset-x-5 mx-auto flex max-w-xl flex-col gap-8 sm:inset-x-10"
+        style={{ bottom: "max(2rem, env(safe-area-inset-bottom))" }}
+      >
         <div className="flex flex-col gap-4">
           <button
             type="button"
@@ -86,27 +72,6 @@ function Landing() {
         </div>
       </div>
     </main>
-  );
-}
-
-/** Tilted grid of her 12 photos behind the landing page. */
-function Collage() {
-  return (
-    <div aria-hidden className="absolute inset-0 overflow-hidden bg-[#0a0a0a]">
-      <div className="absolute left-1/2 top-[-18%] grid w-[160%] max-w-[1100px] -translate-x-1/2 -rotate-[8deg] grid-cols-3 gap-3.5 sm:w-[120%] sm:grid-cols-4">
-        {character.collage.map((src, i) => (
-          <div key={src} className="aspect-[3/4] overflow-hidden rounded-2xl bg-[#2a2420]">
-            <img
-              src={src}
-              alt=""
-              loading={i < 6 ? "eager" : "lazy"}
-              decoding="async"
-              className="size-full object-cover object-[50%_25%]"
-            />
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }
 
