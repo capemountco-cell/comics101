@@ -988,6 +988,20 @@ function MatchScreen({
   onChat: () => void;
   onKeepSwiping: () => void;
 }) {
+  // Safari's bars take this screen's colours while it shows: purple at the top, pink at the
+  // bottom, with light status-bar text. Restored on close.
+  useEffect(() => {
+    const html = document.documentElement;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const prev = meta?.content;
+    meta?.setAttribute("content", "#7B2FF2");
+    html.classList.add("page-match");
+    return () => {
+      html.classList.remove("page-match");
+      if (meta && prev) meta.setAttribute("content", prev);
+    };
+  }, []);
+
   return (
     <div
       className="fixed inset-0 z-50 mx-auto flex max-w-[480px] flex-col items-center justify-center gap-6 bg-gradient-to-b from-[#7B2FF2] to-[#E556B4] px-8 text-center text-white"
