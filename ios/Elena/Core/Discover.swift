@@ -1,29 +1,16 @@
 import Foundation
 import UIKit
 
-/// Her voices (ElevenLabs), mirroring src/lib/voices.ts. Elena keeps Hope; each of the other 11
-/// women in Discover gets one by her place in the deck and keeps it once you match.
+/// Her voice (ElevenLabs), mirroring src/lib/voices.ts: every woman, call, voicemail and voice
+/// note speaks as Hope ("Smooth talker").
 enum Voices {
     static let defaultId = "WAhoMTNdLdMoq1j3wf3I"
-    static let all: [(id: String, name: String)] = [
-        (defaultId, "Hope"),
-        ("DFsSziEcElk6CchtHxRP", "Olivia"),
-        ("ufIE5LzEQaxC6o6nZyLw", "Veda Sky"),
-        ("k3aBLZ4CYlclaAsNbEhg", "Lucy"),
-        ("J0KADMibqki6Kui5EyUc", "Elaris"),
-        ("GKlIQpeVNfxqaJenySVM", "Malu"),
-        ("0yXycMpRwL4LTPiuVlTR", "Claudia"),
-        ("uO2qImlncuC6UpLz8UZU", "Chanel"),
-        ("cgSgspJ2msm6clMCkdW9", "Jessica"),
-        ("Bu3JFEroXe3V5IJVBj3d", "Violet"),
-        ("Mq1xODcoHXXzYXUO0ImV", "Kaylee"),
-        ("MYaUHY9dHqSH3OMyhKwN", "Julie"),
-    ]
-    static func name(_ id: String?) -> String { all.first { $0.id == id }?.name ?? "Hope" }
+    static let all: [(id: String, name: String)] = [(defaultId, "Hope")]
+    static func name(_ id: String?) -> String { "Hope" }
 }
 
 /// Discover, mirroring src/lib/discover.ts: card 1 is the main chat's woman; cards 2-12 are random
-/// mixes of the "Customize her" options, each with her own name and voice.
+/// mixes of the "Customize her" options, each with her own name, all in Hope's voice.
 enum Discover {
     static let deckSize = 12
     static let filterKeys: [PersonaKey] = [.age, .ethnicity, .hairColor, .body, .personality]
@@ -73,7 +60,7 @@ enum Discover {
         return (1..<deckSize).map { i in
             let p = randomPersona(&r, filters: filters, taken: taken)
             taken.append(p.name)
-            return Card(id: "\(String(seed, radix: 36))-\(i)", order: i + 1, persona: p, voice: Voices.all[i % Voices.all.count].id)
+            return Card(id: "\(String(seed, radix: 36))-\(i)", order: i + 1, persona: p, voice: Voices.defaultId)
         }
     }
 

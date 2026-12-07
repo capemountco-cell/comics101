@@ -2,13 +2,12 @@ import XCTest
 @testable import Elena
 
 final class DiscoverTests: XCTestCase {
-    func testDeckHasElevenWomenWithOwnNamesAndVoices() {
+    func testDeckHasElevenWomenWithOwnNamesAllInHopesVoice() {
         let deck = Discover.buildDeck(seed: 12345, filters: [:], defaultName: "Elena")
         XCTAssertEqual(deck.count, Discover.deckSize - 1)
         XCTAssertEqual(Set(deck.map(\.persona.name)).count, deck.count)
         XCTAssertFalse(deck.map(\.persona.name).contains("Elena"))
-        XCTAssertEqual(Set(deck.map(\.voice)).count, deck.count)
-        XCTAssertFalse(deck.map(\.voice).contains(Voices.defaultId))
+        XCTAssertTrue(deck.allSatisfy { $0.voice == Voices.defaultId })
         for c in deck { XCTAssertEqual(c.persona[.relationship], "stranger") }
     }
 
@@ -26,6 +25,6 @@ final class DiscoverTests: XCTestCase {
         let c = try JSONDecoder().decode(Customization.self, from: old)
         XCTAssertNil(c.voice)
         XCTAssertEqual(Voices.name(nil), "Hope")
-        XCTAssertEqual(Voices.name("DFsSziEcElk6CchtHxRP"), "Olivia")
+        XCTAssertEqual(Voices.name("DFsSziEcElk6CchtHxRP"), "Hope")
     }
 }
