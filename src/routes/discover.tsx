@@ -1,3 +1,4 @@
+import { imageSrc, isImagePath } from "@/lib/image-src";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 
@@ -52,7 +53,7 @@ export const Route = createFileRoute("/discover")({
 const PREFETCH = 2;
 const SWIPE_AT = 110;
 
-const imgSrc = (b64: string) => (b64.startsWith("/") ? b64 : `data:image/png;base64,${b64}`);
+const imgSrc = imageSrc;
 
 function DiscoverPage() {
   const navigate = useNavigate();
@@ -785,7 +786,7 @@ function ProfileSheet({
       setLoading((s) => new Set(s).add(kind));
       const from =
         card.id === MAIN_CARD
-          ? { references: card.portrait?.startsWith("/") ? [] : [card.portrait ?? ""] }
+          ? { references: card.portrait && isImagePath(card.portrait) ? [] : [card.portrait ?? ""] }
           : { portrait: card.portrait!, sig: card.sig! };
       fetchProfilePhoto(card.persona, kind, from)
         .then((r) => onPhoto(kind, r.image))
