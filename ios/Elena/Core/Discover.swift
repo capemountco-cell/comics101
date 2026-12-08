@@ -64,7 +64,7 @@ enum Discover {
         return ids[ids.count - 1]
     }
 
-    static func randomPersona(_ r: inout Seeded, filters: [PersonaKey: String], taken: [String]) -> Persona {
+    static func randomPersona(_ r: inout Seeded, filters: [PersonaKey: String], taken: [String], outfits: Set<String> = []) -> Persona {
         var values: [PersonaKey: String] = [:]
         for key in PersonaKey.allCases {
             let ids = key.options.map(\.id)
@@ -76,7 +76,9 @@ enum Discover {
         // No two women in a deck wear the same earrings (her jewellery comes from her name).
         let worn = Set(taken.map { Persona.jewelryFor($0).ears })
         let fresh = pool.filter { !worn.contains(Persona.jewelryFor($0).ears) }
-        return Persona(name: r.pick(!fresh.isEmpty ? fresh : pool.isEmpty ? all : pool), values: values)
+        // Nor the same outfit (from her name and look).
+        let unworn = fresh.filter { n in outfitsOf(Persona(name: n, values: values)).allSatisfy { !outfits.contains($0) } }
+        return Persona(name: r.pick(!unworn.isEmpty ? unworn : !fresh.isEmpty ? fresh : pool.isEmpty ? all : pool), values: values)
     }
 
     /// A batch of 11 new faces. The first (from 1) is cards 2-12; later batches continue the
@@ -84,9 +86,11 @@ enum Discover {
     static func buildDeck(seed: UInt32, filters: [PersonaKey: String], defaultName: String = "", from: Int = 1, taken recent: [String] = []) -> [Card] {
         var r = Seeded(from == 1 ? seed : seed ^ (UInt32(truncatingIfNeeded: from) &* 2_654_435_761))
         var taken = [defaultName] + recent.suffix(20)
+        var outfits = Set<String>()
         return (from..<(from + batchSize)).map { i in
-            let p = randomPersona(&r, filters: filters, taken: taken)
+            let p = randomPersona(&r, filters: filters, taken: taken, outfits: outfits)
             taken.append(p.name)
+            outfits.formUnion(outfitsOf(p))
             return Card(id: "\(String(seed, radix: 36))-\(i)", order: i + 1, persona: p, voice: Voices.defaultId)
         }
     }
@@ -111,6 +115,372 @@ enum Discover {
             .joined(separator: "|").lowercased()
         return cities[Int(styleHash("city:\(id)") % UInt32(cities.count))].1
     }
+
+    /// Her two outfits, card photo and casual photo (lib/persona-style personaOutfits): the
+    /// deck never repeats one. Same parts and hash as the web app; Elena has none.
+    static func outfitsOf(_ p: Persona) -> [String] {
+        if p.name.trimmingCharacters(in: .whitespaces).lowercased() == Persona.default.name.lowercased() { return [] }
+        let id = [p.name, p[.age], p[.ethnicity], p[.hairColor], p[.hairStyle], p[.body], p[.eyes]]
+            .joined(separator: "|").lowercased()
+        func pick(_ list: [String], _ salt: String) -> String { list[Int(styleHash("\(salt):\(id)") % UInt32(list.count))] }
+        func withArticle(_ s: String) -> String { ("aeiouAEIOU".contains(s.first ?? "x") ? "an " : "a ") + s }
+        let look = looks[Int(styleHash("look:\(id)") % UInt32(looks.count))]
+        func outfitFor(_ salt: String) -> String {
+            var top = pick(look.tops, "top\(salt)")
+            if top.hasPrefix("an ") { top.removeFirst(3) } else if top.hasPrefix("a ") { top.removeFirst(2) }
+            let colour = pick(look.colours, "colour\(salt)")
+            if top.contains("dress") || top.contains("jumpsuit") { return withArticle("\(colour) \(top)") }
+            return "\(withArticle("\(colour) \(top)")) and \(pick(look.bottoms, "bottom\(salt)"))"
+        }
+        let outfit = outfitFor("")
+        var casual = outfitFor("casual")
+        for i in 2...8 where casual == outfit { casual = outfitFor("casual\(i)") }
+        if casual == outfit { casual = outfitFor("casual") }
+        return [outfit, casual]
+    }
+
+    static let looks: [(tops: [String], bottoms: [String], colours: [String])] = [
+        (tops: [
+            "a cropped mesh long-sleeve top",
+            "a leather corset top",
+            "a ripped fishnet top under a tank",
+            "an oversized flannel shirt tied at the waist",
+        ],
+         bottoms: [
+            "a black pleated mini skirt",
+            "black cargo pants with chains",
+            "ripped black skinny jeans",
+        ],
+         colours: [
+            "black",
+            "deep burgundy",
+            "charcoal",
+            "blood-red",
+        ]),
+        (tops: [
+            "a striped button-down shirt",
+            "a cropped tweed jacket over a tank",
+            "a fitted polo shirt",
+            "a ribbed knit vest over a T-shirt",
+        ],
+         bottoms: [
+            "a tennis skirt",
+            "tailored chino shorts",
+            "a plaid A-line skirt",
+        ],
+         colours: [
+            "navy",
+            "baby-blue",
+            "hunter-green",
+            "white",
+        ]),
+        (tops: [
+            "an embroidered peasant blouse",
+            "a crochet halter top",
+            "a sheer kimono over a bralette",
+            "an off-shoulder ruffled top",
+        ],
+         bottoms: [
+            "wide palazzo pants",
+            "a fringed suede skirt",
+            "patchwork denim shorts",
+        ],
+         colours: [
+            "mustard",
+            "rust",
+            "sage",
+            "terracotta",
+        ]),
+        (tops: [
+            "a racerback sports bra",
+            "a cropped zip-up track jacket",
+            "a seamless long-sleeve crop top",
+            "an oversized gym tank",
+        ],
+         bottoms: [
+            "biker shorts",
+            "high-waisted flare leggings",
+            "loose joggers",
+        ],
+         colours: [
+            "lilac",
+            "cobalt-blue",
+            "coral",
+            "heather-grey",
+        ]),
+        (tops: [
+            "a one-shoulder bodycon dress",
+            "a sequinned halter top",
+            "a backless satin top",
+            "a sheer ruched mini dress",
+        ],
+         bottoms: [
+            "leather-look trousers",
+            "a satin midi skirt with a slit",
+            "a sequinned mini skirt",
+        ],
+         colours: [
+            "silver",
+            "hot-pink",
+            "champagne",
+            "royal-blue",
+        ]),
+        (tops: [
+            "an oversized linen shirt",
+            "a fitted mock-neck top",
+            "a cashmere crewneck",
+            "a structured vest top",
+        ],
+         bottoms: [
+            "wide-leg linen trousers",
+            "a slip midi skirt",
+            "straight-leg jeans",
+        ],
+         colours: [
+            "oatmeal",
+            "taupe",
+            "ivory",
+            "stone-grey",
+        ]),
+        (tops: [
+            "an oversized graphic hoodie",
+            "a cropped puffer jacket",
+            "a boxy basketball jersey",
+            "a zip-up windbreaker",
+        ],
+         bottoms: [
+            "baggy parachute pants",
+            "wide-leg carpenter jeans",
+            "nylon track shorts",
+        ],
+         colours: [
+            "olive",
+            "orange",
+            "black and white",
+            "teal",
+        ]),
+        (tops: [
+            "a halter-neck jumpsuit",
+            "a paisley wrap blouse",
+            "a suede fringe vest over a tee",
+            "a crochet tank",
+        ],
+         bottoms: [
+            "high-waisted bell-bottoms",
+            "corduroy flares",
+            "a suede button-front mini skirt",
+        ],
+         colours: [
+            "burnt-orange",
+            "chocolate-brown",
+            "avocado-green",
+            "golden-yellow",
+        ]),
+        (tops: [
+            "a smocked milkmaid top",
+            "a lace-trim cardigan over a cami",
+            "a linen pinafore dress",
+            "a ruffled prairie blouse",
+        ],
+         bottoms: [
+            "a tiered maxi skirt",
+            "a floral midi skirt",
+            "high-waisted linen shorts",
+        ],
+         colours: [
+            "butter-yellow",
+            "dusty-rose",
+            "cream",
+            "lavender",
+        ]),
+        (tops: [
+            "a pinstripe waistcoat",
+            "a silk pussy-bow blouse",
+            "a cropped double-breasted blazer",
+            "a fitted turtleneck",
+        ],
+         bottoms: [
+            "a pencil skirt",
+            "high-waisted cigarette trousers",
+            "a pleated midi skirt",
+        ],
+         colours: [
+            "charcoal",
+            "camel",
+            "burgundy",
+            "ivory",
+        ]),
+        (tops: [
+            "a fitted thermal henley",
+            "a puffer vest over a tank",
+            "a flannel overshirt",
+            "a technical half-zip",
+        ],
+         bottoms: [
+            "hiking shorts",
+            "slim cargo trousers",
+            "a utility skort",
+        ],
+         colours: [
+            "forest-green",
+            "rust",
+            "sand",
+            "slate-blue",
+        ]),
+        (tops: [
+            "a lace-up velvet bodice",
+            "a sheer lace blouse",
+            "a high-neck Victorian-style top",
+            "a cropped velvet cardigan",
+        ],
+         bottoms: [
+            "a long layered tulle skirt",
+            "a velvet mini skirt",
+            "lace-trimmed flared trousers",
+        ],
+         colours: [
+            "black",
+            "plum",
+            "oxblood",
+            "midnight-blue",
+        ]),
+        (tops: [
+            "a halter-neck handkerchief top",
+            "a velour zip hoodie",
+            "a rhinestone tube top",
+            "a ruched mesh top",
+        ],
+         bottoms: [
+            "low-rise flared jeans",
+            "a velour mini skirt",
+            "cargo mini skirt",
+        ],
+         colours: [
+            "baby-pink",
+            "lime-green",
+            "sky-blue",
+            "silver",
+        ]),
+        (tops: [
+            "a colour-block knit sweater",
+            "a mismatched-print button-up",
+            "a hand-painted denim jacket over a tee",
+            "an asymmetric wrap top",
+        ],
+         bottoms: [
+            "wide-leg patterned trousers",
+            "a bright pleated midi skirt",
+            "paint-splattered overalls",
+        ],
+         colours: [
+            "cobalt and red",
+            "tangerine",
+            "emerald",
+            "magenta",
+        ]),
+        (tops: [
+            "a cropped linen button-up",
+            "a ribbed bikini-style tank",
+            "a loose crochet cover-up",
+            "a faded surf-brand tee",
+        ],
+         bottoms: [
+            "frayed denim cut-offs",
+            "a wrap sarong skirt",
+            "loose linen drawstring shorts",
+        ],
+         colours: [
+            "seafoam",
+            "white",
+            "sun-faded coral",
+            "turquoise",
+        ]),
+        (tops: [
+            "a fine-knit polo sweater",
+            "a cable cardigan draped over a silk shell",
+            "a crisp poplin shirt",
+            "a boat-neck knit top",
+        ],
+         bottoms: [
+            "pressed wide-leg trousers",
+            "a pleated tennis-length skirt",
+            "white tailored shorts",
+        ],
+         colours: [
+            "navy",
+            "cream",
+            "pale-yellow",
+            "forest-green",
+        ]),
+        (tops: [
+            "a vintage band tank with cut-out sides",
+            "a cropped leather biker jacket over a bralette",
+            "a sheer black blouse",
+            "a distressed muscle tee",
+        ],
+         bottoms: [
+            "leather shorts",
+            "skin-tight acid-wash jeans",
+            "a zip-front denim skirt",
+        ],
+         colours: [
+            "black",
+            "washed-grey",
+            "red",
+            "white",
+        ]),
+        (tops: [
+            "a Breton striped top",
+            "a silk camisole under a cropped blazer",
+            "a square-neck puff-sleeve top",
+            "a fine-knit cardigan buttoned up",
+        ],
+         bottoms: [
+            "high-waisted straight jeans",
+            "a bias-cut midi skirt",
+            "cropped cigarette pants",
+        ],
+         colours: [
+            "navy and white",
+            "red",
+            "black",
+            "cream",
+        ]),
+        (tops: [
+            "an oversized chunky hoodie",
+            "a slouchy off-shoulder sweatshirt",
+            "a waffle-knit henley",
+            "a fleece quarter-zip",
+        ],
+         bottoms: [
+            "flared lounge pants",
+            "sweat shorts",
+            "ribbed knit joggers",
+        ],
+         colours: [
+            "mocha",
+            "sage",
+            "dusty-blue",
+            "oat",
+        ]),
+        (tops: [
+            "a metallic halter crop top",
+            "a beaded bralette",
+            "a holographic mesh top",
+            "a fringe crop top",
+        ],
+         bottoms: [
+            "sparkly hot shorts",
+            "a holographic mini skirt",
+            "flowing harem pants",
+        ],
+         colours: [
+            "iridescent",
+            "neon-pink",
+            "electric-blue",
+            "gold",
+        ]),
+    ]
 
     /// The web's FNV-1a plus final mix (lib/persona-style hash), over UTF-16 like JavaScript.
     static func styleHash(_ s: String) -> UInt32 {

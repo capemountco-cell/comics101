@@ -9,7 +9,7 @@ import {
   jewelryFor,
   personaLabel,
 } from "./persona";
-import { personaLocation } from "./persona-style";
+import { personaLocation, personaOutfits } from "./persona-style";
 import { DEFAULT_VOICE_ID } from "./voices";
 
 /** The first deal: card 1 plus 11 new faces. More are dealt in batches of 11 as you swipe. */
@@ -234,6 +234,7 @@ export function randomPersona(
   r: () => number,
   filters: DeckFilters = {},
   taken: string[] = [],
+  outfits: ReadonlySet<string> = new Set(),
 ): Persona {
   const p = {} as Record<PersonaKey, string>;
   for (const key of Object.keys(PERSONA_OPTIONS) as PersonaKey[]) {
@@ -245,10 +246,17 @@ export function randomPersona(
   p.relationship = "stranger";
   const all = NAMES[p.ethnicity] ?? NAMES["european"]!;
   const names = all.filter((n) => !taken.includes(n));
-  // No two women in a deck wear the same earrings (her jewellery comes from her name).
+  // No two women in a deck wear the same earrings (her jewellery comes from her name) or the
+  // same outfit (from her name and look).
   const worn = new Set(taken.map((n) => jewelryFor(n).ears));
   const fresh = names.filter((n) => !worn.has(jewelryFor(n).ears));
-  const name = pickFrom(fresh.length ? fresh : names.length ? names : all, r);
+  const unworn = fresh.filter((n) =>
+    personaOutfits({ name: n, ...p } as Persona).every((o) => !outfits.has(o)),
+  );
+  const name = pickFrom(
+    unworn.length ? unworn : fresh.length ? fresh : names.length ? names : all,
+    r,
+  );
   return { name, ...p } as Persona;
 }
 
@@ -272,10 +280,12 @@ export function buildDeck(
 ): DeckWoman[] {
   const r = seededRandom(from === 1 ? seed : (seed ^ Math.imul(from, 2654435761)) >>> 0);
   const recent = [defaultName, ...taken.slice(-20)];
+  const outfits = new Set<string>();
   const out: DeckWoman[] = [];
   for (let i = from; i < from + BATCH_SIZE; i++) {
-    const persona = randomPersona(r, filters, recent);
+    const persona = randomPersona(r, filters, recent, outfits);
     recent.push(persona.name);
+    for (const o of personaOutfits(persona)) outfits.add(o);
     out.push({ id: `${seed.toString(36)}-${i}`, persona, voice: DEFAULT_VOICE_ID });
   }
   return out;

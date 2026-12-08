@@ -2930,6 +2930,13 @@ function hash(s) {
   h ^= h >>> 16;
   return h >>> 0;
 }
+function casualOutfit(outfit, outfitFor) {
+  for (let i = 1; i <= 8; i++) {
+    const o = outfitFor(i === 1 ? "casual" : `casual${i}`);
+    if (o !== outfit) return o;
+  }
+  return outfitFor("casual");
+}
 var isElena = (p) => p.name.trim().toLowerCase() === character.name.toLowerCase();
 function personaStyle(p) {
   if (isElena(p)) return null;
@@ -2947,7 +2954,7 @@ function personaStyle(p) {
   return {
     aesthetic: look.aesthetic,
     outfit,
-    casualOutfit: outfitFor("casual"),
+    casualOutfit: casualOutfit(outfit, outfitFor),
     casualScene: look.casualScene,
     hair: [
       pick2(HAIR_VERSIONS[p.hairStyle] ?? HAIR_VERSIONS["long-wavy"], "hair"),
@@ -3165,7 +3172,28 @@ var EARRING_STYLES = [
   "tiny {m} crescent-moon studs",
   "{m} paperclip-link drop earrings",
   "small emerald studs set in {m}",
-  "{m} ball studs"
+  "{m} ball studs",
+  "tiny {m} snake studs",
+  "small {m} butterfly studs",
+  "{m} huggies set with tiny white stones",
+  "oval {m} hoops",
+  "twisted {m} rope hoops",
+  "{m} hoops with a single pearl drop",
+  "small ruby studs set in {m}",
+  "tiny sapphire studs set in {m}",
+  "{m} lightning-bolt studs",
+  "small {m} knot studs",
+  "flat {m} disc drop earrings",
+  "{m} chain-link hoops",
+  "small turquoise studs set in {m}",
+  "{m} feather drop earrings",
+  "tiny {m} bow studs",
+  "{m} hoops with a little star charm",
+  "small hammered {m} hoops",
+  "{m} studs shaped like tiny shells",
+  "long {m} chain drop earrings with a bead at the end",
+  "small black onyx studs set in {m}",
+  "chunky {m} dome studs"
 ];
 var EARRING_PLACEMENTS = [
   "one in each earlobe and no other ear piercings",

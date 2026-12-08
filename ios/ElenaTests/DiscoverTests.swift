@@ -32,19 +32,19 @@ final class DiscoverTests: XCTestCase {
         let next = Discover.buildDeck(seed: 4242, filters: [:], from: 12)
         XCTAssertEqual(next.count, Discover.batchSize)
         XCTAssertEqual(next.first?.id, "39u-12")
-        XCTAssertEqual(next.map(\.persona.name), ["Mila", "Ines", "Saga", "Tiana", "Rin", "Diya", "Zuri", "Tara", "Jade", "Kayla", "Anika"])
+        XCTAssertEqual(next.map(\.persona.name), ["Mila", "Ines", "Saga", "Tiana", "Xiu", "Nisha", "Zuri", "Isha", "Jade", "Nia", "Anika"])
     }
 
     func testCardLocationsMatchTheWebApp() {
         let next = Discover.buildDeck(seed: 4242, filters: [:], from: 12)
         XCTAssertEqual(next.map { Discover.tags($0.persona).1 },
-                       ["Dublin, Ireland", "ON, Canada", "Barcelona, Spain", "FL, USA", "NY, USA", "BC, Canada", "Berlin, Germany", "Dublin, Ireland", "GA, USA", "TN, USA", "Amsterdam, NL"])
+                       ["Dublin, Ireland", "ON, Canada", "Barcelona, Spain", "FL, USA", "NY, USA", "CA, USA", "Berlin, Germany", "CO, USA", "GA, USA", "GA, USA", "Amsterdam, NL"])
         XCTAssertEqual(Discover.location(.default), "Lisbon, Portugal")
     }
 
     func testAgesMatchTheWebApp() {
         let next = Discover.buildDeck(seed: 4242, filters: [:], from: 12)
-        XCTAssertEqual(next.map(\.persona.age), [27, 29, 20, 40, 22, 21, 21, 27, 32, 28, 29])
+        XCTAssertEqual(next.map(\.persona.age), [27, 29, 20, 40, 20, 24, 21, 29, 32, 25, 29])
         XCTAssertEqual(Persona.default.age, 27)
     }
 
@@ -56,6 +56,15 @@ final class DiscoverTests: XCTestCase {
         for seed in UInt32(1)...UInt32(100) {
             let ears = Discover.buildDeck(seed: seed, filters: [:], defaultName: "Elena").map { Persona.jewelryFor($0.persona.name).ears }
             XCTAssertEqual(Set(ears).count, ears.count, "seed \(seed)")
+        }
+    }
+
+    func testOutfitsMatchTheWebAppAndNeverRepeatInADeck() {
+        let first = Discover.buildDeck(seed: 4242, filters: [:], from: 12)[0].persona
+        XCTAssertEqual(Discover.outfitsOf(first), ["a dusty-blue oversized chunky hoodie and flared lounge pants", "an oat slouchy off-shoulder sweatshirt and sweat shorts"])
+        for seed in UInt32(1)...UInt32(100) {
+            let outfits = Discover.buildDeck(seed: seed, filters: [:]).flatMap { Discover.outfitsOf($0.persona) }
+            XCTAssertEqual(Set(outfits).count, outfits.count, "seed \(seed)")
         }
     }
 }
