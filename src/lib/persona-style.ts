@@ -54,7 +54,7 @@ type Look = {
 
 // Her outfit is put together from parts (colour, top, bottom), so no two women in a deck share
 // one: 20 styles with thousands of combinations instead of a dozen fixed outfits.
-const LOOKS: Look[] = [
+export const LOOKS: Look[] = [
   {
     aesthetic: "edgy alt style: chunky boots, silver rings, ripped tights",
     tops: [
@@ -777,6 +777,21 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
+/** Her two outfits (card photo, casual photo), for the deck's no-repeats rule. Elena has none. */
+export function personaOutfits(p: Persona): string[] {
+  const s = personaStyle(p);
+  return s ? [s.outfit, s.casualOutfit] : [];
+}
+
+/** Her casual outfit: never the same as her card outfit (tries "casual", "casual2", …). */
+function casualOutfit(outfit: string, outfitFor: (salt: string) => string): string {
+  for (let i = 1; i <= 8; i++) {
+    const o = outfitFor(i === 1 ? "casual" : `casual${i}`);
+    if (o !== outfit) return o;
+  }
+  return outfitFor("casual");
+}
+
 /** True for Elena (your main chat's woman): she keeps her own look. */
 export const isElena = (p: Persona) => p.name.trim().toLowerCase() === character.name.toLowerCase();
 
@@ -808,7 +823,7 @@ export function personaStyle(p: Persona): PersonaStyle | null {
   return {
     aesthetic: look.aesthetic,
     outfit,
-    casualOutfit: outfitFor("casual"),
+    casualOutfit: casualOutfit(outfit, outfitFor),
     casualScene: look.casualScene,
     hair: [
       pick(HAIR_VERSIONS[p.hairStyle] ?? HAIR_VERSIONS["long-wavy"]!, "hair"),

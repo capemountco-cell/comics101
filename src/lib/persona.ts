@@ -207,7 +207,7 @@ const ELENA_JEWELRY =
 /** The metals her pieces come in: one per woman, so her jewellery reads as one look. */
 export const JEWELRY_METALS = ["gold", "silver", "rose-gold"] as const;
 
-/** Earring styles ({m} is her metal). */
+/** Earring styles ({m} is her metal): 42 styles x 3 metals x 6 placements = 756 earring looks. */
 export const EARRING_STYLES = [
   "tiny {m} huggie hoops",
   "small diamond studs set in {m}",
@@ -230,6 +230,27 @@ export const EARRING_STYLES = [
   "{m} paperclip-link drop earrings",
   "small emerald studs set in {m}",
   "{m} ball studs",
+  "tiny {m} snake studs",
+  "small {m} butterfly studs",
+  "{m} huggies set with tiny white stones",
+  "oval {m} hoops",
+  "twisted {m} rope hoops",
+  "{m} hoops with a single pearl drop",
+  "small ruby studs set in {m}",
+  "tiny sapphire studs set in {m}",
+  "{m} lightning-bolt studs",
+  "small {m} knot studs",
+  "flat {m} disc drop earrings",
+  "{m} chain-link hoops",
+  "small turquoise studs set in {m}",
+  "{m} feather drop earrings",
+  "tiny {m} bow studs",
+  "{m} hoops with a little star charm",
+  "small hammered {m} hoops",
+  "{m} studs shaped like tiny shells",
+  "long {m} chain drop earrings with a bead at the end",
+  "small black onyx studs set in {m}",
+  "chunky {m} dome studs",
 ] as const;
 
 /** Where she wears them: spelled out, so the image model adds no ear piercings of its own. */
