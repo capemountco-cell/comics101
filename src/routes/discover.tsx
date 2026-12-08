@@ -893,7 +893,7 @@ function ProfileSheet({
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 px-4 pt-4 pb-36">
+      <div className="flex flex-col gap-4 px-4 pt-4 pb-24">
         <p className="m-0 rounded-[20px] bg-white p-4 text-[15px] leading-snug font-semibold shadow-[0_2px_8px_rgba(40,20,90,.06)]">
           {card.blurb ?? "…"}
         </p>
@@ -933,8 +933,9 @@ function ProfileSheet({
       </div>
 
       <div
-        className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[480px] justify-center gap-5 bg-gradient-to-t from-[#EEEDF6] via-[#EEEDF6] to-transparent pt-6"
-        style={{ paddingBottom: "max(22px, env(safe-area-inset-bottom))" }}
+        className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[480px] justify-center gap-5 bg-gradient-to-t from-[#EEEDF6] via-[#EEEDF6] to-transparent pt-3"
+        // Close above the browser bar / home indicator, close under the last section.
+        style={{ paddingBottom: "max(12px, calc(env(safe-area-inset-bottom) - 14px))" }}
       >
         {decided ? (
           <button

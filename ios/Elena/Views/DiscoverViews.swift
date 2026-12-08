@@ -658,7 +658,7 @@ struct ProfileView: View {
                             .accessibilityLabel("\(card.persona.name): \(Discover.photoLabels[kind] ?? kind)")
                         }
                     }
-                    .padding(.horizontal, 16).padding(.bottom, 140)
+                    .padding(.horizontal, 16).padding(.bottom, 92)
                 }
             }
             .ignoresSafeArea(edges: .top)
@@ -670,7 +670,7 @@ struct ProfileView: View {
                     Button("Message \(card.persona.name)") { onDecide(.liked) }.buttonStyle(PillButton(bg: Light.purple, fg: .white))
                 }
             }
-            .padding(.top, 24).frame(maxWidth: .infinity)
+            .padding(.top, 12).padding(.bottom, -8).frame(maxWidth: .infinity)
             .background(LinearGradient(colors: [Light.bg.opacity(0), Light.bg, Light.bg], startPoint: .top, endPoint: .bottom))
         }
         .background(Light.bg)
