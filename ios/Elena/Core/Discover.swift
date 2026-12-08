@@ -73,7 +73,10 @@ enum Discover {
         values[.relationship] = "stranger"
         let all = names[values[.ethnicity]!] ?? names["european"]!
         let pool = all.filter { !taken.contains($0) }
-        return Persona(name: r.pick(pool.isEmpty ? all : pool), values: values)
+        // No two women in a deck wear the same earrings (her jewellery comes from her name).
+        let worn = Set(taken.map { Persona.jewelryFor($0).ears })
+        let fresh = pool.filter { !worn.contains(Persona.jewelryFor($0).ears) }
+        return Persona(name: r.pick(!fresh.isEmpty ? fresh : pool.isEmpty ? all : pool), values: values)
     }
 
     /// A batch of 11 new faces. The first (from 1) is cards 2-12; later batches continue the

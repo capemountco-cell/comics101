@@ -3143,31 +3143,100 @@ function personaAge(p) {
   return lo + sum % (hi - lo + 1);
 }
 var ELENA_JEWELRY = "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant";
-var JEWELRY = [
-  "wears no jewellery at all, no necklace and no earrings",
-  "wears no necklace and no earrings, bare neck and ears",
-  "always wears tiny silver huggie hoop earrings and no necklace",
-  "always wears small diamond stud earrings and a delicate silver chain with a tiny crescent-moon pendant",
-  "always wears thin gold hoop earrings and two layered dainty gold chains with no pendant",
-  "always wears pearl stud earrings and a single small pearl on a fine gold chain",
-  "always wears silver ear cuffs and a short silver choker chain",
-  "always wears small gold star stud earrings and no necklace",
-  "always wears a tiny nose stud and small silver hoop earrings, no necklace",
-  "always wears a thin black cord choker with a small silver charm and silver stud earrings",
-  "always wears long gold drop earrings and no necklace",
-  "always wears a rose-gold bar necklace and tiny rose-gold studs"
+var JEWELRY_METALS = ["gold", "silver", "rose-gold"];
+var EARRING_STYLES = [
+  "tiny {m} huggie hoops",
+  "small diamond studs set in {m}",
+  "pearl studs set in {m}",
+  "thin {m} hoops",
+  "chunky {m} hoops",
+  "long {m} drop earrings",
+  "tiny {m} star studs",
+  "small {m} heart studs",
+  "{m} ear climbers that curve up the lobe",
+  "slim {m} threader earrings on a fine chain",
+  "small {m} triangle studs",
+  "opal studs set in {m}",
+  "tiny {m} flower studs",
+  "{m} hoops with a small dangling charm",
+  "{m} tassel earrings",
+  "square {m} geometric hoops",
+  "small crystal drops on {m} hooks",
+  "tiny {m} crescent-moon studs",
+  "{m} paperclip-link drop earrings",
+  "small emerald studs set in {m}",
+  "{m} ball studs"
 ];
+var EARRING_PLACEMENTS = [
+  "one in each earlobe and no other ear piercings",
+  "two in each earlobe, stacked, and no other ear piercings",
+  "one in each earlobe plus a single tiny {m} stud high on her left ear, nothing else on her ears",
+  "one in each earlobe plus one small {m} hoop through her right ear's upper rim, nothing else on her ears",
+  "in her left earlobe only, her right ear bare",
+  "one in each earlobe plus a small {m} ring through the middle of her right ear, nothing else on her ears"
+];
+var NECKLACES = [
+  "",
+  "",
+  "",
+  "a delicate {m} chain with a tiny crescent-moon pendant",
+  "two layered dainty {m} chains",
+  "a single small pearl on a fine {m} chain",
+  "a short {m} choker chain",
+  "a thin black cord choker with a small {m} charm",
+  "a {m} bar necklace",
+  "a fine {m} chain with a tiny initial pendant",
+  "a {m} snake chain",
+  "a tiny {m} heart locket",
+  "a {m} chain with a small evil-eye charm",
+  "a {m} lariat necklace",
+  "a {m} chain with a little sun pendant"
+];
+var HAND_JEWELRY = [
+  "",
+  "",
+  "",
+  "a few thin {m} stacking rings",
+  "one chunky {m} signet ring",
+  "a thin {m} bangle",
+  "a {m} tennis bracelet",
+  "a single {m} ring on her index finger",
+  "a delicate {m} chain bracelet"
+];
+var NO_JEWELRY = "wears no jewellery at all: no earrings, no ear piercings, no necklace, no rings";
 function nameHash(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
     h = Math.imul(h, 16777619) >>> 0;
   }
+  h ^= h >>> 16;
+  h = Math.imul(h, 2246822507) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 3266489909) >>> 0;
+  h ^= h >>> 16;
   return h >>> 0;
 }
+function jewelryFor(name) {
+  const key = name.trim().toLowerCase();
+  if (key === character.name.toLowerCase()) return { text: ELENA_JEWELRY, ears: "elena" };
+  const at = (list, salt) => list[nameHash(`${salt}:${key}`) % list.length];
+  const roll = nameHash(`jewelry:${key}`) % 12;
+  if (roll === 0) return { text: NO_JEWELRY, ears: "none" };
+  const metal = at(JEWELRY_METALS, "metal");
+  const m = (s) => s.replaceAll("{m}", metal);
+  const bare = roll === 1;
+  const style = EARRING_STYLES.indexOf(at(EARRING_STYLES, "earrings"));
+  const place = EARRING_PLACEMENTS.indexOf(at(EARRING_PLACEMENTS, "placement"));
+  const necklace = bare ? at(NECKLACES.slice(3), "necklace") : at(NECKLACES, "necklace");
+  const hands = at(HAND_JEWELRY, "hands");
+  const ears = bare ? "" : `${m(EARRING_STYLES[style])}, ${m(EARRING_PLACEMENTS[place])}`;
+  const pieces = [ears, m(necklace), m(hands)].filter(Boolean);
+  const text = `always wears ${pieces.join("; ")}${necklace ? "" : "; no necklace"}${bare ? "; no earrings and no ear piercings" : ""}`;
+  return { text, ears: bare ? "bare" : `${style}.${metal}.${place}` };
+}
 function personaJewelry(p) {
-  if (p.name.trim().toLowerCase() === character.name.toLowerCase()) return ELENA_JEWELRY;
-  return JEWELRY[nameHash(p.name.trim().toLowerCase()) % JEWELRY.length];
+  return jewelryFor(p.name).text;
 }
 function personaAppearance(p, opts = {}) {
   const style = personaStyle(p);
@@ -3200,7 +3269,7 @@ function personaIdentifiers(p) {
 function identifyingJewelry(p) {
   const j = personaJewelry(p);
   if (j.startsWith("wears no")) return "";
-  return j.replace(/^always wears /, "").replace(/, no necklace$/, "") + ", ";
+  return j.replace(/^always wears /, "").replace(/; no necklace$/, "") + ", ";
 }
 var personaSkin = (p) => SKIN[p.ethnicity] ?? SKIN["nordic"];
 var personaPersonality = (p) => pick("personality", p.personality).prompt;
