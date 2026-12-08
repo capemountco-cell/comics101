@@ -470,12 +470,13 @@ struct PillButton: ButtonStyle {
     }
 }
 
-/// Her look and personality under her name: one quiet line of small capitals.
+/// Her location under her name: one quiet line of small capitals. Ethnicity stays a filter only
+/// and is never shown.
 struct TagLine: View {
     let tag: String
     let vibe: String
     var body: some View {
-        Text("\(tag) · \(vibe)".uppercased())
+        Text(vibe.uppercased())
             .font(.system(size: 10.5, weight: .bold)).tracking(1.1).foregroundStyle(.white.opacity(0.8))
     }
 }
@@ -962,7 +963,7 @@ struct ChatListView: View {
                         LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("\(r.persona.name), \(r.persona.age)").font(.system(size: 18, weight: .heavy))
-                            Text(Discover.tags(r.persona).0).font(.system(size: 11, weight: .bold))
+                            Text(Discover.tags(r.persona).1).font(.system(size: 11, weight: .bold))
                                 .padding(.horizontal, 8).padding(.vertical, 2).background(Light.blue, in: RoundedRectangle(cornerRadius: 8))
                         }
                         .foregroundStyle(.white).padding(12)

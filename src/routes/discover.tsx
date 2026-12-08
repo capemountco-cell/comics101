@@ -609,10 +609,11 @@ function CardFace({
 }
 
 /** Her look and personality under her name: one quiet line of small capitals. */
-function Tags({ tag, place, className = "" }: { tag: string; place: string; className?: string }) {
+/** Her location under her name. Ethnicity stays a filter only and is never shown. */
+function Tags({ place, className = "" }: { tag?: string; place: string; className?: string }) {
   return (
     <div className={`text-[10.5px] font-bold tracking-[.1em] text-white/80 uppercase ${className}`}>
-      {tag} · {place}
+      {place}
     </div>
   );
 }
