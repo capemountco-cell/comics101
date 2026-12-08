@@ -80,7 +80,6 @@ enum PersonaCatalog {
         .body: [
             o("hourglass", "Curvy hourglass", "curvy hourglass figure"),
             o("voluptuous", "Voluptuous", "voluptuous, full-figured body"),
-            o("athletic", "Athletic", "toned, athletic body"),
             o("slim", "Slim", "slim, slender figure"),
             o("thick", "Thick", "thick, curvy body with full hips and thighs"),
         ],
