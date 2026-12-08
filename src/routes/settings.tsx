@@ -413,12 +413,17 @@ function Settings() {
       <main className="mx-auto flex max-w-xl flex-col gap-3 px-4 pb-40 pt-1.5">
         <a
           href="/discover?filters=1"
-          className="flex h-[58px] items-center gap-3 rounded-[20px] bg-white px-4 text-[15px] font-extrabold text-[#111] no-underline shadow-[0_2px_8px_rgba(40,20,90,.08)] transition active:scale-[0.99]"
+          className="flex h-[64px] items-center gap-3 rounded-[20px] bg-white px-4 text-[15px] font-extrabold text-[#111] no-underline shadow-[0_2px_8px_rgba(40,20,90,.08)] transition active:scale-[0.99]"
         >
           <span className="grid size-[34px] place-items-center rounded-full bg-[#F3EEFF] text-[#7B2FF2]">
             <SlidersHorizontal className="size-[18px]" strokeWidth={2.4} />
           </span>
-          <span className="flex-1">Who you see in Discover</span>
+          <span className="flex flex-1 flex-col">
+            <span>Choose your type</span>
+            <span className="text-[12px] font-semibold text-[#5B5670]">
+              Age, hair, body &amp; personality
+            </span>
+          </span>
           <ChevronRight className="size-5 text-[#B9B6C6]" strokeWidth={2.6} />
         </a>
         <section
