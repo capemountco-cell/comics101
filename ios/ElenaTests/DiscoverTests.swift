@@ -32,19 +32,30 @@ final class DiscoverTests: XCTestCase {
         let next = Discover.buildDeck(seed: 4242, filters: [:], from: 12)
         XCTAssertEqual(next.count, Discover.batchSize)
         XCTAssertEqual(next.first?.id, "39u-12")
-        XCTAssertEqual(next.map(\.persona.name), ["Aria", "Ines", "Elsa", "Tiana", "Rin", "Nisha", "Zuri", "Kavya", "Jade", "Kayla", "Riya"])
+        XCTAssertEqual(next.map(\.persona.name), ["Mila", "Ines", "Saga", "Tiana", "Rin", "Diya", "Zuri", "Tara", "Jade", "Kayla", "Anika"])
     }
 
     func testCardLocationsMatchTheWebApp() {
         let next = Discover.buildDeck(seed: 4242, filters: [:], from: 12)
         XCTAssertEqual(next.map { Discover.tags($0.persona).1 },
-                       ["CA, USA", "ON, Canada", "NY, USA", "FL, USA", "NY, USA", "CA, USA", "Berlin, Germany", "TX, USA", "GA, USA", "TN, USA", "IL, USA"])
+                       ["Dublin, Ireland", "ON, Canada", "Barcelona, Spain", "FL, USA", "NY, USA", "BC, Canada", "Berlin, Germany", "Dublin, Ireland", "GA, USA", "TN, USA", "Amsterdam, NL"])
         XCTAssertEqual(Discover.location(.default), "Lisbon, Portugal")
     }
 
     func testAgesMatchTheWebApp() {
         let next = Discover.buildDeck(seed: 4242, filters: [:], from: 12)
-        XCTAssertEqual(next.map(\.persona.age), [26, 29, 24, 40, 22, 24, 21, 28, 32, 28, 25])
+        XCTAssertEqual(next.map(\.persona.age), [27, 29, 20, 40, 22, 21, 21, 27, 32, 28, 29])
         XCTAssertEqual(Persona.default.age, 27)
+    }
+
+    func testJewelryMatchesTheWebAppAndNeverRepeatsInADeck() {
+        XCTAssertEqual(Persona.jewelryFor("Isha").text,
+                       "always wears pearl studs set in silver, one in each earlobe plus a small silver ring through the middle of her right ear, nothing else on her ears; no necklace")
+        XCTAssertEqual(Persona.jewelryFor(" lena ").text,
+                       "always wears gold tassel earrings, in her left earlobe only, her right ear bare; a delicate gold chain with a tiny crescent-moon pendant; a gold tennis bracelet")
+        for seed in UInt32(1)...UInt32(100) {
+            let ears = Discover.buildDeck(seed: seed, filters: [:], defaultName: "Elena").map { Persona.jewelryFor($0.persona.name).ears }
+            XCTAssertEqual(Set(ears).count, ears.count, "seed \(seed)")
+        }
     }
 }

@@ -2,7 +2,13 @@
 // default); after her come random mixes of the "Customize her" options, each with her own name,
 // dealt in batches of 11 as you swipe, with no daily limit.
 // Shared by the web app and the iOS app's server (the iOS app mirrors it in Swift).
-import { PERSONA_OPTIONS, type Persona, type PersonaKey, personaLabel } from "./persona";
+import {
+  PERSONA_OPTIONS,
+  type Persona,
+  type PersonaKey,
+  jewelryFor,
+  personaLabel,
+} from "./persona";
 import { personaLocation } from "./persona-style";
 import { DEFAULT_VOICE_ID } from "./voices";
 
@@ -239,7 +245,10 @@ export function randomPersona(
   p.relationship = "stranger";
   const all = NAMES[p.ethnicity] ?? NAMES["european"]!;
   const names = all.filter((n) => !taken.includes(n));
-  const name = pickFrom(names.length ? names : all, r);
+  // No two women in a deck wear the same earrings (her jewellery comes from her name).
+  const worn = new Set(taken.map((n) => jewelryFor(n).ears));
+  const fresh = names.filter((n) => !worn.has(jewelryFor(n).ears));
+  const name = pickFrom(fresh.length ? fresh : names.length ? names : all, r);
   return { name, ...p } as Persona;
 }
 
