@@ -17,6 +17,19 @@ export function TabBar({
       style={{ paddingBottom: "max(4px, calc(env(safe-area-inset-bottom) - 24px))" }}
     >
       <Link
+        to="/calls"
+        aria-label="Calls and voicemails"
+        aria-current={active === "calls" ? "page" : undefined}
+        className="grid h-12 place-items-center"
+      >
+        <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M6.6 3.5 9 3l2 4.6-2 1.6a12 12 0 0 0 5.8 5.8l1.6-2 4.6 2-.5 2.4c-.2 1.1-1.2 1.9-2.3 1.8C10.6 18.7 5.3 13.4 4.8 5.8c-.1-1.1.7-2.1 1.8-2.3z"
+            fill={c("calls")}
+          />
+        </svg>
+      </Link>
+      <Link
         to="/discover"
         aria-label="Discover"
         aria-current={active === "discover" ? "page" : undefined}
@@ -28,19 +41,6 @@ export function TabBar({
           <path
             d="M3.6 20.6c0-4.6 3.8-7.6 8.4-7.6s8.4 3 8.4 7.6c0 .8-.6 1.4-1.4 1.4H5c-.8 0-1.4-.6-1.4-1.4z"
             fill={c("discover")}
-          />
-        </svg>
-      </Link>
-      <Link
-        to="/calls"
-        aria-label="Calls and voicemails"
-        aria-current={active === "calls" ? "page" : undefined}
-        className="grid h-12 place-items-center"
-      >
-        <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M6.6 3.5 9 3l2 4.6-2 1.6a12 12 0 0 0 5.8 5.8l1.6-2 4.6 2-.5 2.4c-.2 1.1-1.2 1.9-2.3 1.8C10.6 18.7 5.3 13.4 4.8 5.8c-.1-1.1.7-2.1 1.8-2.3z"
-            fill={c("calls")}
           />
         </svg>
       </Link>

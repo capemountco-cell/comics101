@@ -51,8 +51,8 @@ struct TabBar: View {
 
     var body: some View {
         HStack {
-            item(.discover, "person.fill", "Discover")
             item(.calls, "phone.fill", "Calls and voicemails")
+            item(.discover, "person.fill", "Discover")
             item(.chats, "bubble.left.fill", "Chats")
             item(.likes, "heart.fill", "Likes")
             item(.me, "slider.horizontal.3", "Customize her")
