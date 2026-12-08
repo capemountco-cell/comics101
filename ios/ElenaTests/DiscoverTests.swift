@@ -32,7 +32,7 @@ final class DiscoverTests: XCTestCase {
         let next = Discover.buildDeck(seed: 4242, filters: [:], from: 12)
         XCTAssertEqual(next.count, Discover.batchSize)
         XCTAssertEqual(next.first?.id, "39u-12")
-        XCTAssertEqual(next.map(\.persona.name), ["Aria", "Ines", "Elsa", "Tiana", "Rin", "Nisha", "Zuri", "Kavya", "Jade", "Kayla", "Riya"])
+        XCTAssertEqual(next.map(\.persona.name), ["Mila", "Ines", "Saga", "Tiana", "Rin", "Diya", "Zuri", "Tara", "Jade", "Kayla", "Anika"])
     }
 
     func testCardLocationsMatchTheWebApp() {
