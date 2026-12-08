@@ -51,15 +51,15 @@ struct TabBar: View {
 
     var body: some View {
         HStack {
-            item(.discover, "person.fill", "Discover")
             item(.calls, "phone.fill", "Calls and voicemails")
+            item(.discover, "person.fill", "Discover")
             item(.chats, "bubble.left.fill", "Chats")
             item(.likes, "heart.fill", "Likes")
             item(.me, "slider.horizontal.3", "Customize her")
         }
         .padding(.horizontal, 8)
         .padding(.top, 10)
-        .padding(.bottom, 4)
+        .padding(.bottom, 0)
         .background(Light.bg)
     }
 
@@ -180,7 +180,7 @@ struct DiscoverView: View {
                 }
             }
             .padding(.horizontal, 12)
-            .padding(.bottom, 6)
+            .padding(.bottom, 14)
         }
         .background(Light.bg)
         .task { load() }
@@ -227,7 +227,7 @@ struct DiscoverView: View {
                 .font(.system(size: 13, weight: .bold)).foregroundStyle(Light.sub).frame(maxWidth: .infinity)
             circle("person.fill", tint: Light.ink, label: "Your profile and coins") { onMe() }
         }
-        .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 10)
+        .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 16)
     }
 
     private func circle(_ icon: String, tint: Color, label: String, action: @escaping () -> Void) -> some View {
@@ -267,12 +267,13 @@ struct DiscoverView: View {
                     ForEach(0..<4) { i in Capsule().fill(.white.opacity(i == 0 ? 1 : 0.45)).frame(height: 4) }
                 }
                 Button { profile = c.id } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("\(c.persona.name), \(c.persona.age)").font(.system(size: 34, weight: .heavy)).foregroundStyle(.white)
+                    VStack(alignment: .leading, spacing: 4) {
+                        // Small and soft: the photo comes first.
+                        Text("\(c.persona.name), \(c.persona.age)").font(.system(size: 24, weight: .bold)).foregroundStyle(.white.opacity(0.85))
                         TagLine(tag: tag, vibe: vibe)
                     }
                 }
-                .buttonStyle(.plain).padding(.top, 16)
+                .buttonStyle(.plain).padding(.top, 10)
                 Spacer()
                 HStack(spacing: 20) {
                     round("xmark", Light.red, .white, "Not her look") { decide(c, .passed) }
@@ -289,7 +290,7 @@ struct DiscoverView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { profile = c.id }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .shadow(color: Color(hex: 0x28145A).opacity(0.18), radius: 15, y: 10)
     }
 
@@ -318,7 +319,7 @@ struct DiscoverView: View {
             Button("Go to chats") { onChats() }.buttonStyle(PillButton(bg: Light.bg, fg: Light.ink))
         }
         .padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.white, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     // MARK: Logic
@@ -469,13 +470,14 @@ struct PillButton: ButtonStyle {
     }
 }
 
-/// Her look and personality under her name: one quiet line of small capitals.
+/// Her location under her name: one quiet line of small capitals. Ethnicity stays a filter only
+/// and is never shown.
 struct TagLine: View {
     let tag: String
     let vibe: String
     var body: some View {
-        Text("\(tag) · \(vibe)".uppercased())
-            .font(.system(size: 12, weight: .bold)).tracking(1.4).foregroundStyle(.white.opacity(0.9))
+        Text(vibe.uppercased())
+            .font(.system(size: 10.5, weight: .bold)).tracking(1.1).foregroundStyle(.white.opacity(0.8))
     }
 }
 
@@ -624,8 +626,8 @@ struct ProfileView: View {
                         Color(hex: 0xC9C4DE)
                         if let image { Image(uiImage: image).resizable().scaledToFill() }
                         LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("\(card.persona.name), \(card.persona.age)").font(.system(size: 32, weight: .heavy)).foregroundStyle(.white)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(card.persona.name), \(card.persona.age)").font(.system(size: 24, weight: .bold)).foregroundStyle(.white.opacity(0.85))
                             TagLine(tag: tag, vibe: vibe)
                         }
                         .padding(20)
@@ -652,7 +654,7 @@ struct ProfileView: View {
                                 }
                             }
                             .aspectRatio(4 / 5, contentMode: .fit)
-                            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .accessibilityLabel("\(card.persona.name): \(Discover.photoLabels[kind] ?? kind)")
                         }
                     }
@@ -961,13 +963,13 @@ struct ChatListView: View {
                         LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("\(r.persona.name), \(r.persona.age)").font(.system(size: 18, weight: .heavy))
-                            Text(Discover.tags(r.persona).0).font(.system(size: 11, weight: .bold))
+                            Text(Discover.tags(r.persona).1).font(.system(size: 11, weight: .bold))
                                 .padding(.horizontal, 8).padding(.vertical, 2).background(Light.blue, in: RoundedRectangle(cornerRadius: 8))
                         }
                         .foregroundStyle(.white).padding(12)
                     }
                     .aspectRatio(3 / 4, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }

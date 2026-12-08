@@ -44,7 +44,7 @@ function LikesPage() {
         </p>
         <div className="grid grid-cols-2 gap-3">
           {rows?.map((r) => {
-            const [tag] = cardTags(r.persona);
+            const [, tag] = cardTags(r.persona); // her location, never her ethnicity
             return (
               <button
                 key={r.id}

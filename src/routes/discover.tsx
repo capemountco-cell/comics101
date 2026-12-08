@@ -317,8 +317,9 @@ function DiscoverPage() {
   return (
     <LightScreen>
       <header
-        className="flex items-center gap-3 px-4 pb-2.5"
-        style={{ paddingTop: "max(18px, env(safe-area-inset-top))" }}
+        className="flex items-center gap-3 px-4 pb-4"
+        // Snug under the status bar, with room above the card.
+        style={{ paddingTop: "max(10px, calc(env(safe-area-inset-top) - 14px))" }}
       >
         <button
           onClick={undo}
@@ -358,7 +359,7 @@ function DiscoverPage() {
 
       <div className="relative mx-3 flex-1">
         {behind && (
-          <div className="absolute inset-0 scale-[.96] overflow-hidden rounded-[26px] bg-[#C9C4DE]">
+          <div className="absolute inset-0 scale-[.96] overflow-hidden rounded-[16px] bg-[#C9C4DE]">
             {behind.portrait && (
               <img
                 src={imgSrc(behind.portrait)}
@@ -377,7 +378,7 @@ function DiscoverPage() {
               dragStart.current = null;
               setDrag(0);
             }}
-            className="absolute inset-0 touch-none overflow-hidden rounded-[26px] bg-[#8E86B5] shadow-[0_10px_30px_rgba(40,20,90,.18)] select-none"
+            className="absolute inset-0 touch-none overflow-hidden rounded-[16px] bg-[#8E86B5] shadow-[0_10px_30px_rgba(40,20,90,.18)] select-none"
             style={{
               transform: `translateX(${drag}px) rotate(${drag / 18}deg)`,
               transition: dragStart.current === null ? "transform .25s" : "none",
@@ -404,7 +405,7 @@ function DiscoverPage() {
             />
           </div>
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-[26px] bg-white p-8 text-center shadow-[0_10px_30px_rgba(40,20,90,.12)]">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-[16px] bg-white p-8 text-center shadow-[0_10px_30px_rgba(40,20,90,.12)]">
             <div className="text-5xl">💜</div>
             <div className="text-2xl font-extrabold">That's everyone</div>
             <p className="m-0 text-sm text-[#5B5670]">
@@ -555,12 +556,13 @@ function CardFace({
 
       <button
         onClick={onProfile}
-        className="absolute top-[34px] right-[18px] left-[18px] border-0 bg-transparent p-0 text-left text-white"
+        className="absolute top-[28px] right-[18px] left-[18px] border-0 bg-transparent p-0 text-left text-white"
       >
-        <div className="text-[34px] font-extrabold tracking-tight">
+        {/* Small and soft: the photo comes first. */}
+        <div className="text-[24px] leading-tight font-bold tracking-tight text-white/85">
           {card.persona.name}, {personaAge(card.persona)}
         </div>
-        <Tags tag={tag} place={place} className="mt-1.5" />
+        <Tags tag={tag} place={place} className="mt-1" />
       </button>
 
       <div className="absolute inset-x-0 bottom-[34px] flex items-center justify-center gap-5">
@@ -607,10 +609,11 @@ function CardFace({
 }
 
 /** Her look and personality under her name: one quiet line of small capitals. */
-function Tags({ tag, place, className = "" }: { tag: string; place: string; className?: string }) {
+/** Her location under her name. Ethnicity stays a filter only and is never shown. */
+function Tags({ place, className = "" }: { tag?: string; place: string; className?: string }) {
   return (
-    <div className={`text-[12px] font-bold tracking-[.12em] text-white/90 uppercase ${className}`}>
-      {tag} · {place}
+    <div className={`text-[10.5px] font-bold tracking-[.1em] text-white/80 uppercase ${className}`}>
+      {place}
     </div>
   );
 }
@@ -883,7 +886,7 @@ function ProfileSheet({
           </svg>
         </button>
         <div className="absolute right-5 bottom-4 left-5 text-white">
-          <div className="text-[32px] font-extrabold tracking-tight">
+          <div className="text-[24px] leading-tight font-bold tracking-tight text-white/85">
             {card.persona.name}, {personaAge(card.persona)}
           </div>
           <Tags tag={tag} place={place} className="mt-1" />
@@ -906,7 +909,7 @@ function ProfileSheet({
           {PROFILE_PHOTOS.map((kind) => (
             <figure
               key={kind}
-              className="relative m-0 aspect-[4/5] overflow-hidden rounded-[22px] bg-[#D9D5EA]"
+              className="relative m-0 aspect-[4/5] overflow-hidden rounded-[16px] bg-[#D9D5EA]"
             >
               {card.photos?.[kind] ? (
                 <img
