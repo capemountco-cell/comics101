@@ -6,7 +6,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    /// In the Customize her tab: a row that opens Discover's filters ("Who you see in Discover").
+    /// In the Customize her tab: a row that opens Discover's filters ("Choose your type").
     var onDiscoverFilters: (() -> Void)?
 
     init(onDiscoverFilters: (() -> Void)? = nil) {
@@ -44,11 +44,14 @@ struct SettingsView: View {
                             HStack(spacing: 12) {
                                 Image(systemName: "slider.horizontal.3").font(.system(size: 15, weight: .bold)).foregroundStyle(Light.purple)
                                     .frame(width: 34, height: 34).background(Color(hex: 0xF3EEFF), in: Circle())
-                                Text("Who you see in Discover").font(.system(size: 15, weight: .heavy))
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("Choose your type").font(.system(size: 15, weight: .heavy))
+                                    Text("Age, hair, body & personality").font(.system(size: 12, weight: .semibold)).foregroundStyle(Light.sub)
+                                }
                                 Spacer()
                                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(Light.faint)
                             }
-                            .foregroundStyle(Light.ink).padding(.horizontal, 16).frame(height: 58)
+                            .foregroundStyle(Light.ink).padding(.horizontal, 16).frame(height: 64)
                             .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                             .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
                         }

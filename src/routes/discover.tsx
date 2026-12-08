@@ -95,7 +95,7 @@ function DiscoverPage() {
     return () => document.removeEventListener("visibilitychange", onShow);
   }, []);
 
-  // "Who you see in Discover" (in the Customize tab) opens the filters here.
+  // "Choose your type" (in the Customize tab) opens the filters here.
   useEffect(() => {
     const url = new URL(window.location.href);
     if (url.searchParams.get("filters") === "1") {
