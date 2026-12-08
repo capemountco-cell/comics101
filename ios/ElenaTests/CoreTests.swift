@@ -127,7 +127,8 @@ final class PersonaTests: XCTestCase {
         XCTAssertEqual(p.name, "Mia")
         XCTAssertEqual(p[.age], "26-30")
         XCTAssertEqual(p[.eyes], "green")
-        XCTAssertEqual(p.age, 27)
+        // Ages vary by name inside her band (25–29), like personaAge on the web.
+        XCTAssertEqual(p.age, 29)
     }
 
     func testAppearanceMatchesTheWebWording() {
