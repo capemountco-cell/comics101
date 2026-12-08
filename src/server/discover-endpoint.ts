@@ -13,6 +13,7 @@ import {
   PROFILE_PHOTOS,
   type ProfilePhotoKind,
 } from "@/lib/discover";
+import { bioSpark } from "@/lib/bio-spark";
 import { cleanText } from "@/lib/personal";
 import {
   parsePersona,
@@ -58,7 +59,7 @@ const BASE_SHOTS: Record<ProfilePhotoKind, PhotoRequest> = {
   },
 };
 
-const BLURB_PROMPT = `You write the one-line bio on a dating-app style profile for a fictional adult AI companion. Rules: exactly one sentence, under 22 words, playful and specific; hint at her personality and one or two concrete things she loves; flirty is fine but never explicit; no emojis, no dashes, no quotation marks, no hashtags; don't start with her name. Reply as JSON: {"blurb": "..."}`;
+const BLURB_PROMPT = `You write the one-line bio on a dating-app style profile for a fictional adult AI companion. Every profile must sound like a different woman wrote it, so build the line around the FORMAT and the ODDITY you are given (you may also use her job or hobbies). Rules: one or two short sentences, under 24 words, in her own first-person voice; funny, silly or specific beats sweet; flirty is fine but never explicit; no emojis, no dashes, no quotation marks, no hashtags; don't start with her name or with an adjective describing her; never use "by day", "by night", "lover of", "passionate about", "sweet" or "adventurous". Reply as JSON: {"blurb": "..."}`;
 
 const HELLO_PROMPT = `You write a 10-second voice note (about 25 spoken words) a fictional adult woman leaves for a man who is looking at her profile in a dating-style app. She introduces herself by first name, says one specific, playful thing about herself, and ends with a flirty invitation to swipe right and say hi. Warm and teasing, never explicit. Natural speech with commas and full stops. No emojis, no stage directions, no dashes, no quotation marks. Reply as JSON: {"script": "..."}`;
 
@@ -226,7 +227,12 @@ function stream(work: () => Promise<Record<string, unknown>>): Response {
 
 async function blurbFor(p: Persona): Promise<string> {
   try {
-    const r = await chatJSON<{ blurb?: string }>(BLURB_PROMPT, describe(p));
+    const spark = bioSpark();
+    const r = await chatJSON<{ blurb?: string }>(
+      BLURB_PROMPT,
+      `${describe(p)}\nFORMAT: ${spark.format}\nODDITY: she ${spark.oddity}`,
+      { temperature: 1 },
+    );
     const b = undash(cleanText(r.blurb, 200));
     if (b) return b;
   } catch (err) {
