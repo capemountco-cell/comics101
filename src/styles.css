@@ -172,3 +172,21 @@
     color-scheme: dark;
   }
 }
+
+/* Discover look picker: a sticker pops in when its pick changes. */
+@keyframes look-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.look-pop {
+  animation: look-pop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
