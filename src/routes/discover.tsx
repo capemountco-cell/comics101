@@ -556,12 +556,13 @@ function CardFace({
 
       <button
         onClick={onProfile}
-        className="absolute top-[34px] right-[18px] left-[18px] border-0 bg-transparent p-0 text-left text-white"
+        className="absolute top-[28px] right-[18px] left-[18px] border-0 bg-transparent p-0 text-left text-white"
       >
-        <div className="text-[34px] font-extrabold tracking-tight">
+        {/* Small and soft: the photo comes first. */}
+        <div className="text-[24px] leading-tight font-bold tracking-tight text-white/85">
           {card.persona.name}, {personaAge(card.persona)}
         </div>
-        <Tags tag={tag} place={place} className="mt-1.5" />
+        <Tags tag={tag} place={place} className="mt-1" />
       </button>
 
       <div className="absolute inset-x-0 bottom-[34px] flex items-center justify-center gap-5">
@@ -610,7 +611,7 @@ function CardFace({
 /** Her look and personality under her name: one quiet line of small capitals. */
 function Tags({ tag, place, className = "" }: { tag: string; place: string; className?: string }) {
   return (
-    <div className={`text-[12px] font-bold tracking-[.12em] text-white/90 uppercase ${className}`}>
+    <div className={`text-[10.5px] font-bold tracking-[.1em] text-white/80 uppercase ${className}`}>
       {tag} · {place}
     </div>
   );
@@ -884,7 +885,7 @@ function ProfileSheet({
           </svg>
         </button>
         <div className="absolute right-5 bottom-4 left-5 text-white">
-          <div className="text-[32px] font-extrabold tracking-tight">
+          <div className="text-[24px] leading-tight font-bold tracking-tight text-white/85">
             {card.persona.name}, {personaAge(card.persona)}
           </div>
           <Tags tag={tag} place={place} className="mt-1" />

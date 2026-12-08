@@ -267,12 +267,13 @@ struct DiscoverView: View {
                     ForEach(0..<4) { i in Capsule().fill(.white.opacity(i == 0 ? 1 : 0.45)).frame(height: 4) }
                 }
                 Button { profile = c.id } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("\(c.persona.name), \(c.persona.age)").font(.system(size: 34, weight: .heavy)).foregroundStyle(.white)
+                    VStack(alignment: .leading, spacing: 4) {
+                        // Small and soft: the photo comes first.
+                        Text("\(c.persona.name), \(c.persona.age)").font(.system(size: 24, weight: .bold)).foregroundStyle(.white.opacity(0.85))
                         TagLine(tag: tag, vibe: vibe)
                     }
                 }
-                .buttonStyle(.plain).padding(.top, 16)
+                .buttonStyle(.plain).padding(.top, 10)
                 Spacer()
                 HStack(spacing: 20) {
                     round("xmark", Light.red, .white, "Not her look") { decide(c, .passed) }
@@ -475,7 +476,7 @@ struct TagLine: View {
     let vibe: String
     var body: some View {
         Text("\(tag) · \(vibe)".uppercased())
-            .font(.system(size: 12, weight: .bold)).tracking(1.4).foregroundStyle(.white.opacity(0.9))
+            .font(.system(size: 10.5, weight: .bold)).tracking(1.1).foregroundStyle(.white.opacity(0.8))
     }
 }
 
@@ -624,8 +625,8 @@ struct ProfileView: View {
                         Color(hex: 0xC9C4DE)
                         if let image { Image(uiImage: image).resizable().scaledToFill() }
                         LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("\(card.persona.name), \(card.persona.age)").font(.system(size: 32, weight: .heavy)).foregroundStyle(.white)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(card.persona.name), \(card.persona.age)").font(.system(size: 24, weight: .bold)).foregroundStyle(.white.opacity(0.85))
                             TagLine(tag: tag, vibe: vibe)
                         }
                         .padding(20)
