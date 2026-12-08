@@ -317,8 +317,9 @@ function DiscoverPage() {
   return (
     <LightScreen>
       <header
-        className="flex items-center gap-3 px-4 pb-2.5"
-        style={{ paddingTop: "max(18px, env(safe-area-inset-top))" }}
+        className="flex items-center gap-3 px-4 pb-4"
+        // Snug under the status bar, with room above the card.
+        style={{ paddingTop: "max(10px, calc(env(safe-area-inset-top) - 14px))" }}
       >
         <button
           onClick={undo}

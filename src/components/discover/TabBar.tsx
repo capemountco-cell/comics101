@@ -12,9 +12,9 @@ export function TabBar({
   return (
     <nav
       aria-label="Main"
-      className="grid grid-cols-5 px-2 pt-3"
-      // Icons sit centred in the bar: the home indicator's inset is mostly empty space already.
-      style={{ paddingBottom: "max(12px, calc(env(safe-area-inset-bottom) - 10px))" }}
+      className="grid grid-cols-5 px-2 pt-5"
+      // Clear of the card above, low over the home indicator / browser bar below.
+      style={{ paddingBottom: "max(4px, calc(env(safe-area-inset-bottom) - 24px))" }}
     >
       <Link
         to="/discover"

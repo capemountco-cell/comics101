@@ -59,7 +59,7 @@ struct TabBar: View {
         }
         .padding(.horizontal, 8)
         .padding(.top, 10)
-        .padding(.bottom, 4)
+        .padding(.bottom, 0)
         .background(Light.bg)
     }
 
@@ -180,7 +180,7 @@ struct DiscoverView: View {
                 }
             }
             .padding(.horizontal, 12)
-            .padding(.bottom, 6)
+            .padding(.bottom, 14)
         }
         .background(Light.bg)
         .task { load() }
@@ -227,7 +227,7 @@ struct DiscoverView: View {
                 .font(.system(size: 13, weight: .bold)).foregroundStyle(Light.sub).frame(maxWidth: .infinity)
             circle("person.fill", tint: Light.ink, label: "Your profile and coins") { onMe() }
         }
-        .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 10)
+        .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 16)
     }
 
     private func circle(_ icon: String, tint: Color, label: String, action: @escaping () -> Void) -> some View {
