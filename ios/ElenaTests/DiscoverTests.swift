@@ -38,7 +38,13 @@ final class DiscoverTests: XCTestCase {
     func testCardLocationsMatchTheWebApp() {
         let next = Discover.buildDeck(seed: 4242, filters: [:], from: 12)
         XCTAssertEqual(next.map { Discover.tags($0.persona).1 },
-                       ["CO, USA", "TN, USA", "NY, USA", "FL, USA", "NY, USA", "LA, USA", "Amsterdam, NL", "TX, USA", "Copenhagen, Denmark", "TN, USA", "IL, USA"])
+                       ["CA, USA", "ON, Canada", "NY, USA", "FL, USA", "NY, USA", "LA, USA", "Berlin, Germany", "TX, USA", "Barcelona, Spain", "TN, USA", "IL, USA"])
         XCTAssertEqual(Discover.location(.default), "Lisbon, Portugal")
+    }
+
+    func testAgesMatchTheWebApp() {
+        let next = Discover.buildDeck(seed: 4242, filters: [:], from: 12)
+        XCTAssertEqual(next.map(\.persona.age), [26, 29, 24, 40, 22, 24, 21, 28, 32, 28, 25])
+        XCTAssertEqual(Persona.default.age, 27)
     }
 }

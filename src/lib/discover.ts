@@ -196,6 +196,8 @@ const pickFrom = <T>(list: readonly T[], r: () => number): T =>
  * mostly the biggest choices. Shares must add up to 1; same weights in the iOS app.
  */
 const WEIGHTS: Partial<Record<PersonaKey, Record<string, number>>> = {
+  // Ages spread across every band, leaning younger (20–24, 25–29, 30–34, 35–42).
+  age: { "21-25": 0.34, "26-30": 0.34, "31-35": 0.2, "36-45": 0.12 },
   bust: { medium: 0.4, large: 0.35, "very-large": 0.15, huge: 0.1 },
   // Most women have no tattoos; the rest each get their own design (see persona-style).
   tattoos: { none: 0.55, small: 0.3, several: 0.15 },

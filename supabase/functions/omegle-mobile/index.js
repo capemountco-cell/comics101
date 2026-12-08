@@ -2996,10 +2996,12 @@ var opt = (id, label, prompt = label.toLowerCase()) => ({
 });
 var PERSONA_OPTIONS = {
   age: [
-    opt("21-25", "21\u201325", "23-year-old"),
-    opt("26-30", "26\u201330", "27-year-old"),
-    opt("31-35", "31\u201335", "33-year-old"),
-    opt("36-45", "36\u201345", "40-year-old")
+    // Ids are kept from the old 21-25 / 26-30 / 31-35 / 36-45 bands so saved profiles still
+    // load; labels and ages are 20–24 / 25–29 / 30–34 / 35–42 (see AGE_RANGES, personaAge).
+    opt("21-25", "20\u201324"),
+    opt("26-30", "25\u201329"),
+    opt("31-35", "30\u201334"),
+    opt("36-45", "35\u201342")
   ],
   ethnicity: [
     opt("nordic", "Scandinavian", "Scandinavian-looking"),
@@ -3127,8 +3129,19 @@ function parsePersona(raw) {
   }
   return out;
 }
+var isDefaultPersona = (p) => Object.keys(DEFAULT_PERSONA).every((k) => p[k] === DEFAULT_PERSONA[k]);
+var AGE_RANGES = {
+  "21-25": [20, 24],
+  "26-30": [25, 29],
+  "31-35": [30, 34],
+  "36-45": [35, 42]
+};
 function personaAge(p) {
-  return Number(pick("age", p.age).prompt.slice(0, 2));
+  if (isDefaultPersona(p)) return character.age;
+  const [lo, hi] = AGE_RANGES[pick("age", p.age).id] ?? [25, 29];
+  let sum = 0;
+  for (let i = 0; i < p.name.length; i++) sum += p.name.charCodeAt(i);
+  return lo + sum % (hi - lo + 1);
 }
 var ELENA_JEWELRY = "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant";
 var JEWELRY = [
@@ -3160,7 +3173,7 @@ function personaJewelry(p) {
 function personaAppearance(p, opts = {}) {
   const style = personaStyle(p);
   return [
-    `${pick("age", p.age).prompt} ${pick("ethnicity", p.ethnicity).prompt} woman`,
+    `${personaAge(p)}-year-old ${pick("ethnicity", p.ethnicity).prompt} woman`,
     `${pick("hairColor", p.hairColor).prompt}, ${style?.hair ?? pick("hairStyle", p.hairStyle).prompt}`,
     pick("eyes", p.eyes).prompt,
     SKIN[p.ethnicity] ?? SKIN["nordic"],
