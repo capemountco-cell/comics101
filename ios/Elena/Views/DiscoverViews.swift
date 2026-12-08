@@ -289,7 +289,7 @@ struct DiscoverView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { profile = c.id }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .shadow(color: Color(hex: 0x28145A).opacity(0.18), radius: 15, y: 10)
     }
 
@@ -318,7 +318,7 @@ struct DiscoverView: View {
             Button("Go to chats") { onChats() }.buttonStyle(PillButton(bg: Light.bg, fg: Light.ink))
         }
         .padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.white, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     // MARK: Logic
@@ -652,7 +652,7 @@ struct ProfileView: View {
                                 }
                             }
                             .aspectRatio(4 / 5, contentMode: .fit)
-                            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .accessibilityLabel("\(card.persona.name): \(Discover.photoLabels[kind] ?? kind)")
                         }
                     }
@@ -967,7 +967,7 @@ struct ChatListView: View {
                         .foregroundStyle(.white).padding(12)
                     }
                     .aspectRatio(3 / 4, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }

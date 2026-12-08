@@ -358,7 +358,7 @@ function DiscoverPage() {
 
       <div className="relative mx-3 flex-1">
         {behind && (
-          <div className="absolute inset-0 scale-[.96] overflow-hidden rounded-[26px] bg-[#C9C4DE]">
+          <div className="absolute inset-0 scale-[.96] overflow-hidden rounded-[16px] bg-[#C9C4DE]">
             {behind.portrait && (
               <img
                 src={imgSrc(behind.portrait)}
@@ -377,7 +377,7 @@ function DiscoverPage() {
               dragStart.current = null;
               setDrag(0);
             }}
-            className="absolute inset-0 touch-none overflow-hidden rounded-[26px] bg-[#8E86B5] shadow-[0_10px_30px_rgba(40,20,90,.18)] select-none"
+            className="absolute inset-0 touch-none overflow-hidden rounded-[16px] bg-[#8E86B5] shadow-[0_10px_30px_rgba(40,20,90,.18)] select-none"
             style={{
               transform: `translateX(${drag}px) rotate(${drag / 18}deg)`,
               transition: dragStart.current === null ? "transform .25s" : "none",
@@ -404,7 +404,7 @@ function DiscoverPage() {
             />
           </div>
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-[26px] bg-white p-8 text-center shadow-[0_10px_30px_rgba(40,20,90,.12)]">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-[16px] bg-white p-8 text-center shadow-[0_10px_30px_rgba(40,20,90,.12)]">
             <div className="text-5xl">💜</div>
             <div className="text-2xl font-extrabold">That's everyone</div>
             <p className="m-0 text-sm text-[#5B5670]">
@@ -906,7 +906,7 @@ function ProfileSheet({
           {PROFILE_PHOTOS.map((kind) => (
             <figure
               key={kind}
-              className="relative m-0 aspect-[4/5] overflow-hidden rounded-[22px] bg-[#D9D5EA]"
+              className="relative m-0 aspect-[4/5] overflow-hidden rounded-[16px] bg-[#D9D5EA]"
             >
               {card.photos?.[kind] ? (
                 <img
