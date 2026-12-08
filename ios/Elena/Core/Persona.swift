@@ -78,7 +78,7 @@ enum PersonaCatalog {
               "brunette hair with sun-kissed honey balayage highlights"),
         ],
         .body: [
-            o("hourglass", "Curvy hourglass", "curvy hourglass figure"),
+            o("hourglass", "Curvy", "curvy hourglass figure"),
             o("voluptuous", "Voluptuous", "voluptuous, full-figured body"),
             o("slim", "Slim", "slim, slender figure"),
             o("thick", "Thick", "thick, curvy body with full hips and thighs"),
