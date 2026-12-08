@@ -2,6 +2,7 @@ import { imageSrc, isImagePath } from "@/lib/image-src";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 
+import { LookPicker } from "@/components/discover/LookPicker";
 import { LightScreen, TabBar } from "@/components/discover/TabBar";
 import { APP_NAME, character } from "@/lib/character";
 import { base64ToBlob } from "@/lib/media";
@@ -464,7 +465,7 @@ function DiscoverPage() {
       )}
 
       {filtersOpen && (
-        <FiltersSheet
+        <LookPicker
           initial={filters}
           onClose={() => setFiltersOpen(false)}
           onDeal={(f) => void deal(f)}
@@ -1035,129 +1036,6 @@ function MatchScreen({
       >
         Keep swiping
       </button>
-    </div>
-  );
-}
-
-function FiltersSheet({
-  initial,
-  onClose,
-  onDeal,
-}: {
-  initial: DeckFilters;
-  onClose: () => void;
-  onDeal: (f: DeckFilters) => void;
-}) {
-  const [f, setF] = useState<DeckFilters>(initial);
-  // Swipe the sheet down by its top (handle and title) to close it.
-  const [dragY, setDragY] = useState(0);
-  const dragFrom = useRef<number | null>(null);
-  const onDown = (e: PointerEvent<HTMLDivElement>) => {
-    dragFrom.current = e.clientY;
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (dragFrom.current !== null) setDragY(Math.max(0, e.clientY - dragFrom.current));
-  };
-  const onUp = () => {
-    if (dragFrom.current === null) return;
-    dragFrom.current = null;
-    if (dragY > 90) onClose();
-    else setDragY(0);
-  };
-  return (
-    <div
-      className="fixed inset-0 z-40 mx-auto flex max-w-[480px] flex-col bg-[#1B1530]/35"
-      role="dialog"
-      aria-label="Shuffle her look"
-      onClick={onClose}
-    >
-      <div
-        className="mt-auto flex max-h-[88vh] flex-col rounded-t-[28px] bg-[#EEEDF6]"
-        style={{
-          fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-          transform: `translateY(${dragY}px)`,
-          transition: dragFrom.current === null ? "transform .2s ease-out" : "none",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div
-          className="touch-none px-4 pt-2.5 select-none"
-          onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-        >
-          <div aria-hidden className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#C9C4DE]" />
-          <div className="flex items-center">
-            <h2 className="m-0 flex-1 text-2xl font-extrabold">Shuffle her look</h2>
-            <button
-              onClick={() => setF({})}
-              onPointerDown={(e) => e.stopPropagation()}
-              aria-label="All random"
-              className="grid h-10 w-10 place-items-center rounded-full border-0 bg-white text-[#7B2FF2] shadow-[0_2px_8px_rgba(40,20,90,.08)]"
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
-              </svg>
-            </button>
-          </div>
-          <p className="mt-1 mb-3 text-[13px] text-[#5B5670]">
-            Pick what you like. Anything left on Any is a surprise.
-          </p>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4">
-          {FILTER_KEYS.map((k) => (
-            <div key={k} className="mb-3.5">
-              <div className="mb-1.5 text-xs font-extrabold tracking-[.06em] text-[#5B5670] uppercase">
-                {PERSONA_LABELS[k]}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {[{ id: "", label: "Any" }, ...PERSONA_OPTIONS[k]].map((o) => {
-                  const on = (f[k] ?? "") === o.id;
-                  return (
-                    <button
-                      key={o.id || "any"}
-                      onClick={() => {
-                        const next = { ...f };
-                        if (o.id) next[k] = o.id;
-                        else delete next[k];
-                        setF(next);
-                      }}
-                      aria-pressed={on}
-                      className={`h-9 rounded-full border-0 px-3.5 text-[13px] font-bold ${on ? "bg-[#7B2FF2] text-white" : "bg-white text-[#111]"}`}
-                    >
-                      {o.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-        {/* Always on screen, under the scrolling options. */}
-        <div
-          className="px-4 pt-3"
-          style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}
-        >
-          <button
-            onClick={() => onDeal(f)}
-            className="h-14 w-full rounded-full border-0 bg-[#7B2FF2] text-base font-extrabold text-white shadow-[0_6px_18px_rgba(123,47,242,.35)]"
-          >
-            See 12 new matches
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

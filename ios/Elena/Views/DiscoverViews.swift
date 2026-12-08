@@ -214,8 +214,8 @@ struct DiscoverView: View {
         .fullScreenCover(item: $match) { c in
             MatchView(card: c, image: image(c), onChat: { match = nil; Task { await chat(c) } }, onKeep: { match = nil })
         }
-        .sheet(isPresented: $filtersOpen) {
-            FiltersView(initial: filters) { f in filtersOpen = false; deal(f) }
+        .fullScreenCover(isPresented: $filtersOpen) {
+            FiltersView(initial: filters, onClose: { filtersOpen = false }) { f in filtersOpen = false; deal(f) }
         }
     }
 
@@ -746,50 +746,6 @@ struct MatchView: View {
 }
 
 // MARK: Filters
-
-struct FiltersView: View {
-    let initial: [PersonaKey: String]
-    let onDeal: ([PersonaKey: String]) -> Void
-    @State private var f: [PersonaKey: String] = [:]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text("Shuffle her look").font(.system(size: 24, weight: .heavy))
-                    Spacer()
-                    Button { f = [:] } label: {
-                        Image(systemName: "shuffle").font(.system(size: 17, weight: .bold)).foregroundStyle(Light.purple)
-                            .frame(width: 40, height: 40).background(.white, in: Circle())
-                    }
-                    .accessibilityLabel("All random")
-                }
-                Text("Pick what you like. Anything left on Any is a surprise.").font(.system(size: 13)).foregroundStyle(Light.sub)
-                ForEach(Discover.filterKeys, id: \.self) { key in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(key.label.uppercased()).font(.system(size: 12, weight: .heavy)).foregroundStyle(Light.sub)
-                        FlowChips(options: [("", "Any")] + key.options.map { ($0.id, $0.label) }, selected: f[key] ?? "") { id in
-                            f[key] = id.isEmpty ? nil : id
-                        }
-                    }
-                }
-            }
-            .padding(20)
-        }
-        // Always on screen, under the scrolling options.
-        .safeAreaInset(edge: .bottom) {
-            Button("See 12 new matches") { onDeal(f) }.buttonStyle(PillButton(bg: Light.purple, fg: .white))
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 6)
-                .background(Light.bg)
-        }
-        .presentationDragIndicator(.visible)
-        .foregroundStyle(Light.ink)
-        .background(Light.bg)
-        .onAppear { f = initial }
-        .presentationDetents([.large])
-    }
-}
 
 /// Wrapping chips (simple flow layout).
 struct FlowChips: View {
