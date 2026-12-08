@@ -2252,6 +2252,743 @@ init_define_import_meta_env();
 
 // src/lib/persona.ts
 init_define_import_meta_env();
+
+// src/lib/persona-style.ts
+init_define_import_meta_env();
+var LOOKS = [
+  {
+    aesthetic: "edgy alt style: chunky boots, silver rings, ripped tights",
+    tops: [
+      "a cropped mesh long-sleeve top",
+      "a leather corset top",
+      "a ripped fishnet top under a tank",
+      "an oversized flannel shirt tied at the waist"
+    ],
+    bottoms: [
+      "a black pleated mini skirt",
+      "black cargo pants with chains",
+      "ripped black skinny jeans"
+    ],
+    colours: ["black", "deep burgundy", "charcoal", "blood-red"],
+    casualScene: "outside a record store covered in gig posters"
+  },
+  {
+    aesthetic: "preppy, polished style",
+    tops: [
+      "a striped button-down shirt",
+      "a cropped tweed jacket over a tank",
+      "a fitted polo shirt",
+      "a ribbed knit vest over a T-shirt"
+    ],
+    bottoms: ["a tennis skirt", "tailored chino shorts", "a plaid A-line skirt"],
+    colours: ["navy", "baby-blue", "hunter-green", "white"],
+    casualScene: "a leafy university quad with old brick buildings"
+  },
+  {
+    aesthetic: "boho free-spirit style: layered necklaces, woven bags",
+    tops: [
+      "an embroidered peasant blouse",
+      "a crochet halter top",
+      "a sheer kimono over a bralette",
+      "an off-shoulder ruffled top"
+    ],
+    bottoms: ["wide palazzo pants", "a fringed suede skirt", "patchwork denim shorts"],
+    colours: ["mustard", "rust", "sage", "terracotta"],
+    casualScene: "a sunny flower market full of colour"
+  },
+  {
+    aesthetic: "sporty gym-girl style",
+    tops: [
+      "a racerback sports bra",
+      "a cropped zip-up track jacket",
+      "a seamless long-sleeve crop top",
+      "an oversized gym tank"
+    ],
+    bottoms: ["biker shorts", "high-waisted flare leggings", "loose joggers"],
+    colours: ["lilac", "cobalt-blue", "coral", "heather-grey"],
+    casualScene: "a bright modern gym with mirrors and weights"
+  },
+  {
+    aesthetic: "glamorous going-out style: heels, statement earrings",
+    tops: [
+      "a one-shoulder bodycon dress",
+      "a sequinned halter top",
+      "a backless satin top",
+      "a sheer ruched mini dress"
+    ],
+    bottoms: ["leather-look trousers", "a satin midi skirt with a slit", "a sequinned mini skirt"],
+    colours: ["silver", "hot-pink", "champagne", "royal-blue"],
+    casualScene: "a stylish cocktail bar with warm low lighting"
+  },
+  {
+    aesthetic: "clean minimalist style in neutral tones",
+    tops: [
+      "an oversized linen shirt",
+      "a fitted mock-neck top",
+      "a cashmere crewneck",
+      "a structured vest top"
+    ],
+    bottoms: ["wide-leg linen trousers", "a slip midi skirt", "straight-leg jeans"],
+    colours: ["oatmeal", "taupe", "ivory", "stone-grey"],
+    casualScene: "a quiet modern caf\xE9 with concrete walls and big windows"
+  },
+  {
+    aesthetic: "streetwear style: sneakers, caps, crossbody bags",
+    tops: [
+      "an oversized graphic hoodie",
+      "a cropped puffer jacket",
+      "a boxy basketball jersey",
+      "a zip-up windbreaker"
+    ],
+    bottoms: ["baggy parachute pants", "wide-leg carpenter jeans", "nylon track shorts"],
+    colours: ["olive", "orange", "black and white", "teal"],
+    casualScene: "a graffiti-covered city alley in afternoon sun"
+  },
+  {
+    aesthetic: "retro 70s style",
+    tops: [
+      "a halter-neck jumpsuit",
+      "a paisley wrap blouse",
+      "a suede fringe vest over a tee",
+      "a crochet tank"
+    ],
+    bottoms: ["high-waisted bell-bottoms", "corduroy flares", "a suede button-front mini skirt"],
+    colours: ["burnt-orange", "chocolate-brown", "avocado-green", "golden-yellow"],
+    casualScene: "next to a vintage car on a sunny boulevard"
+  },
+  {
+    aesthetic: "soft cottagecore style",
+    tops: [
+      "a smocked milkmaid top",
+      "a lace-trim cardigan over a cami",
+      "a linen pinafore dress",
+      "a ruffled prairie blouse"
+    ],
+    bottoms: ["a tiered maxi skirt", "a floral midi skirt", "high-waisted linen shorts"],
+    colours: ["butter-yellow", "dusty-rose", "cream", "lavender"],
+    casualScene: "a picnic blanket in a wildflower meadow"
+  },
+  {
+    aesthetic: "sharp business-chic style",
+    tops: [
+      "a pinstripe waistcoat",
+      "a silk pussy-bow blouse",
+      "a cropped double-breasted blazer",
+      "a fitted turtleneck"
+    ],
+    bottoms: ["a pencil skirt", "high-waisted cigarette trousers", "a pleated midi skirt"],
+    colours: ["charcoal", "camel", "burgundy", "ivory"],
+    casualScene: "a glass office lobby with a city view"
+  },
+  {
+    aesthetic: "outdoorsy adventurer style",
+    tops: [
+      "a fitted thermal henley",
+      "a puffer vest over a tank",
+      "a flannel overshirt",
+      "a technical half-zip"
+    ],
+    bottoms: ["hiking shorts", "slim cargo trousers", "a utility skort"],
+    colours: ["forest-green", "rust", "sand", "slate-blue"],
+    casualScene: "a mountain trail lookout with pine trees"
+  },
+  {
+    aesthetic: "dark romantic goth style: lace, velvet, dark lipstick",
+    tops: [
+      "a lace-up velvet bodice",
+      "a sheer lace blouse",
+      "a high-neck Victorian-style top",
+      "a cropped velvet cardigan"
+    ],
+    bottoms: ["a long layered tulle skirt", "a velvet mini skirt", "lace-trimmed flared trousers"],
+    colours: ["black", "plum", "oxblood", "midnight-blue"],
+    casualScene: "an old stone church courtyard at dusk"
+  },
+  {
+    aesthetic: "Y2K pop style: butterfly clips, tinted glasses",
+    tops: [
+      "a halter-neck handkerchief top",
+      "a velour zip hoodie",
+      "a rhinestone tube top",
+      "a ruched mesh top"
+    ],
+    bottoms: ["low-rise flared jeans", "a velour mini skirt", "cargo mini skirt"],
+    colours: ["baby-pink", "lime-green", "sky-blue", "silver"],
+    casualScene: "a neon-lit arcade"
+  },
+  {
+    aesthetic: "artsy creative style: mixed prints, bold colours",
+    tops: [
+      "a colour-block knit sweater",
+      "a mismatched-print button-up",
+      "a hand-painted denim jacket over a tee",
+      "an asymmetric wrap top"
+    ],
+    bottoms: [
+      "wide-leg patterned trousers",
+      "a bright pleated midi skirt",
+      "paint-splattered overalls"
+    ],
+    colours: ["cobalt and red", "tangerine", "emerald", "magenta"],
+    casualScene: "a sunlit art studio full of canvases"
+  },
+  {
+    aesthetic: "coastal surfer style: sun-bleached, barefoot",
+    tops: [
+      "a cropped linen button-up",
+      "a ribbed bikini-style tank",
+      "a loose crochet cover-up",
+      "a faded surf-brand tee"
+    ],
+    bottoms: ["frayed denim cut-offs", "a wrap sarong skirt", "loose linen drawstring shorts"],
+    colours: ["seafoam", "white", "sun-faded coral", "turquoise"],
+    casualScene: "a beach car park next to a van with surfboards"
+  },
+  {
+    aesthetic: "old-money elegant style: pearls, loafers",
+    tops: [
+      "a fine-knit polo sweater",
+      "a cable cardigan draped over a silk shell",
+      "a crisp poplin shirt",
+      "a boat-neck knit top"
+    ],
+    bottoms: [
+      "pressed wide-leg trousers",
+      "a pleated tennis-length skirt",
+      "white tailored shorts"
+    ],
+    colours: ["navy", "cream", "pale-yellow", "forest-green"],
+    casualScene: "the terrace of a country club overlooking a lawn"
+  },
+  {
+    aesthetic: "rocker-chic style: leather, band merch, eyeliner",
+    tops: [
+      "a vintage band tank with cut-out sides",
+      "a cropped leather biker jacket over a bralette",
+      "a sheer black blouse",
+      "a distressed muscle tee"
+    ],
+    bottoms: ["leather shorts", "skin-tight acid-wash jeans", "a zip-front denim skirt"],
+    colours: ["black", "washed-grey", "red", "white"],
+    casualScene: "backstage at a small music venue"
+  },
+  {
+    aesthetic: "Parisian chic style: effortless, red lip",
+    tops: [
+      "a Breton striped top",
+      "a silk camisole under a cropped blazer",
+      "a square-neck puff-sleeve top",
+      "a fine-knit cardigan buttoned up"
+    ],
+    bottoms: ["high-waisted straight jeans", "a bias-cut midi skirt", "cropped cigarette pants"],
+    colours: ["navy and white", "red", "black", "cream"],
+    casualScene: "a caf\xE9 terrace on a cobblestone street"
+  },
+  {
+    aesthetic: "cosy homebody style: oversized knits, fuzzy socks",
+    tops: [
+      "an oversized chunky hoodie",
+      "a slouchy off-shoulder sweatshirt",
+      "a waffle-knit henley",
+      "a fleece quarter-zip"
+    ],
+    bottoms: ["flared lounge pants", "sweat shorts", "ribbed knit joggers"],
+    colours: ["mocha", "sage", "dusty-blue", "oat"],
+    casualScene: "a cosy living room with fairy lights and a blanket"
+  },
+  {
+    aesthetic: "festival raver style: glitter, body chains",
+    tops: [
+      "a metallic halter crop top",
+      "a beaded bralette",
+      "a holographic mesh top",
+      "a fringe crop top"
+    ],
+    bottoms: ["sparkly hot shorts", "a holographic mini skirt", "flowing harem pants"],
+    colours: ["iridescent", "neon-pink", "electric-blue", "gold"],
+    casualScene: "a festival campsite with tents and flags"
+  }
+];
+var MAKEUP = [
+  "a bare, no-makeup look",
+  "a bold red lip and clean skin",
+  "sharp black winged eyeliner",
+  "full glam makeup with lashes and contour",
+  "dewy glowing skin and glossy lips",
+  "smoky eye makeup",
+  "soft natural makeup with a pink blush",
+  "dark berry lipstick",
+  "glittery shimmer on her eyelids",
+  "brown lip liner and a glossy nude lip"
+];
+var FEATURES = [
+  "freckles across her nose and cheeks",
+  "a small beauty mark above her lip",
+  "deep dimples when she smiles",
+  "thin-framed round glasses",
+  "a delicate septum ring",
+  "full straight-cut bangs",
+  "a small gap between her front teeth",
+  "thick, bold eyebrows",
+  "a tiny nose ring",
+  "a sun-kissed tan with faint tan lines",
+  "long dramatic eyelashes",
+  "a light dusting of freckles on her shoulders",
+  "a beauty mark on her cheekbone",
+  "cat-eye glasses"
+];
+var JOBS = [
+  "ER nurse",
+  "tattoo artist",
+  "barista who's saving up to open her own caf\xE9",
+  "yoga teacher",
+  "law student",
+  "DJ who plays weekend club nights",
+  "line cook at a busy restaurant",
+  "surf instructor",
+  "veterinary technician",
+  "flight attendant",
+  "graphic designer",
+  "kindergarten teacher",
+  "real-estate agent",
+  "personal trainer",
+  "bartender",
+  "marine biology grad student",
+  "hairstylist",
+  "software developer",
+  "photographer",
+  "makeup artist"
+];
+var HOBBIES = [
+  "thrifting and vintage markets",
+  "rock climbing",
+  "horror movies and true crime podcasts",
+  "baking way too many cookies",
+  "salsa dancing",
+  "video games and late-night co-op",
+  "hiking and camping",
+  "reading fantasy novels",
+  "concerts and festivals",
+  "painting and pottery",
+  "trying every new ramen place",
+  "running half marathons",
+  "plants, far too many plants",
+  "karaoke nights",
+  "road trips with no plan",
+  "tarot and astrology",
+  "skateboarding",
+  "cooking for friends"
+];
+var CITIES = [
+  "Austin",
+  "Barcelona",
+  "Melbourne",
+  "Toronto",
+  "Miami",
+  "Berlin",
+  "Seattle",
+  "London",
+  "Chicago",
+  "San Diego",
+  "Amsterdam",
+  "Denver",
+  "New Orleans",
+  "Brooklyn",
+  "Vancouver",
+  "Nashville",
+  "Copenhagen",
+  "Los Angeles",
+  "Dublin",
+  "Atlanta"
+];
+var QUIRKS = [
+  "has a rescue dog called Biscuit who hates her ex",
+  "is learning Japanese and is terrible at it",
+  "has a twin sister everyone mixes her up with",
+  "can't sleep without a podcast on",
+  "has a cat named Waffles who sits on her laptop",
+  "drives a beat-up old convertible she refuses to sell",
+  "is always ten minutes late and owns it",
+  "collects vinyl records and has opinions about them",
+  "is training for her first marathon and complains about it daily",
+  "grew up on a farm and can drive a tractor",
+  "keeps a film camera in her bag at all times",
+  "just moved into her first apartment without roommates",
+  "plays bass in a friend's garage band",
+  "is obsessed with spicy food and hot-sauce challenges",
+  "lived abroad for a year and still misses it",
+  "has a very loud, very nosy group chat with her best friends"
+];
+var EXPRESSIONS = [
+  "a big open-mouthed laugh, eyes crinkled",
+  "a soft, shy smile, glancing slightly away",
+  "a confident one-sided smirk",
+  "a serious, intense look straight into the lens",
+  "a playful wink",
+  "a wide, bright toothy grin",
+  "a dreamy, relaxed half-smile, eyes half-closed",
+  "an amused raised eyebrow",
+  "a calm, warm closed-lip smile",
+  "a surprised mid-laugh, hand near her mouth",
+  "a sultry look over her shoulder",
+  "lips slightly parted, a sleepy gaze",
+  "a pout, lips pushed forward",
+  "biting her lower lip, a teasing look",
+  "a candid moment, looking off to the side, not at the camera",
+  "a goofy scrunched-nose smile",
+  "a relaxed neutral face, chin resting on her hand",
+  "a soft smile while tucking hair behind her ear",
+  "laughing with her head tilted back",
+  "a cool, unbothered stare with no smile"
+];
+var SCENES = [
+  "a gym, after a workout",
+  "the driver's seat of her car, sunlight through the window",
+  "a rooftop bar at sunset with the city behind her",
+  "a crowded music festival field, out of focus behind her",
+  "her kitchen, holding a mug of coffee",
+  "a bookstore aisle",
+  "a nightclub with colourful lights",
+  "a snowy city street at night with warm shop lights",
+  "a beach boardwalk in bright midday sun",
+  "her bathroom mirror, getting ready to go out",
+  "a park bench in autumn leaves",
+  "an art gallery with white walls",
+  "a cosy bar booth with neon signs",
+  "a hiking trail with a view of the valley",
+  "her bed, on white sheets",
+  "a farmers market stall",
+  "a train platform at golden hour",
+  "a laundromat with rows of machines",
+  "a ferris wheel cabin at a fairground",
+  "a ramen bar counter with steam rising",
+  "a hotel elevator with mirrored walls",
+  "a rainy window seat in a caf\xE9",
+  "a botanical greenhouse full of plants",
+  "the back of a taxi at night, city lights through the window",
+  "a karaoke room with a microphone",
+  "a vineyard at sunset",
+  "a balcony with string lights",
+  "a bowling alley with glowing lanes",
+  "a supermarket aisle, holding a basket",
+  "a dock on a lake at dawn",
+  "a crowded subway car",
+  "a tattoo-studio waiting room"
+];
+var SHOTS = [
+  "an arm's-length selfie",
+  "a car selfie",
+  "a photo taken by a friend",
+  "a candid selfie",
+  "a selfie",
+  "a candid photo taken by a friend, mid-moment",
+  "a flash selfie",
+  "a high-angle selfie",
+  "a low-angle photo taken by a friend",
+  "a photo taken from across the room"
+];
+var SWIM_SCENES = [
+  "a tropical beach with turquoise water",
+  "a rooftop pool with the city skyline",
+  "a wooden dock on a mountain lake",
+  "a pool party lounger by a turquoise pool",
+  "a rocky Mediterranean cove",
+  "the deck of a sailboat",
+  "a hotel infinity pool at sunset",
+  "a surf beach with waves behind her",
+  "a hot spring surrounded by rocks",
+  "a backyard pool with an inflatable flamingo",
+  "a black-sand volcanic beach",
+  "a waterfall swimming hole in the jungle"
+];
+var SWIM_STYLES = [
+  "string bikini",
+  "high-waisted bikini",
+  "one-piece swimsuit with a deep neckline",
+  "triangle bikini",
+  "bandeau bikini",
+  "ribbed bikini",
+  "cut-out one-piece",
+  "sporty bikini",
+  "halter bikini",
+  "underwire bikini"
+];
+var SWIM_COLOURS = [
+  "black",
+  "red",
+  "white",
+  "leopard-print",
+  "terracotta",
+  "navy and white striped",
+  "metallic gold",
+  "neon-green",
+  "baby-blue",
+  "hot-pink",
+  "olive",
+  "cherry-print",
+  "lilac",
+  "tie-dye"
+];
+var LINGERIE_SCENES = [
+  "her bedroom in soft morning light, by a tall mirror",
+  "a hotel room with city lights through the window",
+  "her bathroom mirror with warm lights",
+  "a velvet armchair by a lamp",
+  "her bed with rumpled linen sheets",
+  "a sunlit loft bedroom",
+  "her dressing table with string lights",
+  "a walk-in closet with a full-length mirror",
+  "a window seat with sheer curtains",
+  "a dim room lit by candles"
+];
+var LINGERIE_STYLES = [
+  "lace bralette and high-waisted briefs",
+  "satin lingerie set",
+  "lace bodysuit",
+  "silk cami and shorts set",
+  "mesh lingerie set with strappy details",
+  "balconette bra and matching briefs",
+  "sheer babydoll",
+  "corset-style lingerie top with briefs",
+  "cotton bralette and boyshorts set"
+];
+var LINGERIE_COLOURS = [
+  "black",
+  "red",
+  "white",
+  "deep purple",
+  "soft pink",
+  "emerald-green",
+  "champagne",
+  "navy",
+  "leopard-print",
+  "baby-blue",
+  "burgundy"
+];
+var HAIR_VERSIONS = {
+  ponytail: [
+    "a high sleek ponytail",
+    "a low messy ponytail with loose strands",
+    "a claw-clipped twist",
+    "a slicked-back low bun",
+    "a bubble ponytail",
+    "a half-up ponytail with the rest down"
+  ],
+  "long-straight": [
+    "long straight hair, middle part",
+    "long straight hair tucked behind her ears",
+    "long straight hair with face-framing layers",
+    "long glossy hair swept over one shoulder",
+    "long straight hair with a deep side part"
+  ],
+  "long-wavy": [
+    "long loose beach waves",
+    "long waves pinned back on one side",
+    "long soft curls at the ends",
+    "long tousled waves in a half-up clip",
+    "long glossy blow-out waves",
+    "long wavy hair with curtain bangs"
+  ],
+  curly: [
+    "big voluminous curls",
+    "tight coily curls in a round shape",
+    "shoulder-length ringlets",
+    "curly hair piled up in a high puff",
+    "loose curls with a defined side part",
+    "curly shag with bangs"
+  ],
+  bob: [
+    "a sleek chin-length bob",
+    "a choppy textured bob",
+    "a blunt bob with straight bangs",
+    "a wavy shoulder-length lob",
+    "an asymmetric bob",
+    "a curly bob"
+  ],
+  braids: [
+    "long box braids",
+    "a single French braid down her back",
+    "a braided crown",
+    "two short Dutch braids",
+    "a loose fishtail braid over one shoulder",
+    "knotless braids in a high bun"
+  ]
+};
+var FRINGES = [
+  "",
+  "",
+  "",
+  "with curtain bangs",
+  "with wispy bangs",
+  "with a few loose face-framing strands",
+  "with baby hairs laid at the edges"
+];
+var FACE_SHAPES = [
+  "an oval face",
+  "a round face with full cheeks",
+  "a heart-shaped face",
+  "a square jawline",
+  "a long, narrow face",
+  "high, sharp cheekbones",
+  "a soft, wide face",
+  "a diamond-shaped face"
+];
+var NOSES = [
+  "a small button nose",
+  "a straight, narrow nose",
+  "a slightly upturned nose",
+  "a strong aquiline nose",
+  "a wide, soft nose",
+  "a nose with a gentle bump on the bridge"
+];
+var LIPS = [
+  "thin lips",
+  "full, pouty lips",
+  "a wide mouth",
+  "a defined cupid's bow",
+  "a fuller bottom lip",
+  "small, heart-shaped lips"
+];
+var EYES_SHAPE = [
+  "almond-shaped eyes",
+  "big round eyes",
+  "hooded eyes",
+  "upturned cat eyes",
+  "deep-set eyes",
+  "wide-set eyes",
+  "downturned, sleepy eyes"
+];
+var BUILDS = [
+  "petite and short",
+  "tall with long legs",
+  "average height",
+  "short and curvy",
+  "tall and broad-shouldered"
+];
+var TATTOO_DESIGNS = [
+  "a tiny crescent moon",
+  "a small snake",
+  "a single rose",
+  "a butterfly",
+  "a line of roman numerals",
+  "a little cherry",
+  "a dagger",
+  "a sun and moon",
+  "a koi fish",
+  "a swallow",
+  "a small star cluster",
+  "a vine of ivy",
+  "a tiny heart outline",
+  "a lightning bolt",
+  "a peony",
+  "a scorpion",
+  "a little ghost",
+  "an evil eye"
+];
+var TATTOO_SPOTS = [
+  "behind her ear",
+  "on her inner wrist",
+  "on her ankle",
+  "on her collarbone",
+  "on her shoulder blade",
+  "on her ribs",
+  "on her upper arm",
+  "on her hip",
+  "on the back of her neck",
+  "on her forearm"
+];
+var BIG_TATTOOS = [
+  "a full colourful floral sleeve on her left arm",
+  "a large black-and-grey dragon down her thigh",
+  "a traditional-style tiger on her forearm and stars on her shoulder",
+  "a big moth across her sternum",
+  "a Japanese wave half-sleeve on her right arm",
+  "an ornamental mandala on her upper back and shoulder",
+  "a patchwork of old-school flash tattoos on both arms",
+  "a large snake winding up her calf and a rose on her hand"
+];
+var PHOTO_STYLES = [
+  "candid iPhone photo in natural daylight, realistic skin texture, photorealistic, not airbrushed",
+  "night photo with direct phone flash, slightly overexposed, realistic skin, photorealistic party-photo feel",
+  "35mm film photo with soft grain and warm faded colours, photorealistic",
+  "golden-hour photo with warm backlight and a soft lens flare, photorealistic, realistic skin",
+  "crisp bright photo taken on a new phone, vivid colours, realistic skin texture, photorealistic",
+  "moody low-light photo with soft shadows, realistic skin, photorealistic",
+  "casual selfie straight off her phone, slight wide-angle lens, realistic skin, photorealistic"
+];
+var withArticle = (phrase) => `${/^[aeiou]/i.test(phrase) ? "an" : "a"} ${phrase}`;
+function hash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 2246822507) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 3266489909) >>> 0;
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+var isElena = (p) => p.name.trim().toLowerCase() === character.name.toLowerCase();
+function personaStyle(p) {
+  if (isElena(p)) return null;
+  const id = [p.name, p.age, p.ethnicity, p.hairColor, p.hairStyle, p.body, p.eyes].join("|").toLowerCase();
+  const pick2 = (list, salt) => list[hash(`${salt}:${id}`) % list.length];
+  const look = pick2(LOOKS, "look");
+  const job = pick2(JOBS, "job");
+  const outfitFor = (salt) => {
+    const top = pick2(look.tops, `top${salt}`).replace(/^an? /, "");
+    const colour = pick2(look.colours, `colour${salt}`);
+    return /dress|jumpsuit/.test(top) ? withArticle(`${colour} ${top}`) : `${withArticle(`${colour} ${top}`)} and ${pick2(look.bottoms, `bottom${salt}`)}`;
+  };
+  const outfit = outfitFor("");
+  const tattoo = p.tattoos === "none" ? "no tattoos anywhere on her skin" : p.tattoos === "several" ? `tattoos: ${pick2(BIG_TATTOOS, "bigtattoo")}` : `one small fine-line tattoo: ${pick2(TATTOO_DESIGNS, "tattoo")} ${pick2(TATTOO_SPOTS, "tattoospot")}, no other tattoos`;
+  return {
+    aesthetic: look.aesthetic,
+    outfit,
+    casualOutfit: outfitFor("casual"),
+    casualScene: look.casualScene,
+    hair: [
+      pick2(HAIR_VERSIONS[p.hairStyle] ?? HAIR_VERSIONS["long-wavy"], "hair"),
+      pick2(FRINGES, "fringe")
+    ].filter(Boolean).join(" "),
+    face: `${pick2(FACE_SHAPES, "face")}, ${pick2(NOSES, "nose")}, ${pick2(LIPS, "lips")}, ${pick2(EYES_SHAPE, "eyeshape")}, ${pick2(BUILDS, "build")}`,
+    tattoo,
+    makeup: pick2(MAKEUP, "makeup"),
+    feature: pick2(FEATURES, "feature"),
+    job,
+    hobbies: `${pick2(HOBBIES, "hobby1")} and ${pick2(
+      HOBBIES.filter((h) => h !== pick2(HOBBIES, "hobby1")),
+      "hobby2"
+    )}`,
+    city: pick2(CITIES, "city"),
+    quirk: pick2(QUIRKS, "quirk"),
+    expression: pick2(EXPRESSIONS, "expression"),
+    portrait: { scene: pick2(SCENES, "scene"), shot: pick2(SHOTS, "shot") },
+    swim: {
+      scene: pick2(SWIM_SCENES, "swimscene"),
+      outfit: withArticle(`${pick2(SWIM_COLOURS, "swimcolour")} ${pick2(SWIM_STYLES, "swimstyle")}`)
+    },
+    lingerie: {
+      scene: pick2(LINGERIE_SCENES, "lingeriescene"),
+      outfit: withArticle(
+        `${pick2(LINGERIE_COLOURS, "lingeriecolour")} ${pick2(LINGERIE_STYLES, "lingeriestyle")}`
+      )
+    },
+    photo: pick2(PHOTO_STYLES, "photo")
+  };
+}
+function personaExpression(p, photo) {
+  const id = [p.name, p.age, p.ethnicity, p.hairColor, photo].join("|").toLowerCase();
+  return EXPRESSIONS[hash(`expr:${id}`) % EXPRESSIONS.length];
+}
+function personaPhotoStyle(p) {
+  const s = p ? personaStyle(p) : null;
+  return s ? s.photo : character.photoStyle;
+}
+
+// src/lib/persona.ts
 var opt = (id, label, prompt = label.toLowerCase()) => ({
   id,
   label,
@@ -2259,10 +2996,12 @@ var opt = (id, label, prompt = label.toLowerCase()) => ({
 });
 var PERSONA_OPTIONS = {
   age: [
-    opt("21-25", "21\u201325", "23-year-old"),
-    opt("26-30", "26\u201330", "27-year-old"),
-    opt("31-35", "31\u201335", "33-year-old"),
-    opt("36-45", "36\u201345", "40-year-old")
+    // Ids are kept from the old 21-25 / 26-30 / 31-35 / 36-45 bands so saved profiles still
+    // load; labels and ages are 20–24 / 25–29 / 30–34 / 35–42 (see AGE_RANGES, personaAge).
+    opt("21-25", "20\u201324"),
+    opt("26-30", "25\u201329"),
+    opt("31-35", "30\u201334"),
+    opt("36-45", "35\u201342")
   ],
   ethnicity: [
     opt("nordic", "Scandinavian", "Scandinavian-looking"),
@@ -2390,25 +3129,65 @@ function parsePersona(raw) {
   }
   return out;
 }
+var isDefaultPersona = (p) => Object.keys(DEFAULT_PERSONA).every((k) => p[k] === DEFAULT_PERSONA[k]);
+var AGE_RANGES = {
+  "21-25": [20, 24],
+  "26-30": [25, 29],
+  "31-35": [30, 34],
+  "36-45": [35, 42]
+};
 function personaAge(p) {
-  return Number(pick("age", p.age).prompt.slice(0, 2));
+  if (isDefaultPersona(p)) return character.age;
+  const [lo, hi] = AGE_RANGES[pick("age", p.age).id] ?? [25, 29];
+  let sum = 0;
+  for (let i = 0; i < p.name.length; i++) sum += p.name.charCodeAt(i);
+  return lo + sum % (hi - lo + 1);
 }
-function personaAppearance(p) {
+var ELENA_JEWELRY = "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant";
+var JEWELRY = [
+  "wears no jewellery at all, no necklace and no earrings",
+  "wears no necklace and no earrings, bare neck and ears",
+  "always wears tiny silver huggie hoop earrings and no necklace",
+  "always wears small diamond stud earrings and a delicate silver chain with a tiny crescent-moon pendant",
+  "always wears thin gold hoop earrings and two layered dainty gold chains with no pendant",
+  "always wears pearl stud earrings and a single small pearl on a fine gold chain",
+  "always wears silver ear cuffs and a short silver choker chain",
+  "always wears small gold star stud earrings and no necklace",
+  "always wears a tiny nose stud and small silver hoop earrings, no necklace",
+  "always wears a thin black cord choker with a small silver charm and silver stud earrings",
+  "always wears long gold drop earrings and no necklace",
+  "always wears a rose-gold bar necklace and tiny rose-gold studs"
+];
+function nameHash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+function personaJewelry(p) {
+  if (p.name.trim().toLowerCase() === character.name.toLowerCase()) return ELENA_JEWELRY;
+  return JEWELRY[nameHash(p.name.trim().toLowerCase()) % JEWELRY.length];
+}
+function personaAppearance(p, opts = {}) {
+  const style = personaStyle(p);
   return [
-    `${pick("age", p.age).prompt} ${pick("ethnicity", p.ethnicity).prompt} woman`,
-    `${pick("hairColor", p.hairColor).prompt}, ${pick("hairStyle", p.hairStyle).prompt}`,
+    `${personaAge(p)}-year-old ${pick("ethnicity", p.ethnicity).prompt} woman`,
+    `${pick("hairColor", p.hairColor).prompt}, ${style?.hair ?? pick("hairStyle", p.hairStyle).prompt}`,
     pick("eyes", p.eyes).prompt,
     SKIN[p.ethnicity] ?? SKIN["nordic"],
-    "full natural lips, softly defined brows",
+    ...style ? [style.face, style.feature] : ["light freckles across her nose and cheeks", "full natural lips, softly defined brows"],
     `${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt} and ${pick("butt", p.butt).prompt}`,
-    "minimal no-makeup look",
-    pick("tattoos", p.tattoos).prompt,
-    "always wears chunky gold teardrop hoop earrings and a thin gold rope chain with a small gold fish pendant"
+    style ? style.makeup : "minimal no-makeup look",
+    ...style ? [`her style: ${style.aesthetic}`] : [],
+    style ? style.tattoo : pick("tattoos", p.tattoos).prompt,
+    ...opts.jewelry === false ? [] : [personaJewelry(p)]
   ].join(", ");
 }
 var SKIN = {
-  nordic: "fair Nordic skin with a few freckles and rosy cheeks, Scandinavian facial features",
-  european: "sun-kissed olive European skin with light freckles and rosy cheeks, Southern European facial features",
+  nordic: "fair Nordic skin with rosy cheeks, Scandinavian facial features",
+  european: "sun-kissed olive European skin with rosy cheeks, Southern European facial features",
   latina: "warm golden-tan Latina skin, Latin American facial features",
   black: "deep brown skin, Black African facial features",
   "east-asian": "light golden East Asian skin, East Asian facial features with monolid or soft double-lid eyes",
@@ -2417,7 +3196,12 @@ var SKIN = {
   mixed: "light-brown skin from a Black and white mixed heritage, mixed-race facial features"
 };
 function personaIdentifiers(p) {
-  return `${pick("hairColor", p.hairColor).prompt} (${pick("hairStyle", p.hairStyle).label.toLowerCase()}), chunky gold teardrop hoop earrings, gold fish necklace, ${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt}, ${pick("tattoos", p.tattoos).prompt}`;
+  return `${pick("hairColor", p.hairColor).prompt} (${pick("hairStyle", p.hairStyle).label.toLowerCase()}), ${identifyingJewelry(p)}${pick("body", p.body).prompt} with ${pick("bust", p.bust).prompt}, ${personaStyle(p)?.tattoo ?? pick("tattoos", p.tattoos).prompt}`;
+}
+function identifyingJewelry(p) {
+  const j = personaJewelry(p);
+  if (j.startsWith("wears no")) return "";
+  return j.replace(/^always wears /, "").replace(/, no necklace$/, "") + ", ";
 }
 var personaSkin = (p) => SKIN[p.ethnicity] ?? SKIN["nordic"];
 var personaPersonality = (p) => pick("personality", p.personality).prompt;
@@ -2506,6 +3290,7 @@ function parseChatRequest(body) {
 function buildSystemPrompt(opts) {
   const persona = opts.persona ?? DEFAULT_PERSONA;
   const c = { ...character, name: persona.name, age: personaAge(persona) };
+  const style = personaStyle(persona);
   let when;
   try {
     when = opts.now.toLocaleString("en-US", {
@@ -2526,7 +3311,12 @@ function buildSystemPrompt(opts) {
     `- Your personality: ${personaPersonality(persona)}.`,
     `- You look like this (stay consistent if asked): ${personaAppearance(persona)}.`,
     ...c.personality.slice(1).map((p) => `- ${p}`),
-    ...c.backstory.map((p) => `- ${p}`),
+    ...style ? [
+      `- You live in ${style.city} and work as a ${style.job}.`,
+      `- You're into ${style.hobbies}, and you ${style.quirk}.`,
+      `- Your style: ${style.aesthetic}.`,
+      `- You have your own friends, family and history; invent details when it comes up and keep them consistent.`
+    ] : c.backstory.map((p) => `- ${p}`),
     ``,
     `## How you text`,
     ...c.textingStyle.map((p) => `- ${p}`),
@@ -2631,7 +3421,7 @@ function recentPhotoCaptions(history, max = 4) {
 function buildImagePrompt(req, opts = {}) {
   const persona = opts.persona ?? DEFAULT_PERSONA;
   const appearance = personaAppearance(persona);
-  const who = !opts.withReference ? `A ${req.framing} of the same adult woman every time: ${appearance}.` : opts.photosFirst ? `A brand-new ${req.framing} of the woman in the reference photos. She must be unmistakably the same person: copy her face, features, skin tone, hair (colour, length and style), eye colour, body shape and build exactly from the reference photos. When the photos and the notes below disagree, the photos win. The notes only describe what the photos don't show: ${appearance}. Her outfit, setting, pose and lighting come from this description, not from the references.` : `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos for her face, eyes, freckles, hair and gold jewellery, so she is clearly the same person; her figure follows the description below, and her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${appearance}.`;
+  const who = !opts.withReference ? `A ${req.framing} of the same adult woman every time: ${appearance}.` : opts.photosFirst ? `A brand-new ${req.framing} of the woman in the reference photos. She must be unmistakably the same person: copy her face, features, skin tone, hair (colour, length and style), eye colour, body shape and build exactly from the reference photos. When the photos and the notes below disagree, the photos win. The notes only describe what the photos don't show: ${appearance}. Her outfit, setting, pose and lighting come from this description, not from the references.` : `A brand-new ${req.framing} of the woman in the reference photos. Use the reference photos for her face, eyes, freckles, hair and jewellery (or lack of it), so she is clearly the same person; her figure follows the description below, and her outfit, setting, pose and lighting must come from this description, not from the references. Her look: ${appearance}.`;
   const look = opts.faceless ? `Camera: ${opts.faceless}. Her face must NOT be visible. Her ${personaIdentifiers(persona)}${opts.photosFirst ? "" : " and freckled skin"} are clearly visible so it is unmistakably her.${opts.look ? ` Lighting: ${opts.look.light}.` : ""}` : opts.look ? `Camera: ${opts.look.angle}. Lighting: ${opts.look.light}.` : "";
   const card = opts.note ? `She is holding up a small white card with a handwritten note in neat black marker that reads exactly "${opts.note}", spelled exactly like that, clearly legible and facing the camera.` : "";
   const noText = opts.note ? "No other text, no watermark, no other people." : "No text, no watermark, no other people.";
@@ -2648,7 +3438,7 @@ function buildImagePrompt(req, opts = {}) {
       card,
       look,
       avoid,
-      `Style: ${character.photoStyle}. ${noText}`
+      `Style: ${personaPhotoStyle(persona)}. ${noText}`
     ].filter(Boolean).join(" ");
   }
   const ref = opts.withReference;
@@ -2662,7 +3452,7 @@ function buildImagePrompt(req, opts = {}) {
     card,
     look,
     avoid,
-    `Style: ${character.photoStyle}.${ref ? "" : " Tasteful and suggestive, non-explicit."} ${noText}`
+    `Style: ${personaPhotoStyle(persona)}.${ref ? "" : " Tasteful and suggestive, non-explicit."} ${noText}`
   ].filter(Boolean).join(" ");
 }
 var NEVER_PASSES = [
@@ -2815,7 +3605,7 @@ var PERSONAL_SCENES = [
     emoji: "\u2615",
     request: {
       scene: "a cosy caf\xE9 table by the window, soft morning light, latte on the table",
-      outfit: "a fitted cream knit top with a gold necklace",
+      outfit: "a fitted cream knit top",
       framing: "selfie",
       mood: "sweet"
     }
@@ -3267,14 +4057,6 @@ async function takeLockedPhoto(id, perDay) {
 }
 async function returnLockedPhoto(id) {
   await rpc("return_locked_photo", { p_wallet: id }).catch((err) => console.error(err));
-}
-async function takeDiscover(key, kind, perDay) {
-  return await rpc("take_discover", { p_key: key, p_kind: kind, p_per_day: perDay }) === true;
-}
-async function returnDiscover(key, kind) {
-  await rpc("return_discover", { p_key: key, p_kind: kind }).catch(
-    (err) => console.error(err)
-  );
 }
 async function creditPurchase(sessionId, walletId, coins, amountCents) {
   return rpc("credit_purchase", {
@@ -4039,14 +4821,36 @@ init_define_import_meta_env();
 
 // src/lib/discover.ts
 init_define_import_meta_env();
-var DISCOVER_LIMITS = { card: 40, photo: 45, hello: 40 };
+var DECK_SIZE = 12;
+var BATCH_SIZE = DECK_SIZE - 1;
+var DISCOVER_PER_MINUTE = { card: 60, photo: 40, hello: 30 };
 var PROFILE_PHOTOS = ["bikini", "lingerie", "casual"];
 
 // src/server/her-voice.ts
 init_define_import_meta_env();
-async function herVoice(text, _instructions, _voice) {
+async function herVoice(text, _instructions, _voice, hello) {
   const base = env("WALLET_DB_URL")?.replace(/\/+$/, "");
   const key = env("WALLET_DB_SERVICE_KEY");
+  if (base && hello) {
+    try {
+      const res = await fetch(`${base}/functions/v1/omegle-voice`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-omegle-client-ip": hello.clientIp },
+        body: JSON.stringify({ action: "hello", text: text.slice(0, 320) }),
+        signal: AbortSignal.timeout(45e3)
+      });
+      if (res.ok && res.headers.get("content-type")?.startsWith("audio/")) {
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        if (bytes.length > 0) return bytes;
+      }
+      console.warn(
+        `Her hello failed (${res.status}): ${(await res.text().catch(() => "")).slice(0, 200)}`
+      );
+    } catch (err) {
+      console.warn("Her hello failed.", err);
+    }
+    throw new Error("Her voice isn't available right now.");
+  }
   if (base && key) {
     try {
       const res = await fetch(`${base}/functions/v1/omegle-voice`, {
@@ -4180,7 +4984,7 @@ async function screenReferences(refs, source, walletId) {
 
 // src/server/portrait.ts
 init_define_import_meta_env();
-var SHOTS = [
+var SHOTS2 = [
   "a head-to-chest selfie at a sunny caf\xE9 terrace, wearing a fitted low-cut tank top, natural confident smile, looking straight at the camera",
   "a head-to-chest photo at home by a bright window, wearing a soft knit top with a low V-neck, relaxed smile, looking at the camera"
 ];
@@ -4194,7 +4998,7 @@ function portraitPrompt(p, shot, start) {
   const look = personaAppearance(p);
   const lead = {
     // A brand-new woman from the description alone.
-    fresh: `A photo of an adult woman: ${look}.`,
+    fresh: `A photo of an adult woman: ${look}. She looks like one specific, real, everyday person with her own distinctive face, exactly as described, not a generic model face or a stock "pretty" face; follow the outfit, expression, scene and tattoo description precisely and add nothing else.`,
     // Her current photos with small changes (hair, eyes, body).
     change: `A new photo of the woman in the reference photos, changed wherever needed so she matches this description exactly (skin tone, age, hair, eyes and body follow the description, not the references): ${look}.`,
     // Subtle: her exact face, with only the asked-for changes (hair, eyes, body).
@@ -4210,7 +5014,7 @@ function portraitPrompt(p, shot, start) {
     lead,
     `She is clearly an adult, ${personaAge(p)} years old.`,
     `The shot: ${shot}. Her face is clearly visible and in sharp focus.`,
-    `Style: ${character.photoStyle}. Non-explicit. No text, no watermark, no other people.`
+    `Style: ${personaPhotoStyle(p)}. Non-explicit. No text, no watermark, no other people.`
   ].join(" ");
 }
 async function onePortrait(p, shot, references, start) {
@@ -4235,20 +5039,22 @@ async function onePortrait(p, shot, references, start) {
   return null;
 }
 async function freshPortrait(persona) {
-  return onePortrait(persona, SHOTS[0], [], "fresh");
+  const s = personaStyle(persona);
+  const shot = s ? `a head-to-chest ${s.portrait.shot} in ${s.portrait.scene}, wearing ${s.outfit}, with ${s.expression}` : SHOTS2[0];
+  return onePortrait(persona, shot, [], "fresh");
 }
 var isPortraitOutOfCredits = (err) => err instanceof OutOfCredits;
 async function makePortraits(persona, references, newEthnicity, closeness) {
   if (closeness !== "full" && !newEthnicity) {
     const mode = closeness === "subtle" ? "keep" : "change";
-    const both = await Promise.all(SHOTS.map((s) => onePortrait(persona, s, references, mode)));
+    const both = await Promise.all(SHOTS2.map((s) => onePortrait(persona, s, references, mode)));
     return both.filter((b) => b !== null);
   }
   const firstMode = closeness === "full" ? "fresh" : closeness === "subtle" ? "nudge" : "blend";
-  const first = await onePortrait(persona, SHOTS[0], references, firstMode);
+  const first = await onePortrait(persona, SHOTS2[0], references, firstMode);
   if (!first) return [];
   const ref = new Blob([first], { type: "image/png" });
-  const second = await onePortrait(persona, SHOTS[1], [ref], "same");
+  const second = await onePortrait(persona, SHOTS2[1], [ref], "same");
   return second ? [first, second] : [first];
 }
 async function handlePortrait(request) {
@@ -4322,7 +5128,7 @@ async function handlePortrait(request) {
 }
 
 // src/server/discover-endpoint.ts
-var SHOTS2 = {
+var BASE_SHOTS = {
   bikini: {
     scene: "a sunny beach at golden hour, the sea and sand softly blurred behind her, an empty stretch of beach with nobody else around",
     outfit: "a stylish bikini in a bright colour",
@@ -4347,40 +5153,64 @@ var SHOTS2 = {
 };
 var BLURB_PROMPT = `You write the one-line bio on a dating-app style profile for a fictional adult AI companion. Rules: exactly one sentence, under 22 words, playful and specific; hint at her personality and one or two concrete things she loves; flirty is fine but never explicit; no emojis, no dashes, no quotation marks, no hashtags; don't start with her name. Reply as JSON: {"blurb": "..."}`;
 var HELLO_PROMPT = `You write a 10-second voice note (about 25 spoken words) a fictional adult woman leaves for a man who is looking at her profile in a dating-style app. She introduces herself by first name, says one specific, playful thing about herself, and ends with a flirty invitation to swipe right and say hi. Warm and teasing, never explicit. Natural speech with commas and full stops. No emojis, no stage directions, no dashes, no quotation marks. Reply as JSON: {"script": "..."}`;
-var describe = (p) => [
-  `Name: ${p.name}`,
-  `Age: ${personaAge(p)}`,
-  `Look: ${personaAppearance(p).split(", always wears")[0]}`,
-  `Personality: ${personaLabel("personality", p.personality)}, ${personaPersonality(p)}`
-].join("\n");
-var memoryUse = /* @__PURE__ */ new Map();
+function profileShot(kind, p) {
+  const base = BASE_SHOTS[kind];
+  const s = personaStyle(p);
+  if (!s) return base;
+  if (kind === "bikini")
+    return {
+      ...base,
+      scene: `${s.swim.scene}, softly blurred behind her, nobody else around`,
+      outfit: s.swim.outfit,
+      pose: `standing in the sun, with ${personaExpression(p, "swim")}`
+    };
+  if (kind === "lingerie")
+    return {
+      ...base,
+      scene: s.lingerie.scene,
+      outfit: s.lingerie.outfit,
+      pose: `posing for the camera, with ${personaExpression(p, "lingerie")}`
+    };
+  return {
+    ...base,
+    scene: `${s.casualScene}, the background softly blurred, no other people in focus`,
+    outfit: s.casualOutfit,
+    pose: `candid and natural, with ${personaExpression(p, "casual")}`
+  };
+}
+var describe = (p) => {
+  const s = personaStyle(p);
+  return [
+    `Name: ${p.name}`,
+    `Age: ${personaAge(p)}`,
+    `Look: ${personaAppearance(p, { jewelry: false })}`,
+    `Personality: ${personaLabel("personality", p.personality)}, ${personaPersonality(p)}`,
+    ...s ? [
+      `Lives in: ${s.city}`,
+      `Job: ${s.job}`,
+      `Into: ${s.hobbies}`,
+      `A detail about her: she ${s.quirk}`
+    ] : []
+  ].join("\n");
+};
+var recentUse = /* @__PURE__ */ new Map();
 async function sha(text) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 async function take(request, walletId, kind) {
   const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const key = isWalletId(walletId) ? walletId : `ip:${(await sha(ip)).slice(0, 40)}`;
-  const limit = DISCOVER_LIMITS[kind];
-  if (coinsEnabled()) {
-    try {
-      return await takeDiscover(key, kind, limit) ? key : null;
-    } catch (err) {
-      console.error(err);
-    }
-  }
-  const day = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-  const m = memoryUse.get(`${key}:${kind}`);
-  const used = m?.day === day ? m.used : 0;
-  if (used >= limit) return null;
-  if (memoryUse.size > 5e3) memoryUse.clear();
-  memoryUse.set(`${key}:${kind}`, { day, used: used + 1 });
+  const key = `${isWalletId(walletId) ? walletId : `ip:${(await sha(ip)).slice(0, 40)}`}:${kind}`;
+  const now = Date.now();
+  const used = (recentUse.get(key) ?? []).filter((t) => now - t < 6e4);
+  if (used.length >= DISCOVER_PER_MINUTE[kind]) return null;
+  if (recentUse.size > 5e3) recentUse.clear();
+  recentUse.set(key, [...used, now]);
   return key;
 }
-async function giveBack(key, kind) {
-  if (coinsEnabled()) return returnDiscover(key, kind);
-  const m = memoryUse.get(`${key}:${kind}`);
-  if (m) m.used = Math.max(0, m.used - 1);
+async function giveBack(key, _kind) {
+  const used = recentUse.get(key);
+  if (used?.length) used.pop();
 }
 var signKey = null;
 function portraitKey() {
@@ -4417,7 +5247,7 @@ async function portraitSigned(bytes, sig) {
   }
 }
 var json3 = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-var LIMIT_MESSAGE = "That's all the new faces for today. Come back tomorrow for more.";
+var LIMIT_MESSAGE = "Slow down a little, she's still getting ready.";
 function stream(work) {
   const encoder = new TextEncoder();
   const body = new ReadableStream({
@@ -4508,7 +5338,7 @@ async function handleDiscover(request) {
         null
       );
       const r = await makePhoto(
-        SHOTS2[kind],
+        profileShot(kind, persona),
         references,
         "medium",
         void 0,
@@ -4533,7 +5363,10 @@ async function handleDiscover(request) {
       const audio = await herVoice(
         transcript,
         `Speak as ${persona.name}, a ${personaAge(persona)}-year-old woman leaving a short, flirty hello: warm, smiling, playful, natural pauses.`,
-        parseVoice(raw["voice"])
+        parseVoice(raw["voice"]),
+        {
+          clientIp: request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown"
+        }
       );
       return json3(200, { base64: toBase64(audio), mime: "audio/mpeg", transcript });
     } catch (err) {

@@ -43,8 +43,9 @@ enum PersonaCatalog {
 
     static let options: [PersonaKey: [PersonaOption]] = [
         .age: [
-            o("21-25", "21–25", "23-year-old"), o("26-30", "26–30", "27-year-old"),
-            o("31-35", "31–35", "33-year-old"), o("36-45", "36–45", "40-year-old"),
+            // Ids kept from the old bands so saved profiles load; labels and ages are the web's.
+            o("21-25", "20–24", "20–24"), o("26-30", "25–29", "25–29"),
+            o("31-35", "30–34", "30–34"), o("36-45", "35–42", "35–42"),
         ],
         .ethnicity: [
             o("nordic", "Scandinavian", "Scandinavian-looking"), o("european", "European", "European"),
@@ -169,12 +170,24 @@ struct Persona: Codable, Equatable, Hashable {
             ?? opts.first { $0.id == Persona.default[key] }!
     }
 
-    var age: Int { Int(pick(.age).prompt.prefix(2)) ?? 27 }
+    /// Each age band's youngest and oldest age (the web's AGE_RANGES).
+    static let ageRanges: [String: (Int, Int)] = [
+        "21-25": (20, 24), "26-30": (25, 29), "31-35": (30, 34), "36-45": (35, 42),
+    ]
+
+    /// Her exact age, as the web's personaAge: in her band, from the sum of her name's UTF-16
+    /// code units. Elena as shipped stays 27.
+    var age: Int {
+        if self == Persona.default { return 27 }
+        let (lo, hi) = Persona.ageRanges[pick(.age).id] ?? (25, 29)
+        let sum = name.utf16.reduce(0) { $0 + Int($1) }
+        return lo + sum % (hi - lo + 1)
+    }
 
     /// Her look in words (personaAppearance), used for calls.
     var appearance: String {
         [
-            "\(pick(.age).prompt) \(pick(.ethnicity).prompt) woman",
+            "\(age)-year-old \(pick(.ethnicity).prompt) woman",
             "\(pick(.hairColor).prompt), \(pick(.hairStyle).prompt)",
             pick(.eyes).prompt,
             PersonaCatalog.skin[self[.ethnicity]] ?? PersonaCatalog.skin["nordic"]!,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildImagePrompt, buildSystemPrompt, type PhotoRequest } from "@/lib/companion";
 import {
+  AGE_RANGES,
   DEFAULT_PERSONA,
   PERSONA_OPTIONS,
   parsePersona,
@@ -18,9 +19,13 @@ const req: PhotoRequest = {
 };
 
 describe("persona options", () => {
-  it("only offers adult ages, starting at 21", () => {
-    for (const o of PERSONA_OPTIONS.age)
-      expect(Number(o.prompt.slice(0, 2))).toBeGreaterThanOrEqual(21);
+  it("only offers adult ages, starting at 20", () => {
+    for (const o of PERSONA_OPTIONS.age) {
+      const [lo, hi] = AGE_RANGES[o.id]!;
+      expect(lo).toBeGreaterThanOrEqual(20);
+      expect(hi).toBeGreaterThanOrEqual(lo);
+      expect(o.label).toBe(`${lo}–${hi}`);
+    }
     expect(PERSONA_OPTIONS.age.some((o) => /teen/i.test(o.label + o.prompt))).toBe(false);
   });
 
@@ -61,7 +66,7 @@ describe("persona in prompts", () => {
 
   it("describes her chosen look", () => {
     const a = personaAppearance(mia);
-    expect(a).toMatch(/33-year-old Latina woman/);
+    expect(a).toMatch(/34-year-old Latina woman/);
     expect(a).toMatch(/glossy black hair, [^,]*(curl|coil|ringlet)/);
     expect(a).toMatch(/brown eyes/);
   });
@@ -74,7 +79,7 @@ describe("persona in prompts", () => {
       now: new Date(),
       persona: mia,
     });
-    expect(p).toMatch(/You are Mia, a 33-year-old woman/);
+    expect(p).toMatch(/You are Mia, a 34-year-old woman/);
     expect(p).toMatch(/Latina/);
   });
 
@@ -101,5 +106,29 @@ describe("tattoos", () => {
     expect(personaAppearance(DEFAULT_PERSONA)).toMatch(/no tattoos/);
     expect(personaAppearance(parsePersona({ tattoos: "several" }))).toMatch(/sleeve/);
     expect(parsePersona({ tattoos: "face" }).tattoos).toBe("none");
+  });
+});
+
+describe("ages", () => {
+  it("keeps Elena at her own age and spreads everyone else across her band", async () => {
+    const { DEFAULT_PERSONA, personaAge } = await import("@/lib/persona");
+    expect(personaAge(DEFAULT_PERSONA)).toBe(27);
+    const ages = ["Mia", "Ava", "Zoe", "Lena", "Sofia", "Nora", "Ines"].map((name) =>
+      personaAge({ ...DEFAULT_PERSONA, name, age: "21-25" }),
+    );
+    for (const a of ages) expect(a >= 20 && a <= 24).toBe(true);
+    expect(new Set(ages).size).toBeGreaterThan(2);
+  });
+
+  it("deals mostly women under 30, with every band showing up", async () => {
+    const { buildDeck } = await import("@/lib/discover");
+    const { personaAge } = await import("@/lib/persona");
+    const ages = Array.from({ length: 20 }, (_, i) => buildDeck(1000 + i))
+      .flat()
+      .map((w) => personaAge(w.persona));
+    const under30 = ages.filter((a) => a < 30).length / ages.length;
+    expect(under30).toBeGreaterThan(0.6);
+    expect(Math.min(...ages)).toBe(20);
+    expect(Math.max(...ages)).toBeGreaterThanOrEqual(35);
   });
 });

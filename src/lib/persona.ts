@@ -1,6 +1,6 @@
 // Her customizable look and personality ("Customize her" screen). Every option is a fixed
 // choice from these lists, validated on the server, so the description sent to the models is
-// always one we wrote. Ages start at 21: nothing framed as young is offered.
+// always one we wrote. Ages start at 20: nothing framed as young is offered.
 import { character } from "./character";
 import { personaStyle } from "./persona-style";
 
@@ -14,10 +14,12 @@ const opt = (id: string, label: string, prompt: string = label.toLowerCase()): O
 
 export const PERSONA_OPTIONS = {
   age: [
-    opt("21-25", "21–25", "23-year-old"),
-    opt("26-30", "26–30", "27-year-old"),
-    opt("31-35", "31–35", "33-year-old"),
-    opt("36-45", "36–45", "40-year-old"),
+    // Ids are kept from the old 21-25 / 26-30 / 31-35 / 36-45 bands so saved profiles still
+    // load; labels and ages are 20–24 / 25–29 / 30–34 / 35–42 (see AGE_RANGES, personaAge).
+    opt("21-25", "20–24"),
+    opt("26-30", "25–29"),
+    opt("31-35", "30–34"),
+    opt("36-45", "35–42"),
   ],
   ethnicity: [
     opt("nordic", "Scandinavian", "Scandinavian-looking"),
@@ -179,8 +181,24 @@ export function parsePersona(raw: unknown): Persona {
 export const isDefaultPersona = (p: Persona) =>
   (Object.keys(DEFAULT_PERSONA) as (keyof Persona)[]).every((k) => p[k] === DEFAULT_PERSONA[k]);
 
+/** Each age band's youngest and oldest age. */
+export const AGE_RANGES: Record<string, [number, number]> = {
+  "21-25": [20, 24],
+  "26-30": [25, 29],
+  "31-35": [30, 34],
+  "36-45": [35, 42],
+};
+
+/**
+ * Her exact age: somewhere in her band, picked from her name so it never changes (same in the
+ * iOS app: the sum of the name's UTF-16 code units). Elena as shipped stays character.age.
+ */
 export function personaAge(p: Persona): number {
-  return Number(pick("age", p.age).prompt.slice(0, 2));
+  if (isDefaultPersona(p)) return character.age;
+  const [lo, hi] = AGE_RANGES[pick("age", p.age).id] ?? [25, 29];
+  let sum = 0;
+  for (let i = 0; i < p.name.length; i++) sum += p.name.charCodeAt(i);
+  return lo + (sum % (hi - lo + 1));
 }
 
 /** Elena's own signature jewellery. Nobody else wears it. */
@@ -226,7 +244,7 @@ export function personaJewelry(p: Persona): string {
 export function personaAppearance(p: Persona, opts: { jewelry?: boolean } = {}): string {
   const style = personaStyle(p);
   return [
-    `${pick("age", p.age).prompt} ${pick("ethnicity", p.ethnicity).prompt} woman`,
+    `${personaAge(p)}-year-old ${pick("ethnicity", p.ethnicity).prompt} woman`,
     `${pick("hairColor", p.hairColor).prompt}, ${style?.hair ?? pick("hairStyle", p.hairStyle).prompt}`,
     pick("eyes", p.eyes).prompt,
     SKIN[p.ethnicity] ?? SKIN["nordic"],
