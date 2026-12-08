@@ -214,8 +214,8 @@ struct DiscoverView: View {
         .fullScreenCover(item: $match) { c in
             MatchView(card: c, image: image(c), onChat: { match = nil; Task { await chat(c) } }, onKeep: { match = nil })
         }
-        .sheet(isPresented: $filtersOpen) {
-            FiltersView(initial: filters) { f in filtersOpen = false; deal(f) }
+        .fullScreenCover(isPresented: $filtersOpen) {
+            FiltersView(initial: filters, onClose: { filtersOpen = false }) { f in filtersOpen = false; deal(f) }
         }
     }
 
@@ -746,39 +746,6 @@ struct MatchView: View {
 }
 
 // MARK: Filters
-
-struct FiltersView: View {
-    let initial: [PersonaKey: String]
-    let onDeal: ([PersonaKey: String]) -> Void
-    @State private var f: [PersonaKey: String] = [:]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text("Shuffle her look").font(.system(size: 24, weight: .heavy))
-                    Spacer()
-                    Button("All random") { f = [:] }.font(.system(size: 14, weight: .heavy)).foregroundStyle(Light.purple)
-                }
-                Text("Pick what you like. Anything left on Any is a surprise.").font(.system(size: 13)).foregroundStyle(Light.sub)
-                ForEach(Discover.filterKeys, id: \.self) { key in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(key.label.uppercased()).font(.system(size: 12, weight: .heavy)).foregroundStyle(Light.sub)
-                        FlowChips(options: [("", "Any")] + key.options.map { ($0.id, $0.label) }, selected: f[key] ?? "") { id in
-                            f[key] = id.isEmpty ? nil : id
-                        }
-                    }
-                }
-                Button("Deal 11 new faces") { onDeal(f) }.buttonStyle(PillButton(bg: Light.purple, fg: .white)).frame(maxWidth: .infinity)
-            }
-            .padding(20)
-        }
-        .foregroundStyle(Light.ink)
-        .background(Light.bg)
-        .onAppear { f = initial }
-        .presentationDetents([.large])
-    }
-}
 
 /// Wrapping chips (simple flow layout).
 struct FlowChips: View {
