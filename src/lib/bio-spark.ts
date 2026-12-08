@@ -1,0 +1,98 @@
+// A random angle for each Discover bio, so no two profiles read alike: one format and one
+// oddly specific detail, drawn fresh for every card. The bio writer builds the line around
+// them (plus her own job and hobbies), at a high temperature.
+
+export const BIO_FORMATS = [
+  "a weirdly specific opinion she will defend to the death",
+  "a confession that starts with 'Confession:'",
+  "a dare or challenge aimed at whoever is reading",
+  "two truths and a lie, without saying which is which",
+  "a fake warning label about dating her",
+  "a tiny review of herself out of five stars",
+  "a hot take about something completely ordinary",
+  "a list of exactly three things, the last one unexpected",
+  "an oddly precise brag",
+  "a question she wants answered on the first date",
+  "a deal-breaker that is clearly a joke",
+  "a goal she is unreasonably serious about",
+  "a petty grudge she still holds",
+  "what her friends say about her, in their words",
+  "a red flag she is proud of",
+  "the first thing she would order on a date, and why it matters",
+  "a classified ad for a sidekick",
+  "a short, deadpan statement of fact",
+  "a promise she makes to whoever matches with her",
+  "a one-line horoscope she wrote for herself",
+] as const;
+
+export const BIO_ODDITIES = [
+  "ranks every bridge she has ever crossed",
+  "names her houseplants after retired footballers",
+  "has strong feelings about the correct way to load a dishwasher",
+  "once won a pie-eating contest by accident",
+  "keeps a spreadsheet of the best grocery store bakeries",
+  "can parallel park anything, first try",
+  "talks to ducks like they owe her money",
+  "collects hotel pens from places she has never stayed",
+  "is undefeated at airport hockey",
+  "cries at car commercials but not at sad movies",
+  "has a playlist for every type of weather",
+  "knows every word to one extremely obscure musical",
+  "has opinions about fonts on restaurant menus",
+  "rates sunsets on a ten point scale",
+  "is learning the accordion very slowly",
+  "will judge you by your sandwich order",
+  "can't whistle and is in denial about it",
+  "keeps snacks in every coat pocket she owns",
+  "thinks pineapple belongs on everything except pizza",
+  "has a nemesis at the farmers market",
+  "falls asleep in every movie theater",
+  "once got lost in an IKEA for two hours",
+  "speaks fluent sarcasm and broken Italian",
+  "is building the perfect blanket fort",
+  "has a lucky pair of socks with a backstory",
+  "dances badly but with total confidence",
+  "is still mad about a board game from 2019",
+  "photographs every dog she meets",
+  "owns more hot sauces than plates",
+  "refuses to use the elevator on principle",
+  "is a menace at karaoke",
+  "tries every flavor of chips at least once",
+  "has read the same book eleven times",
+  "plans road trips she never takes, in great detail",
+  "keeps score in conversations",
+  "has a secret talent for impressions",
+  "would win a staring contest against a cat",
+  "brings a book to parties and still has fun",
+  "texts in full sentences with punctuation",
+  "has a five year plan for her garden",
+  "always picks the window seat and the weird snack",
+  "makes pancakes in shapes nobody can recognize",
+  "believes breakfast for dinner is a lifestyle",
+  "has never lost at rock paper scissors, allegedly",
+  "is suspicious of anyone who doesn't like dogs",
+  "sings to her car to make it start",
+  "keeps a list of words she wants to bring back",
+  "will absolutely pet your dog before saying hi to you",
+  "owns a single, extremely nice teacup",
+  "thinks thunderstorms are the best weather",
+  "is training for a race she hasn't signed up for",
+  "can fold a fitted sheet, which should count for something",
+  "argues with the GPS and usually wins",
+  "eats dessert first when nobody is looking",
+  "has a favorite cloud shape",
+  "is weirdly good at parallel thinking games and bad at Monopoly",
+  "keeps a jar of compliments she has received",
+  "wants to adopt a three legged cat named Tripod",
+  "has a signature move at bowling that never works",
+  "knows the best taco truck in every city she has visited",
+] as const;
+
+export type BioSpark = { format: string; oddity: string };
+
+/** One fresh angle; `rand` is Math.random by default (tests pass their own). */
+export function bioSpark(rand: () => number = Math.random): BioSpark {
+  const pick = (list: readonly string[]): string =>
+    list[Math.floor(rand() * list.length) % list.length] ?? list[0] ?? "";
+  return { format: pick(BIO_FORMATS), oddity: pick(BIO_ODDITIES) };
+}

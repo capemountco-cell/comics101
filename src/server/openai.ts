@@ -92,7 +92,11 @@ export async function streamChat(body: {
   return res;
 }
 
-export async function chatJSON<T>(system: string, user: string): Promise<T> {
+export async function chatJSON<T>(
+  system: string,
+  user: string,
+  opts: { temperature?: number } = {},
+): Promise<T> {
   const model = models.memory();
   const res = await fetch(`${BASE}/chat/completions`, {
     method: "POST",
@@ -104,7 +108,7 @@ export async function chatJSON<T>(system: string, user: string): Promise<T> {
         { role: "system", content: system },
         { role: "user", content: user },
       ],
-      ...(isReasoningModel(model) ? {} : { temperature: 0.2 }),
+      ...(isReasoningModel(model) ? {} : { temperature: opts.temperature ?? 0.2 }),
     }),
   });
   if (!res.ok) throw new Error(`OpenAI JSON call failed (${res.status}): ${await res.text()}`);
