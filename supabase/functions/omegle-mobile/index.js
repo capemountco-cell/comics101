@@ -3045,7 +3045,6 @@ var PERSONA_OPTIONS = {
   body: [
     opt("hourglass", "Curvy hourglass", "curvy hourglass figure"),
     opt("voluptuous", "Voluptuous", "voluptuous, full-figured body"),
-    opt("athletic", "Athletic", "toned, athletic body"),
     opt("slim", "Slim", "slim, slender figure"),
     opt("thick", "Thick", "thick, curvy body with full hips and thighs")
   ],
