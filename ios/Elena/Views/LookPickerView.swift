@@ -1,20 +1,17 @@
 import SwiftUI
 
-/// Full-screen "Shuffle her look" for Discover (the web's LookPicker): a live preview on top built
-/// from the picked stickers, and big illustrated tiles for each option.
+/// Full-screen "Shuffle her look" for Discover (the web's LookPicker): big illustrated tiles for
+/// each option.
 struct FiltersView: View {
     let initial: [PersonaKey: String]
     let onClose: () -> Void
     let onDeal: ([PersonaKey: String]) -> Void
     @State private var f: [PersonaKey: String] = [:]
     @State private var spin = 0.0
-    /// The preview's head shows the face option tapped last (hair, ethnicity or personality).
-    @State private var lastFace: PersonaKey?
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            hero.padding(.horizontal, 16).padding(.bottom, 10)
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     section(.age) {
@@ -75,7 +72,7 @@ struct FiltersView: View {
             .buttonStyle(.plain).accessibilityLabel("Back")
             Text("Shuffle her look").font(.system(size: 17, weight: .heavy)).frame(maxWidth: .infinity)
             Button {
-                withAnimation(.spring(duration: 0.4)) { f = [:]; lastFace = nil }
+                withAnimation(.spring(duration: 0.4)) { f = [:] }
                 withAnimation(.easeInOut(duration: 0.5)) { spin += 360 }
             } label: {
                 Image(systemName: "shuffle").font(.system(size: 17, weight: .bold)).foregroundStyle(Light.purple)
@@ -86,42 +83,6 @@ struct FiltersView: View {
             .buttonStyle(.plain).accessibilityLabel("All random")
         }
         .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 10)
-    }
-
-    /// Live preview: changes as you pick.
-    private var hero: some View {
-        let summary = [PersonaKey.age, .hairColor, .body, .personality, .ethnicity]
-            .compactMap { k in f[k].flatMap { id in k.options.first { $0.id == id }?.label } }
-            .joined(separator: " · ")
-        return HStack(spacing: 16) {
-            // Her body, with the picked face on top as her head.
-            ZStack(alignment: .topLeading) {
-                LookSticker(key: .body, id: f[.body]).frame(width: 104, height: 104).offset(x: 4, y: 50)
-                    .id("b\(f[.body] ?? "")").transition(.scale(scale: 0.6).combined(with: .opacity))
-                LookSticker(key: faceKey, id: f[faceKey]).frame(width: 64, height: 64).offset(x: 24, y: 6)
-                    .id("f\(faceKey.rawValue)\(f[faceKey] ?? "")").transition(.scale(scale: 0.6).combined(with: .opacity))
-            }
-            .frame(width: 112, height: 156, alignment: .topLeading)
-            .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            VStack(alignment: .leading, spacing: 6) {
-                Text(summary.isEmpty ? "Total surprise" : "Your type").font(.system(size: 20, weight: .heavy))
-                Text(summary.isEmpty ? "Tap below to pick, or leave it all on Any." : summary)
-                    .font(.system(size: 13)).foregroundStyle(.white.opacity(0.85))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(LinearGradient(colors: [Light.purple, Light.pink], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: Light.purple.opacity(0.28), radius: 14, y: 10)
-    }
-
-    /// The face option tapped last, else her hair, else her personality, else her ethnicity.
-    private var faceKey: PersonaKey {
-        if let k = lastFace, f[k] != nil { return k }
-        return f[.hairColor] != nil ? .hairColor : f[.personality] != nil ? .personality : .ethnicity
     }
 
     private func stickerRow(_ key: PersonaKey, width: CGFloat, height: CGFloat, size: CGFloat) -> some View {
@@ -160,10 +121,7 @@ struct FiltersView: View {
     private func tile<C: View>(_ key: PersonaKey, _ o: PersonaOption?, @ViewBuilder _ content: () -> C) -> some View {
         let on = (f[key] ?? "") == (o?.id ?? "")
         return Button {
-            withAnimation(.spring(duration: 0.35)) {
-                f[key] = o?.id
-                if [PersonaKey.hairColor, .ethnicity, .personality].contains(key) { lastFace = o == nil ? nil : key }
-            }
+            withAnimation(.spring(duration: 0.35)) { f[key] = o?.id }
         } label: {
             content()
                 .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))

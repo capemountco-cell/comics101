@@ -1,5 +1,4 @@
-// Full-screen "Shuffle her look" picker for Discover: a live figure on top that changes with each
-// pick (hair colour, body shape, age, personality), and big tappable tiles instead of plain chips.
+// Full-screen "Shuffle her look" picker for Discover: big illustrated tiles for each option.
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { DeckFilters } from "@/lib/discover";
 import { PERSONA_LABELS, PERSONA_OPTIONS } from "@/lib/persona";
@@ -113,10 +112,7 @@ export function LookPicker({
 }) {
   const [f, setF] = useState<DeckFilters>(initial);
   const [spin, setSpin] = useState(0);
-  // The preview's head shows the face option tapped last (hair, ethnicity or personality).
-  const [lastFace, setLastFace] = useState<StickerKey | null>(null);
   const pick = (k: keyof DeckFilters, id: string) => {
-    if (k === "hairColor" || k === "ethnicity" || k === "personality") setLastFace(id ? k : null);
     const next = { ...f };
     if (id) next[k] = id;
     else delete next[k];
@@ -149,20 +145,6 @@ export function LookPicker({
     if (dragY > 110) onClose();
     else setDragY(0);
   };
-
-  const label = (k: keyof DeckFilters) => PERSONA_OPTIONS[k].find((o) => o.id === f[k])?.label;
-  const summary = (["age", "hairColor", "body", "personality", "ethnicity"] as const)
-    .map(label)
-    .filter(Boolean)
-    .join(" · ");
-  // Otherwise: her hair if picked, else her personality, else her ethnicity.
-  const fallback: StickerKey = f.hairColor
-    ? "hairColor"
-    : f.personality
-      ? "personality"
-      : "ethnicity";
-  const faceKey = lastFace && f[lastFace] ? lastFace : fallback;
-  const face: { k: StickerKey; id: string } = { k: faceKey, id: f[faceKey] ?? "" };
 
   return (
     <div
@@ -207,7 +189,6 @@ export function LookPicker({
         <button
           onClick={() => {
             setF({});
-            setLastFace(null);
             setSpin((n) => n + 1);
           }}
           onPointerDown={(e) => e.stopPropagation()}
@@ -229,35 +210,6 @@ export function LookPicker({
             <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
           </svg>
         </button>
-      </div>
-
-      {/* Live preview: changes as you pick. */}
-      <div className="mx-4 mb-3 flex items-center gap-3 rounded-3xl bg-gradient-to-br from-[#7B2FF2] to-[#E556B4] px-4 py-3 text-white shadow-[0_10px_28px_rgba(123,47,242,.28)]">
-        <div className="relative h-[156px] w-[112px] shrink-0 overflow-hidden rounded-2xl bg-white/15">
-          {/* Her body, with the picked face on top as her head. */}
-          <Sticker
-            key={`b${f.body ?? ""}`}
-            k="body"
-            id={f.body ?? ""}
-            size={104}
-            className="look-pop absolute top-[50px] left-1"
-          />
-          <Sticker
-            key={`f${face.k}${face.id}`}
-            k={face.k}
-            id={face.id}
-            size={64}
-            className="look-pop absolute top-1.5 left-6"
-          />
-        </div>
-        <div className="min-w-0">
-          <div className="text-[20px] leading-tight font-extrabold">
-            {summary ? "Your type" : "Total surprise"}
-          </div>
-          <div className="mt-1 text-[13px] leading-snug text-white/85">
-            {summary || "Tap below to pick, or leave it all on Any."}
-          </div>
-        </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pt-2">
