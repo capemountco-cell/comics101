@@ -758,7 +758,11 @@ struct FiltersView: View {
                 HStack {
                     Text("Shuffle her look").font(.system(size: 24, weight: .heavy))
                     Spacer()
-                    Button("All random") { f = [:] }.font(.system(size: 14, weight: .heavy)).foregroundStyle(Light.purple)
+                    Button { f = [:] } label: {
+                        Image(systemName: "shuffle").font(.system(size: 17, weight: .bold)).foregroundStyle(Light.purple)
+                            .frame(width: 40, height: 40).background(.white, in: Circle())
+                    }
+                    .accessibilityLabel("All random")
                 }
                 Text("Pick what you like. Anything left on Any is a surprise.").font(.system(size: 13)).foregroundStyle(Light.sub)
                 ForEach(Discover.filterKeys, id: \.self) { key in
@@ -769,10 +773,17 @@ struct FiltersView: View {
                         }
                     }
                 }
-                Button("Deal 11 new faces") { onDeal(f) }.buttonStyle(PillButton(bg: Light.purple, fg: .white)).frame(maxWidth: .infinity)
             }
             .padding(20)
         }
+        // Always on screen, under the scrolling options.
+        .safeAreaInset(edge: .bottom) {
+            Button("See 12 new matches") { onDeal(f) }.buttonStyle(PillButton(bg: Light.purple, fg: .white))
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 6)
+                .background(Light.bg)
+        }
+        .presentationDragIndicator(.visible)
         .foregroundStyle(Light.ink)
         .background(Light.bg)
         .onAppear { f = initial }
