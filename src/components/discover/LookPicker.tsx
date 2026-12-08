@@ -242,10 +242,12 @@ export function LookPicker({
                 on={is("hairColor", o.id)}
                 onClick={() => pick("hairColor", o.id)}
                 label={o.label}
-                className="h-[118px] w-[88px] px-1"
+                className="h-[128px] w-[94px] px-1.5 pt-1"
               >
                 <Sticker k="hairColor" id={o.id} size={72} />
-                <span className="text-center leading-tight">{o.label}</span>
+                <span className="flex h-[30px] items-center text-center text-[12px] leading-[1.15]">
+                  {o.label}
+                </span>
               </Tile>
             ))}
           </Row>
@@ -259,10 +261,12 @@ export function LookPicker({
                 on={is("ethnicity", o.id)}
                 onClick={() => pick("ethnicity", o.id)}
                 label={o.label}
-                className="h-[118px] w-[88px] px-1"
+                className="h-[128px] w-[94px] px-1.5 pt-1"
               >
                 <Sticker k="ethnicity" id={o.id} size={72} />
-                <span className="text-center leading-tight">{o.label}</span>
+                <span className="flex h-[30px] items-center text-center text-[12px] leading-[1.15]">
+                  {o.label}
+                </span>
               </Tile>
             ))}
           </Row>
@@ -276,10 +280,12 @@ export function LookPicker({
                 on={is("body", o.id)}
                 onClick={() => pick("body", o.id)}
                 label={o.label}
-                className="h-[136px] w-[92px] px-1"
+                className="h-[146px] w-[96px] px-1.5 pt-1"
               >
                 <Sticker k="body" id={o.id} size={92} />
-                <span className="text-center leading-tight">{o.label}</span>
+                <span className="flex h-[30px] items-center text-center text-[12px] leading-[1.15]">
+                  {o.label}
+                </span>
               </Tile>
             ))}
           </Row>
@@ -293,10 +299,12 @@ export function LookPicker({
                 on={is("personality", o.id)}
                 onClick={() => pick("personality", o.id)}
                 label={o.label}
-                className="h-[118px] px-1.5"
+                className="h-[128px] px-1.5 pt-1"
               >
                 <Sticker k="personality" id={o.id} size={68} />
-                <span className="text-center leading-tight">{o.label}</span>
+                <span className="flex h-[30px] items-center text-center text-[12px] leading-[1.15]">
+                  {o.label}
+                </span>
               </Tile>
             ))}
           </div>

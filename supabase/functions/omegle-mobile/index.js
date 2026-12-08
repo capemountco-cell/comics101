@@ -3043,7 +3043,7 @@ var PERSONA_OPTIONS = {
     opt("balayage", "Brunette balayage", "brunette hair with sun-kissed honey balayage highlights")
   ],
   body: [
-    opt("hourglass", "Curvy hourglass", "curvy hourglass figure"),
+    opt("hourglass", "Curvy", "curvy hourglass figure"),
     opt("voluptuous", "Voluptuous", "voluptuous, full-figured body"),
     opt("slim", "Slim", "slim, slender figure"),
     opt("thick", "Thick", "thick, curvy body with full hips and thighs")

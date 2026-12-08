@@ -28,19 +28,20 @@ struct FiltersView: View {
                             .frame(width: 76, height: 68)
                         }
                     }
-                    stickerRow(.hairColor, width: 88, height: 118, size: 72)
-                    stickerRow(.ethnicity, width: 88, height: 118, size: 72)
-                    stickerRow(.body, width: 92, height: 136, size: 92)
+                    stickerRow(.hairColor, width: 94, height: 128, size: 72)
+                    stickerRow(.ethnicity, width: 94, height: 128, size: 72)
+                    stickerRow(.body, width: 96, height: 146, size: 92)
                     section(.personality) {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                             ForEach([nil] + PersonaKey.personality.options.map { Optional($0) }, id: \.self) { o in
                                 tile(.personality, o) {
                                     VStack(spacing: 6) {
                                         LookSticker(key: .personality, id: o?.id).frame(width: 68, height: 68)
-                                        Text(o?.label ?? "Any").font(.system(size: 12.5, weight: .bold))
-                                            .multilineTextAlignment(.center).lineLimit(2)
+                                        Text(o?.label ?? "Any").font(.system(size: 12, weight: .bold))
+                                            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85)
+                                            .frame(height: 30)
                                     }
-                                    .padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: 118)
+                                    .padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: 128)
                                 }
                             }
                         }
@@ -90,10 +91,11 @@ struct FiltersView: View {
             row(key) { o in
                 VStack(spacing: 6) {
                     LookSticker(key: key, id: o?.id).frame(width: size, height: size)
-                    Text(o?.label ?? "Any").font(.system(size: 12.5, weight: .bold))
-                        .multilineTextAlignment(.center).lineLimit(2)
+                    Text(o?.label ?? "Any").font(.system(size: 12, weight: .bold))
+                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85)
+                        .frame(height: 30)
                 }
-                .padding(.horizontal, 4).frame(width: width, height: height)
+                .padding(.horizontal, 6).frame(width: width, height: height)
             }
         }
     }
