@@ -26,3 +26,9 @@ Read `AGENTS.md` first (Lovable rules). Project-specific lessons:
   `public.omegle_moderation_report`), shown publicly at `/admin/moderation` with wallet ids
   replaced by anonymous tags (a wallet id spends that wallet's coins, so never expose it).
   Images themselves are never stored.
+
+## Shipping
+
+- The owner wants finished work shipped without being asked: open a PR into `main`, merge it,
+  then publish the Lovable site (Lovable deploys from `main`). Pushing to `main` also runs the
+  iOS workflow, which builds the `.ipa`. Report the outcome afterwards.
