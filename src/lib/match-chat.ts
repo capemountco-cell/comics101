@@ -11,7 +11,7 @@ import {
   saveCustomization,
   type Customization,
 } from "./device";
-import { matchOpener } from "./discover-client";
+import { legacyMatchOpener, matchOpener } from "./discover-client";
 import { getCard } from "./discover-store";
 
 /** Makes sure the open match chat has her profile and her own opener. Returns her profile. */
@@ -31,7 +31,11 @@ export async function ensureMatchProfile(): Promise<Customization | null> {
   }
   const msgs = await loadMessages();
   const opener = msgs.find((m) => m.id === "opener");
-  if (msgs.length === 0 || opener?.content === character.opener)
+  if (
+    msgs.length === 0 ||
+    opener?.content === character.opener ||
+    opener?.content === legacyMatchOpener(custom.persona)
+  )
     await ensureOpener(matchOpener(custom.persona));
   return custom;
 }

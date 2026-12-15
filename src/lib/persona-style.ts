@@ -762,7 +762,7 @@ const PHOTO_STYLES = [
 const withArticle = (phrase: string) => `${/^[aeiou]/i.test(phrase) ? "an" : "a"} ${phrase}`;
 
 /** FNV-1a plus a final mix: stable picks for the same woman, independent from pick to pick. */
-function hash(s: string): number {
+export function styleHash(s: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
@@ -802,7 +802,7 @@ export function personaStyle(p: Persona): PersonaStyle | null {
     .join("|")
     .toLowerCase();
   const pick = <T>(list: readonly T[], salt: string): T =>
-    list[hash(`${salt}:${id}`) % list.length]!;
+    list[styleHash(`${salt}:${id}`) % list.length]!;
   const look = pick(LOOKS, "look");
   const job = pick(JOBS, "job");
   /** One outfit from her style's parts; a different salt gives her a second outfit. */
@@ -858,6 +858,11 @@ export function personaStyle(p: Persona): PersonaStyle | null {
   };
 }
 
+/** Her city on its own ("Copenhagen"): Lisbon for Elena. */
+export function personaCity(p: Persona): string {
+  return personaStyle(p)?.city ?? "Lisbon";
+}
+
 /** Where she lives, for her card ("NY, USA"): the same city she tells you about in chat. */
 export function personaLocation(p: Persona): string {
   const city = personaStyle(p)?.city;
@@ -867,7 +872,7 @@ export function personaLocation(p: Persona): string {
 /** A fresh expression for one of her photos (each photo has its own, not one face throughout). */
 export function personaExpression(p: Persona, photo: string): string {
   const id = [p.name, p.age, p.ethnicity, p.hairColor, photo].join("|").toLowerCase();
-  return EXPRESSIONS[hash(`expr:${id}`) % EXPRESSIONS.length]!;
+  return EXPRESSIONS[styleHash(`expr:${id}`) % EXPRESSIONS.length]!;
 }
 
 /** The style line of her photo prompts. */

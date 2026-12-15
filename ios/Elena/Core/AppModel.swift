@@ -163,7 +163,7 @@ final class AppModel {
             }
             if let persona = v.contents.customization?.persona,
                 let i = v.contents.messages.firstIndex(where: { $0.id == "opener" }),
-                [Companion.opener, Discover.opener(.default)].contains(v.contents.messages[i].content)
+                [Companion.opener, Discover.opener(.default), Discover.legacyOpener(persona)].contains(v.contents.messages[i].content)
             {
                 v.update { $0.messages[i].content = Discover.opener(persona) }
             }
@@ -244,6 +244,8 @@ final class AppModel {
         if id == AppModel.mainChat {
             if let v = vault, !v.isMatch { return }
             vault = nil
+            // Forget the match that was open, or start() would reopen it instead of her chat.
+            AppModel.activeChat = AppModel.mainChat
             if let p = parkedPattern {
                 parkedPattern = nil
                 try? use(p)

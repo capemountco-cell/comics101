@@ -333,7 +333,7 @@ struct DiscoverView: View {
         let custom = device?.customization
         let persona = custom?.persona ?? .default
         mainRefs = custom?.portraits ?? []
-        mainImage = custom?.portraits.first.flatMap { Data(base64Encoded: $0) }.flatMap(UIImage.init(data:)) ?? UIImage(named: "ref-3")
+        mainImage = custom?.portraits.first.flatMap { Data(base64Encoded: $0) }.flatMap(UIImage.init(data:)) ?? Bundled.image("ref-3")
         var main = all.first { $0.isMain && $0.persona == persona } ?? Card(id: Card.mainId, order: 1, persona: persona, voice: custom?.voice ?? "")
         main.status = meta.main
         main.blurb = Companion.tagline
@@ -958,7 +958,7 @@ struct ChatListView: View {
     /// The main chat plus one row per Discover match, newest conversation first.
     private func loadRows() -> [ChatRow] {
         let main = model.vault.flatMap { $0.isMatch ? nil : $0.contents } ?? (try? Vault.openDevice().contents)
-        let mainImage = main?.customization?.portraits.first.flatMap { Data(base64Encoded: $0) }.flatMap(UIImage.init(data:)) ?? UIImage(named: "ref-3")
+        let mainImage = main?.customization?.portraits.first.flatMap { Data(base64Encoded: $0) }.flatMap(UIImage.init(data:)) ?? Bundled.image("ref-3")
         var out = [ChatRow(id: AppModel.mainChat, persona: main?.customization?.persona ?? .default, image: mainImage,
                            voice: main?.customization?.voice, last: main?.messages.last)]
         let store = DeckStore()
