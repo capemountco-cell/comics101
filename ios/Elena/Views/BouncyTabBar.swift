@@ -138,7 +138,7 @@ private struct BouncyTabButton<ID: Hashable>: View {
             .frame(width: 64, height: 40)
             .scaleEffect(selected || reduceMotion ? 1 : 0.6)
             .opacity(selected ? 1 : 0)
-            .animation(selected && !reduceMotion ? .spring(response: 0.32, dampingRatio: 0.62) : .easeOut(duration: 0.16),
+            .animation(selected && !reduceMotion ? .spring(response: 0.32, dampingFraction: 0.62) : .easeOut(duration: 0.16),
                        value: selected)
             .accessibilityHidden(true)
     }
@@ -191,39 +191,52 @@ private struct BounceEffect: ViewModifier {
                 .rotationEffect(.degrees(v.angle), anchor: bounce.anchor)
                 .offset(y: v.y)
         } keyframes: { _ in
-            switch bounce.motion {
-            case .hop:
-                KeyframeTrack(\.scaleX) {
-                    LinearKeyframe(1, duration: bounce.delay)
-                    CubicKeyframe(1.12, duration: 0.08)
-                    CubicKeyframe(0.94, duration: 0.15)
-                    SpringKeyframe(1, duration: 0.25, spring: settle)
-                }
-                KeyframeTrack(\.scaleY) {
-                    LinearKeyframe(1, duration: bounce.delay)
-                    CubicKeyframe(0.86, duration: 0.08)
-                    CubicKeyframe(1.10, duration: 0.15)
-                    SpringKeyframe(1, duration: 0.25, spring: settle)
-                }
-                KeyframeTrack(\.y) {
-                    LinearKeyframe(0, duration: bounce.delay)
-                    CubicKeyframe(1, duration: 0.08)
-                    CubicKeyframe(-bounce.lift, duration: 0.15)
-                    SpringKeyframe(0, duration: 0.25, spring: settle)
-                }
-            case let .tilt(steps):
-                KeyframeTrack(\.angle) {
-                    LinearKeyframe(0, duration: bounce.delay)
-                    for (i, deg) in steps.enumerated() {
-                        if i == steps.count - 1 {
-                            SpringKeyframe(deg, duration: 0.48 / Double(steps.count), spring: settle)
-                        } else {
-                            CubicKeyframe(deg, duration: 0.48 / Double(steps.count))
-                        }
-                    }
-                }
+            // The keyframe builder has no switch or loops, so every track is always there:
+            // a hop keeps its angle at 0, a tilt keeps its scale at 1.
+            let hop = isHop
+            let t = tilt
+            KeyframeTrack(\.scaleX) {
+                LinearKeyframe(1, duration: bounce.delay)
+                CubicKeyframe(hop ? 1.12 : 1, duration: 0.08)
+                CubicKeyframe(hop ? 0.94 : 1, duration: 0.15)
+                SpringKeyframe(1, duration: 0.25, spring: settle)
+            }
+            KeyframeTrack(\.scaleY) {
+                LinearKeyframe(1, duration: bounce.delay)
+                CubicKeyframe(hop ? 0.86 : 1, duration: 0.08)
+                CubicKeyframe(hop ? 1.10 : 1, duration: 0.15)
+                SpringKeyframe(1, duration: 0.25, spring: settle)
+            }
+            KeyframeTrack(\.y) {
+                LinearKeyframe(0, duration: bounce.delay)
+                CubicKeyframe(hop ? 1 : 0, duration: 0.08)
+                CubicKeyframe(hop ? -bounce.lift : 0, duration: 0.15)
+                SpringKeyframe(0, duration: 0.25, spring: settle)
+            }
+            KeyframeTrack(\.angle) {
+                LinearKeyframe(0, duration: bounce.delay)
+                CubicKeyframe(t.angles[0], duration: t.durations[0])
+                CubicKeyframe(t.angles[1], duration: t.durations[1])
+                CubicKeyframe(t.angles[2], duration: t.durations[2])
+                CubicKeyframe(t.angles[3], duration: t.durations[3])
+                SpringKeyframe(t.angles[4], duration: t.durations[4], spring: settle)
             }
         }
+    }
+
+    private var isHop: Bool { if case .hop = bounce.motion { return true } else { return false } }
+
+    /// Up to five tilt steps over 0.48 s. Fewer steps are padded at the front with near-instant
+    /// zeros, so the last step always settles with the spring.
+    private var tilt: (angles: [Double], durations: [Double]) {
+        guard case let .tilt(steps) = bounce.motion, !steps.isEmpty else {
+            return ([0, 0, 0, 0, 0], [0.001, 0.001, 0.001, 0.001, 0.001])
+        }
+        let used = Array(steps.suffix(5))
+        let pad = 5 - used.count
+        let step = 0.48 / Double(used.count)
+        return (Array(repeating: 0, count: pad) + used,
+                Array(repeating: 0.001, count: pad) + Array(repeating: step, count: used.count))
     }
 }
 
