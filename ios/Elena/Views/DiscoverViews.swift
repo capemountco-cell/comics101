@@ -7,8 +7,8 @@ enum Light {
     static let ink = Color(hex: 0x111111)
     static let sub = Color(hex: 0x5B5670)
     static let faint = Color(hex: 0xB9B6C6)
-    static let purple = Color(hex: 0x7B2FF2)
-    static let pink = Color(hex: 0xE556B4)
+    static let brand = Color(hex: 0x007ED3)
+    static let brandLight = Color(hex: 0x3AAEF6)
     static let blue = Color(hex: 0x2F8CF0)
     static let green = Color(hex: 0x3DDC84)
     static let red = Color(hex: 0xFF4D6D)
@@ -46,32 +46,20 @@ struct MainTabs: View {
     }
 }
 
+/// The main tabs, in order. Each picks its icon and bounce; a new tab bounces by default.
 struct TabBar: View {
     @Binding var tab: MainTab
 
-    var body: some View {
-        HStack {
-            item(.calls, "phone.fill", "Calls and voicemails")
-            item(.discover, "person.fill", "Discover")
-            item(.chats, "bubble.left.fill", "Chats")
-            item(.likes, "heart.fill", "Likes")
-            item(.me, "slider.horizontal.3", "Customize her")
-        }
-        .padding(.horizontal, 8)
-        .padding(.top, 10)
-        .padding(.bottom, 0)
-        .background(Light.bg)
-    }
+    static let items: [TabBarItem<MainTab>] = [
+        TabBarItem(id: .calls, label: "Calls and voicemails", glyph: .symbol("phone", selected: "phone.fill"), bounce: .wiggle),
+        TabBarItem(id: .discover, label: "Discover", glyph: .profile),
+        TabBarItem(id: .chats, label: "Chats", glyph: .symbol("bubble.left", selected: "bubble.left.fill")),
+        TabBarItem(id: .likes, label: "Likes", glyph: .symbol("heart", selected: "heart.fill")),
+        TabBarItem(id: .me, label: "Customize her", glyph: .symbol("slider.horizontal.3", selected: "slider.horizontal.3"), bounce: .wiggle),
+    ]
 
-    private func item(_ t: MainTab, _ icon: String, _ label: String) -> some View {
-        Button { tab = t } label: {
-            Image(systemName: icon).font(.system(size: 26, weight: .bold))
-                .foregroundStyle(tab == t ? Light.ink : Light.faint)
-                .frame(maxWidth: .infinity, minHeight: 48)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(tab == t ? .isSelected : [])
+    var body: some View {
+        BouncyTabBar(items: Self.items, selection: $tab)
     }
 }
 
@@ -179,8 +167,9 @@ struct DiscoverView: View {
                     done
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 14)
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 12)
         }
         .background(Light.bg)
         .task { load() }
@@ -224,10 +213,10 @@ struct DiscoverView: View {
             circle("arrow.uturn.backward", tint: Color(hex: 0xF2A93B), label: "Undo last swipe") { undo() }
                 .opacity(history.isEmpty ? 0.4 : 1).disabled(history.isEmpty)
             Text(top == nil ? "Dealing new faces…" : "Discover")
-                .font(.system(size: 13, weight: .bold)).foregroundStyle(Light.sub).frame(maxWidth: .infinity)
+                .font(.system(size: 15, weight: .bold)).foregroundStyle(Light.sub).frame(maxWidth: .infinity)
             circle("person.fill", tint: Light.ink, label: "Your profile and coins") { onMe() }
         }
-        .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 16)
+        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
     }
 
     private func circle(_ icon: String, tint: Color, label: String, action: @escaping () -> Void) -> some View {
@@ -242,15 +231,17 @@ struct DiscoverView: View {
     private func cardView(_ c: Card) -> some View {
         let (tag, vibe) = Discover.tags(c.persona)
         return ZStack {
+            // The photo fills the card without setting its size: a bare scaledToFill image in this
+            // ZStack made the card (and the whole screen) as wide as the photo.
             Light.placeholder
-            if let img = image(c) {
-                Image(uiImage: img).resizable().scaledToFill()
-            } else {
+                .overlay { if let img = image(c) { Image(uiImage: img).resizable().scaledToFill() } }
+                .clipped()
+            if image(c) == nil {
                 VStack(spacing: 10) {
                     Text(String(c.persona.name.prefix(1))).font(.system(size: 120, weight: .heavy)).foregroundStyle(.white.opacity(0.35))
                     if failed.contains(c.id) {
                         Button("Try her photo again") { failed.remove(c.id); prefetch() }
-                            .font(.system(size: 14, weight: .heavy)).foregroundStyle(Light.purple)
+                            .font(.system(size: 14, weight: .heavy)).foregroundStyle(Light.brand)
                             .padding(.horizontal, 20).frame(height: 44).background(.white, in: Capsule())
                     } else {
                         Text("SHE'S GETTING READY…").font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.85))
@@ -268,14 +259,13 @@ struct DiscoverView: View {
                 }
                 Button { profile = c.id } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        // Small and soft: the photo comes first.
-                        Text("\(c.persona.name), \(c.persona.age)").font(.system(size: 24, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+                                Text("\(c.persona.name), \(c.persona.age)").font(.system(size: 28, weight: .bold)).tracking(-0.4).foregroundStyle(.white)
                         TagLine(tag: tag, vibe: vibe)
                     }
                 }
                 .buttonStyle(.plain).padding(.top, 10)
                 Spacer()
-                HStack(spacing: 20) {
+                HStack(spacing: 24) {
                     round("xmark", Light.red, .white, "Not her look") { decide(c, .passed) }
                     VoiceButton(player: player, id: c.id, loading: helloLoading == c.id, unheard: !c.hasHello) {
                         Task { await playHello(c) }
@@ -284,14 +274,14 @@ struct DiscoverView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 34)
+            .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 24)
             if drag > 30 { stamp("LIKE", Light.green, -12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.top, 100).padding(.leading, 24) }
             if drag < -30 { stamp("NOPE", Light.red, 12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 100).padding(.trailing, 24) }
         }
         .contentShape(Rectangle())
         .onTapGesture { profile = c.id }
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .shadow(color: Color(hex: 0x28145A).opacity(0.18), radius: 15, y: 10)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .shadow(color: Color(hex: 0x28145A).opacity(0.20), radius: 16, y: 12)
     }
 
     private func stamp(_ t: String, _ c: Color, _ deg: Double) -> some View {
@@ -302,9 +292,8 @@ struct DiscoverView: View {
 
     private func round(_ icon: String, _ fg: Color, _ bg: Color, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            // The same size as the header's buttons.
-            Image(systemName: icon).font(.system(size: 20, weight: .heavy)).foregroundStyle(fg)
-                .frame(width: 48, height: 48).background(bg, in: Circle())
+            Image(systemName: icon).font(.system(size: 22, weight: .heavy)).foregroundStyle(fg)
+                .frame(width: 56, height: 56).background(bg, in: Circle())
                 .shadow(color: .black.opacity(0.16), radius: 6, y: 4)
         }
         .buttonStyle(.plain).accessibilityLabel(label)
@@ -315,11 +304,11 @@ struct DiscoverView: View {
             Text("💜").font(.system(size: 48))
             Text("That's everyone").font(.system(size: 24, weight: .heavy)).foregroundStyle(Light.ink)
             Text("Chat with your matches, or deal 11 new faces.").font(.system(size: 14)).foregroundStyle(Light.sub)
-            Button("Deal new faces") { deal(filters) }.buttonStyle(PillButton(bg: Light.purple, fg: .white))
+            Button("Deal new faces") { deal(filters) }.buttonStyle(PillButton(bg: Light.brand, fg: .white))
             Button("Go to chats") { onChats() }.buttonStyle(PillButton(bg: Light.bg, fg: Light.ink))
         }
         .padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
     // MARK: Logic
@@ -495,12 +484,12 @@ struct VoiceButton: View {
 
     var body: some View {
         let playing = player.playing == id
-        let outer: CGFloat = small ? 60 : 68
-        let inner: CGFloat = small ? 50 : 58
-        let ring: Color = small ? Light.purple : .white
+        let outer: CGFloat = small ? 60 : 86
+        let inner: CGFloat = small ? 50 : 72
+        let ring: Color = small ? Light.brand : .white
         ZStack {
             if unheard && !playing && !loading {
-                Circle().fill(Light.purple.opacity(0.45))
+                Circle().fill(Light.brand.opacity(0.45))
                     .scaleEffect(pulse ? 1.25 : 0.9).opacity(pulse ? 0 : 1)
                     .animation(.easeOut(duration: 1.8).repeatForever(autoreverses: false), value: pulse)
                     .onAppear { pulse = true }
@@ -518,16 +507,16 @@ struct VoiceButton: View {
             }
             Button(action: action) {
                 ZStack {
-                    Circle().fill(Light.purple)
+                    Circle().fill(Light.brand)
                     if loading { ProgressView().tint(.white) }
                     else {
                         Image(systemName: playing ? "pause.fill" : "play.fill")
-                            .font(.system(size: small ? 20 : 22, weight: .bold)).foregroundStyle(.white)
+                            .font(.system(size: small ? 20 : 26, weight: .bold)).foregroundStyle(.white)
                             .offset(x: playing ? 0 : (small ? 2 : 3))
                     }
                 }
                 .frame(width: inner, height: inner)
-                .shadow(color: Light.purple.opacity(0.45), radius: 11, y: 8)
+                .shadow(color: Light.brand.opacity(0.45), radius: 11, y: 8)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(playing ? "Pause her voice note" : "Play her voice note")
@@ -552,7 +541,7 @@ struct VoiceCard: View {
         HStack(spacing: 12) {
             Button(action: action) {
                 ZStack {
-                    Circle().fill(Light.purple)
+                    Circle().fill(Light.brand)
                     if loading { ProgressView().tint(.white) }
                     else {
                         Image(systemName: playing ? "pause.fill" : "play.fill")
@@ -561,7 +550,7 @@ struct VoiceCard: View {
                     }
                 }
                 .frame(width: 52, height: 52)
-                .shadow(color: Light.purple.opacity(0.35), radius: 6, y: 4)
+                .shadow(color: Light.brand.opacity(0.35), radius: 6, y: 4)
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(playing ? "Pause her voice note" : "Play her voice note")
@@ -572,14 +561,14 @@ struct VoiceCard: View {
                         HStack(spacing: 8) {
                             Text("Hear her say hi").font(.system(size: 15, weight: .heavy)).foregroundStyle(Light.ink)
                             if unheard && !playing {
-                                Text("New").font(.system(size: 11, weight: .heavy)).foregroundStyle(Light.purple)
-                                    .padding(.horizontal, 8).padding(.vertical, 2).background(Color(hex: 0xF3EEFF), in: Capsule())
+                                Text("New").font(.system(size: 11, weight: .heavy)).foregroundStyle(Light.brand)
+                                    .padding(.horizontal, 8).padding(.vertical, 2).background(Color(hex: 0xE6F2FB), in: Capsule())
                             }
                         }
                         HStack(spacing: 3) {
                             ForEach(Self.wave.indices, id: \.self) { i in
                                 RoundedRectangle(cornerRadius: 2)
-                                    .fill(playing && Double(i) / Double(Self.wave.count) < done ? Light.purple : Color(hex: 0xD9D4EA))
+                                    .fill(playing && Double(i) / Double(Self.wave.count) < done ? Light.brand : Color(hex: 0xD9D4EA))
                                     .frame(width: 3, height: Self.wave[i])
                             }
                         }
@@ -624,10 +613,11 @@ struct ProfileView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     ZStack(alignment: .bottomLeading) {
                         Color(hex: 0xC9C4DE)
-                        if let image { Image(uiImage: image).resizable().scaledToFill() }
+                            .overlay { if let image { Image(uiImage: image).resizable().scaledToFill() } }
+                            .clipped()
                         LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("\(card.persona.name), \(card.persona.age)").font(.system(size: 24, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+                            Text("\(card.persona.name), \(card.persona.age)").font(.system(size: 28, weight: .bold)).tracking(-0.4).foregroundStyle(.white)
                             TagLine(tag: tag, vibe: vibe)
                         }
                         .padding(20)
@@ -643,11 +633,11 @@ struct ProfileView: View {
                         ForEach(Discover.photoKinds, id: \.self) { kind in
                             ZStack(alignment: .topLeading) {
                                 Color(hex: 0xD9D5EA)
-                                if let img = photos[kind] {
-                                    Image(uiImage: img).resizable().scaledToFill()
-                                } else {
+                                    .overlay { if let img = photos[kind] { Image(uiImage: img).resizable().scaledToFill() } }
+                                    .clipped()
+                                if photos[kind] == nil {
                                     VStack(spacing: 8) {
-                                        if loading.contains(kind) { ProgressView().tint(Light.purple) }
+                                        if loading.contains(kind) { ProgressView().tint(Light.brand) }
                                         Text(loading.contains(kind) ? "Taking her photo…" : "Photo coming up").font(.system(size: 14, weight: .bold)).foregroundStyle(Light.sub)
                                     }
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -667,7 +657,7 @@ struct ProfileView: View {
                     bigButton("xmark", Light.red, "Not her look") { onDecide(.passed) }
                     bigButton("heart.fill", Light.green, "Like her") { onDecide(.liked) }
                 } else {
-                    Button("Message \(card.persona.name)") { onDecide(.liked) }.buttonStyle(PillButton(bg: Light.purple, fg: .white))
+                    Button("Message \(card.persona.name)") { onDecide(.liked) }.buttonStyle(PillButton(bg: Light.brand, fg: .white))
                 }
             }
             .padding(.top, 12).padding(.bottom, -8).frame(maxWidth: .infinity)
@@ -734,13 +724,13 @@ struct MatchView: View {
                 Image(uiImage: image).resizable().scaledToFill().frame(width: 224, height: 224).clipShape(Circle())
                     .overlay(Circle().stroke(.white, lineWidth: 6))
             }
-            Button("Send a message", action: onChat).buttonStyle(PillButton(bg: .white, fg: Light.purple))
+            Button("Send a message", action: onChat).buttonStyle(PillButton(bg: .white, fg: Light.brand))
             Button("Keep swiping", action: onKeep).buttonStyle(PillButton(bg: .white.opacity(0.2), fg: .white))
         }
         .foregroundStyle(.white).padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(LinearGradient(colors: [Light.purple, Light.pink], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
-        // Light status-bar text over the purple.
+        .background(LinearGradient(colors: [Light.brand, Light.brandLight], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        // Light status-bar text over the blue.
         .preferredColorScheme(.dark)
     }
 }
@@ -760,7 +750,7 @@ struct FlowChips: View {
                     Text(label).font(.system(size: 13, weight: .bold))
                         .foregroundStyle(selected == id ? .white : Light.ink)
                         .padding(.horizontal, 14).frame(height: 36)
-                        .background(selected == id ? Light.purple : .white, in: Capsule())
+                        .background(selected == id ? Light.brand : .white, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected == id ? .isSelected : [])
@@ -831,7 +821,7 @@ struct ChatListView: View {
                     }
                     if rows.count <= 1 {
                         Button(mode == .likes ? "Swipe on Discover" : "Find more matches on Discover", action: onDiscover)
-                            .buttonStyle(PillButton(bg: Light.purple, fg: .white)).frame(maxWidth: .infinity).padding(.top, 16)
+                            .buttonStyle(PillButton(bg: Light.brand, fg: .white)).frame(maxWidth: .infinity).padding(.top, 16)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -853,7 +843,7 @@ struct ChatListView: View {
                         Button { open(r.id) } label: {
                             VStack(spacing: 6) {
                                 // The ring sits inside her frame, so the scrolling row can't clip it.
-                                avatar(r, 68).padding(6).overlay(Circle().strokeBorder(Light.pink, lineWidth: 3))
+                                avatar(r, 68).padding(6).overlay(Circle().strokeBorder(Light.brandLight, lineWidth: 3))
                                 Text(r.persona.name).font(.system(size: 13, weight: .bold)).foregroundStyle(Light.ink)
                             }
                             .frame(width: 84)
@@ -882,7 +872,7 @@ struct ChatListView: View {
                                 .foregroundStyle(unread ? Light.ink : Light.sub).lineLimit(1)
                             if unread {
                                 Spacer(minLength: 0)
-                                Circle().fill(Light.purple).frame(width: 10, height: 10)
+                                Circle().fill(Light.brand).frame(width: 10, height: 10)
                                     .accessibilityLabel("New message")
                             }
                         }
@@ -905,8 +895,8 @@ struct ChatListView: View {
                 }
                 Spacer()
                 Button { open(r.id, then: "voicemails") } label: {
-                    Image(systemName: "recordingtape").font(.system(size: 18, weight: .bold)).foregroundStyle(Light.purple)
-                        .frame(width: 44, height: 44).background(Color(hex: 0xF3EEFF), in: Circle())
+                    Image(systemName: "recordingtape").font(.system(size: 18, weight: .bold)).foregroundStyle(Light.brand)
+                        .frame(width: 44, height: 44).background(Color(hex: 0xE6F2FB), in: Circle())
                 }
                 .buttonStyle(.plain).accessibilityLabel("\(r.persona.name)'s voicemails")
                 Button { open(r.id, then: "call") } label: {

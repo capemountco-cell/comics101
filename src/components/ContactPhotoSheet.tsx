@@ -68,7 +68,7 @@ export function ContactPhotoSheet({ open, onClose, name, photos, current, onSave
                   className="size-full object-cover"
                 />
                 {selected && (
-                  <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-[#7B2FF2] text-white">
+                  <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-[#007ED3] text-white">
                     <Check className="size-3.5" strokeWidth={3} />
                   </span>
                 )}
@@ -83,7 +83,7 @@ export function ContactPhotoSheet({ open, onClose, name, photos, current, onSave
           type="button"
           disabled={!picked || picked === current}
           onClick={() => onSave(picked)}
-          className="h-[54px] rounded-full bg-[#7B2FF2] text-base font-semibold text-white transition active:scale-[0.98] disabled:bg-[#E4E1F0] disabled:text-[#8A86A0]"
+          className="h-[54px] rounded-full bg-[#007ED3] text-base font-semibold text-white transition active:scale-[0.98] disabled:bg-[#E4E1F0] disabled:text-[#8A86A0]"
         >
           Set as contact photo
         </button>

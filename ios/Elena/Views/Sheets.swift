@@ -87,7 +87,7 @@ struct PersonalSheet: View {
                             Text("\(s.emoji) \(s.label)").font(.system(size: 14, weight: .medium))
                                 .foregroundStyle(scene == s ? .white : Light.ink)
                                 .padding(.horizontal, 14).frame(height: 40)
-                                .background(scene == s ? Light.purple : Theme.card, in: Capsule())
+                                .background(scene == s ? Light.brand : Theme.card, in: Capsule())
                                 .overlay(Capsule().stroke(scene == s ? .clear : Theme.chipBorder))
                         }
                         .buttonStyle(PressStyle())
@@ -131,8 +131,8 @@ struct PersonalSheet: View {
             .foregroundStyle(Light.ink)
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-            .background(tier == id ? Color(hex: 0xF1E9FE) : Theme.card, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(tier == id ? Light.purple : Theme.border))
+            .background(tier == id ? Color(hex: 0xE1EFFA) : Theme.card, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(tier == id ? Light.brand : Theme.border))
         }
         .buttonStyle(PressStyle())
     }
@@ -346,11 +346,11 @@ struct ContactPhotoSheet: View {
                             Color(hex: 0x2A2420).aspectRatio(3 / 4, contentMode: .fit)
                                 .overlay { if let img = model.image(id) { Image(uiImage: img).resizable().scaledToFill() } }
                                 .clipShape(RoundedRectangle(cornerRadius: 16))
-                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(selected == id ? Light.purple : .clear, lineWidth: 3))
+                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(selected == id ? Light.brand : .clear, lineWidth: 3))
                                 .overlay(alignment: .topTrailing) {
                                     if selected == id {
                                         Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Light.ink)
-                                            .frame(width: 24, height: 24).background(Light.purple, in: Circle()).padding(6)
+                                            .frame(width: 24, height: 24).background(Light.brand, in: Circle()).padding(6)
                                     }
                                 }
                         }

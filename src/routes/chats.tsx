@@ -104,7 +104,7 @@ function ChatsPage() {
                       {unread && (
                         <span
                           aria-label="New message"
-                          className="size-2.5 shrink-0 rounded-full bg-[#7B2FF2]"
+                          className="size-2.5 shrink-0 rounded-full bg-[#007ED3]"
                         />
                       )}
                     </span>
@@ -117,7 +117,7 @@ function ChatsPage() {
         {rows && rows.length === 1 && (
           <button
             onClick={() => navigate({ to: "/discover" })}
-            className="mt-5 h-12 w-full rounded-full border-0 bg-[#7B2FF2] text-[15px] font-extrabold text-white"
+            className="mt-5 h-12 w-full rounded-full border-0 bg-[#007ED3] text-[15px] font-extrabold text-white"
           >
             Find more matches on Discover
           </button>
@@ -132,7 +132,7 @@ function ChatsPage() {
 export function Avatar({ row, size, ring }: { row: ChatRow; size: number; ring?: boolean }) {
   return (
     <span
-      className={`block shrink-0 rounded-full ${ring ? "border-[3px] border-[#E556B4] p-[3px]" : ""}`}
+      className={`block shrink-0 rounded-full ${ring ? "border-[3px] border-[#3AAEF6] p-[3px]" : ""}`}
       style={{ width: size, height: size }}
     >
       <span className="grid size-full place-items-center overflow-hidden rounded-full bg-[#C9C4DE] text-xl font-extrabold text-white">

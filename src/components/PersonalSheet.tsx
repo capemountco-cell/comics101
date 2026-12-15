@@ -75,7 +75,7 @@ export function PersonalSheet({
   const chip = (active: boolean) =>
     `flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition active:scale-[0.97] ${
       active
-        ? "border-[#7B2FF2] bg-[#7B2FF2] text-white"
+        ? "border-[#007ED3] bg-[#007ED3] text-white"
         : "border-[#E4E1F0] bg-[#F4F3FA] text-[#111] hover:bg-[#F4F3FA]"
     }`;
 
@@ -103,7 +103,7 @@ export function PersonalSheet({
                 onClick={() => setTier(t.id)}
                 className={`flex flex-col gap-1 rounded-2xl border p-3.5 text-left transition active:scale-[0.99] ${
                   tier === t.id
-                    ? "border-[#7B2FF2] bg-[#F1E9FE]"
+                    ? "border-[#007ED3] bg-[#E1EFFA]"
                     : "border-[#E4E1F0] bg-[#F4F3FA] hover:bg-[#F4F3FA]"
                 }`}
               >
@@ -131,7 +131,7 @@ export function PersonalSheet({
               onChange={(e) => setNoteName(e.target.value)}
               placeholder="Your name"
               autoComplete="given-name"
-              className="h-12 rounded-2xl border border-[#E4E1F0] bg-[#F4F3FA] px-4 text-base outline-none placeholder:text-[#8A86A0] focus:border-[#7B2FF2]/60"
+              className="h-12 rounded-2xl border border-[#E4E1F0] bg-[#F4F3FA] px-4 text-base outline-none placeholder:text-[#8A86A0] focus:border-[#007ED3]/60"
             />
           </label>
 
@@ -167,7 +167,7 @@ export function PersonalSheet({
                 maxLength={CUSTOM_SCENE_MAX}
                 onChange={(e) => setCustomScene(e.target.value)}
                 placeholder="e.g. a ski lodge by the fire, snowy window behind her"
-                className="mt-1 h-12 rounded-2xl border border-[#E4E1F0] bg-[#F4F3FA] px-4 text-base outline-none placeholder:text-[#8A86A0] focus:border-[#7B2FF2]/60"
+                className="mt-1 h-12 rounded-2xl border border-[#E4E1F0] bg-[#F4F3FA] px-4 text-base outline-none placeholder:text-[#8A86A0] focus:border-[#007ED3]/60"
               />
             )}
           </fieldset>
@@ -183,7 +183,7 @@ export function PersonalSheet({
                 rows={2}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="e.g. Happy birthday, wish I was there to celebrate with you"
-                className="resize-none rounded-2xl border border-[#E4E1F0] bg-[#F4F3FA] px-4 py-3 text-base outline-none placeholder:text-[#8A86A0] focus:border-[#7B2FF2]/60"
+                className="resize-none rounded-2xl border border-[#E4E1F0] bg-[#F4F3FA] px-4 py-3 text-base outline-none placeholder:text-[#8A86A0] focus:border-[#007ED3]/60"
               />
               <span className="text-xs text-[#5B5670]">
                 She says your name and puts your message in her own words.
@@ -201,7 +201,7 @@ export function PersonalSheet({
           <button
             type="submit"
             disabled={busy}
-            className="flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#7B2FF2] px-5 text-base font-semibold text-white transition active:scale-[0.98] disabled:opacity-50"
+            className="flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#007ED3] px-5 text-base font-semibold text-white transition active:scale-[0.98] disabled:opacity-50"
           >
             {busy ? "She's on it…" : `Order for ${chosen.cost} coins`}
           </button>

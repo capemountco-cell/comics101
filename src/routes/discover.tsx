@@ -414,7 +414,7 @@ function DiscoverPage() {
             </p>
             <button
               onClick={() => void deal(filters)}
-              className="h-12 rounded-full border-0 bg-[#7B2FF2] px-6 text-[15px] font-extrabold text-white"
+              className="h-12 rounded-full border-0 bg-[#007ED3] px-6 text-[15px] font-extrabold text-white"
             >
               Deal new faces
             </button>
@@ -518,7 +518,7 @@ function CardFace({
           {failed ? (
             <button
               onClick={onRetry}
-              className="h-11 rounded-full border-0 bg-white px-5 text-sm font-extrabold text-[#7B2FF2]"
+              className="h-11 rounded-full border-0 bg-white px-5 text-sm font-extrabold text-[#007ED3]"
             >
               Try her photo again
             </button>
@@ -659,9 +659,9 @@ function VoiceButton({
   const outer = size === "large" ? 68 : 60;
   const inner = size === "large" ? 58 : 50;
   const icon = size === "large" ? 24 : 22;
-  // On her photo the ring is white; on the light profile page, purple.
-  const ring = size === "large" ? "#fff" : "#7B2FF2";
-  const track = size === "large" ? "rgba(255,255,255,.35)" : "rgba(123,47,242,.25)";
+  // On her photo the ring is white; on the light profile page, blue.
+  const ring = size === "large" ? "#fff" : "#007ED3";
+  const track = size === "large" ? "rgba(255,255,255,.35)" : "rgba(0,126,211,.25)";
   return (
     <div
       className="relative grid shrink-0 place-items-center"
@@ -670,7 +670,7 @@ function VoiceButton({
       {unheard && !playing && !loading && (
         <span
           aria-hidden="true"
-          className="absolute inset-0 animate-ping rounded-full bg-[#7B2FF2] opacity-40 [animation-duration:1.8s]"
+          className="absolute inset-0 animate-ping rounded-full bg-[#007ED3] opacity-40 [animation-duration:1.8s]"
         />
       )}
       <svg
@@ -701,7 +701,7 @@ function VoiceButton({
       <button
         onClick={onClick}
         aria-label={playing ? "Pause her voice note" : "Play her voice note"}
-        className="relative grid place-items-center rounded-full border-0 bg-[#7B2FF2] shadow-[0_8px_22px_rgba(123,47,242,.45)]"
+        className="relative grid place-items-center rounded-full border-0 bg-[#007ED3] shadow-[0_8px_22px_rgba(0,126,211,.45)]"
         style={{ width: inner, height: inner }}
       >
         {loading ? (
@@ -754,7 +754,7 @@ function VoiceCard({
       <button
         onClick={onClick}
         aria-label={playing ? "Pause her voice note" : "Play her voice note"}
-        className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full border-0 bg-[#7B2FF2] shadow-[0_4px_12px_rgba(123,47,242,.35)]"
+        className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full border-0 bg-[#007ED3] shadow-[0_4px_12px_rgba(0,126,211,.35)]"
       >
         {loading ? (
           <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-white/35 border-t-white" />
@@ -773,7 +773,7 @@ function VoiceCard({
         <div className="flex items-center gap-2">
           <span className="text-[15px] font-extrabold">Hear her say hi</span>
           {unheard && !playing && (
-            <span className="rounded-full bg-[#F3EEFF] px-2 py-0.5 text-[11px] font-extrabold text-[#7B2FF2]">
+            <span className="rounded-full bg-[#E6F2FB] px-2 py-0.5 text-[11px] font-extrabold text-[#007ED3]">
               New
             </span>
           )}
@@ -785,7 +785,7 @@ function VoiceCard({
               className="block w-[3px] rounded-[2px] transition-colors"
               style={{
                 height: h,
-                background: playing && i / WAVE.length < progress ? "#7B2FF2" : "#D9D4EA",
+                background: playing && i / WAVE.length < progress ? "#007ED3" : "#D9D4EA",
               }}
             />
           ))}
@@ -921,7 +921,7 @@ function ProfileSheet({
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-2 text-[#5B5670]">
                   {loading.has(kind) && (
-                    <span className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#7B2FF2] border-t-transparent" />
+                    <span className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#007ED3] border-t-transparent" />
                   )}
                   <span className="text-sm font-bold">
                     {loading.has(kind) ? "Taking her photo…" : "Photo coming up"}
@@ -941,7 +941,7 @@ function ProfileSheet({
         {decided ? (
           <button
             onClick={() => onDecide("liked")}
-            className="h-14 rounded-full border-0 bg-[#7B2FF2] px-8 text-base font-extrabold text-white shadow-[0_6px_18px_rgba(123,47,242,.45)]"
+            className="h-14 rounded-full border-0 bg-[#007ED3] px-8 text-base font-extrabold text-white shadow-[0_6px_18px_rgba(0,126,211,.45)]"
           >
             Message {card.persona.name}
           </button>
@@ -993,13 +993,13 @@ function MatchScreen({
   onChat: () => void;
   onKeepSwiping: () => void;
 }) {
-  // Safari's bars take this screen's colours while it shows: purple at the top, pink at the
+  // Safari's bars take this screen's colours while it shows: blue at the top, light blue at the
   // bottom, with light status-bar text. Restored on close.
   useEffect(() => {
     const html = document.documentElement;
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const prev = meta?.content;
-    meta?.setAttribute("content", "#7B2FF2");
+    meta?.setAttribute("content", "#007ED3");
     html.classList.add("page-match");
     return () => {
       html.classList.remove("page-match");
@@ -1009,7 +1009,7 @@ function MatchScreen({
 
   return (
     <div
-      className="fixed inset-0 z-50 mx-auto flex max-w-[480px] flex-col items-center justify-center gap-6 bg-gradient-to-b from-[#7B2FF2] to-[#E556B4] px-8 text-center text-white"
+      className="fixed inset-0 z-50 mx-auto flex max-w-[480px] flex-col items-center justify-center gap-6 bg-gradient-to-b from-[#007ED3] to-[#3AAEF6] px-8 text-center text-white"
       style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
       role="dialog"
       aria-label="It's a match"
@@ -1027,7 +1027,7 @@ function MatchScreen({
       )}
       <button
         onClick={onChat}
-        className="h-14 w-full max-w-xs rounded-full border-0 bg-white text-base font-extrabold text-[#7B2FF2]"
+        className="h-14 w-full max-w-xs rounded-full border-0 bg-white text-base font-extrabold text-[#007ED3]"
       >
         Send a message
       </button>

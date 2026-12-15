@@ -34,7 +34,7 @@ function Sticker({
 }
 
 const Check = () => (
-  <span className="absolute top-1.5 right-1.5 grid h-5 w-5 place-items-center rounded-full bg-[#7B2FF2] text-white shadow">
+  <span className="absolute top-1.5 right-1.5 grid h-5 w-5 place-items-center rounded-full bg-[#007ED3] text-white shadow">
     <svg
       width="11"
       height="11"
@@ -71,7 +71,7 @@ function Tile({
       aria-label={label}
       className={`relative flex shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border-0 bg-white text-[12.5px] font-bold text-[#111] transition-transform duration-150 active:scale-95 ${
         on
-          ? "shadow-[0_0_0_2.5px_#7B2FF2,0_6px_16px_rgba(123,47,242,.22)]"
+          ? "shadow-[0_0_0_2.5px_#007ED3,0_6px_16px_rgba(0,126,211,.22)]"
           : "shadow-[0_2px_8px_rgba(40,20,90,.06)]"
       } ${className}`}
     >
@@ -193,7 +193,7 @@ export function LookPicker({
           }}
           onPointerDown={(e) => e.stopPropagation()}
           aria-label="All random"
-          className="grid h-11 w-11 place-items-center rounded-full border-0 bg-white text-[#7B2FF2] shadow-[0_2px_8px_rgba(40,20,90,.08)]"
+          className="grid h-11 w-11 place-items-center rounded-full border-0 bg-white text-[#007ED3] shadow-[0_2px_8px_rgba(40,20,90,.08)]"
         >
           <svg
             width="20"
@@ -318,7 +318,7 @@ export function LookPicker({
       >
         <button
           onClick={() => onDeal(f)}
-          className="h-14 w-full rounded-full border-0 bg-[#7B2FF2] text-base font-extrabold text-white shadow-[0_6px_18px_rgba(123,47,242,.35)] transition-transform active:scale-[.98]"
+          className="h-14 w-full rounded-full border-0 bg-[#007ED3] text-base font-extrabold text-white shadow-[0_6px_18px_rgba(0,126,211,.35)] transition-transform active:scale-[.98]"
         >
           See 12 new matches
         </button>

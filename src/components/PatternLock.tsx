@@ -78,7 +78,7 @@ export function PatternLock({ onComplete, disabled = false, error = false }: Pro
     clearTimer.current = setTimeout(() => update([]), error ? 700 : 250);
   }
 
-  const color = error ? "#E0245E" : "#7B2FF2";
+  const color = error ? "#E0245E" : "#007ED3";
   const points = pattern.map(center);
   const last = points.at(-1);
 
@@ -146,7 +146,7 @@ export function PatternLock({ onComplete, disabled = false, error = false }: Pro
             disabled={disabled}
             aria-label={`Dot row ${Math.floor(d / GRID) + 1}, column ${(d % GRID) + 1}${pattern.includes(d) ? ", selected" : ""}`}
             onClick={() => update(extendPattern(patternRef.current, d))}
-            className="m-auto size-12 rounded-full opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[#7B2FF2]"
+            className="m-auto size-12 rounded-full opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[#007ED3]"
           />
         ))}
       </div>

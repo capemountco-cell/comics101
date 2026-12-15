@@ -56,7 +56,7 @@ export function TabBar({
             fill={c("chats")}
           />
         </svg>
-        {dot && <span className="absolute top-1.5 right-6 h-2.5 w-2.5 rounded-full bg-[#E556B4]" />}
+        {dot && <span className="absolute top-1.5 right-6 h-2.5 w-2.5 rounded-full bg-[#3AAEF6]" />}
       </Link>
       <Link
         to="/likes"

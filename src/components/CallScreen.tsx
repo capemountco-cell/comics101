@@ -411,14 +411,14 @@ export function CallScreen({
               onClick={() => setShowVoicemails(true)}
               className="flex h-[60px] items-center gap-3 rounded-[20px] bg-white px-4 text-left shadow-[0_2px_8px_rgba(40,20,90,.08)] transition active:scale-[0.99]"
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#F3EEFF] text-[#7B2FF2]">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#E6F2FB] text-[#007ED3]">
                 <VoicemailIcon className="size-5" strokeWidth={2.2} />
               </span>
               <span className="flex-1 text-[15px] font-extrabold">
                 Voicemails ({voicemails.length})
               </span>
               {unheard > 0 && (
-                <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#7B2FF2] px-1.5 text-xs font-extrabold text-white">
+                <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#007ED3] px-1.5 text-xs font-extrabold text-white">
                   {unheard}
                 </span>
               )}
@@ -442,7 +442,7 @@ export function CallScreen({
                     <div
                       key={v.id}
                       className={`flex shrink-0 items-center gap-3 rounded-2xl border py-3 pl-[18px] pr-3.5 ${
-                        selected ? "border-[#7B2FF2] bg-[#F1E9FE]" : "border-[#E4E1F0] bg-[#F4F3FA]"
+                        selected ? "border-[#007ED3] bg-[#E1EFFA]" : "border-[#E4E1F0] bg-[#F4F3FA]"
                       }`}
                     >
                       <button
@@ -527,8 +527,8 @@ export function CallScreen({
           >
             {(stage === "connecting" || speaking) && (
               <>
-                <span className="absolute inset-0 animate-ping rounded-full border-2 border-[#7B2FF2]/30 [animation-duration:1.8s]" />
-                <span className="absolute -inset-3.5 rounded-full border-2 border-[#7B2FF2]/15" />
+                <span className="absolute inset-0 animate-ping rounded-full border-2 border-[#007ED3]/30 [animation-duration:1.8s]" />
+                <span className="absolute -inset-3.5 rounded-full border-2 border-[#007ED3]/15" />
               </>
             )}
             <span className="grid size-full place-items-center overflow-hidden rounded-full border-[5px] border-white bg-white shadow-[0_14px_40px_rgba(40,20,90,.18)]">
@@ -557,7 +557,7 @@ export function CallScreen({
               className="flex flex-col items-center gap-2"
             >
               <span
-                className={`grid size-16 place-items-center rounded-full transition ${captions ? "bg-[#7B2FF2] text-white" : "bg-white shadow-[0_2px_8px_rgba(40,20,90,.08)]"}`}
+                className={`grid size-16 place-items-center rounded-full transition ${captions ? "bg-[#007ED3] text-white" : "bg-white shadow-[0_2px_8px_rgba(40,20,90,.08)]"}`}
               >
                 <Captions className="size-6" />
               </span>
@@ -581,7 +581,7 @@ export function CallScreen({
               className="flex flex-col items-center gap-2 disabled:opacity-50"
             >
               <span
-                className={`grid size-16 place-items-center rounded-full transition ${muted ? "bg-[#7B2FF2] text-white" : "bg-white shadow-[0_2px_8px_rgba(40,20,90,.08)]"}`}
+                className={`grid size-16 place-items-center rounded-full transition ${muted ? "bg-[#007ED3] text-white" : "bg-white shadow-[0_2px_8px_rgba(40,20,90,.08)]"}`}
               >
                 {muted ? <MicOff className="size-6" /> : <Mic className="size-6" />}
               </span>
@@ -602,7 +602,7 @@ export function CallScreen({
   );
 }
 
-const CURVES = ["#C9B4FA", "#A57BF6", "#7B2FF2", "#A57BF6", "#2F8CF0"];
+const CURVES = ["#C9B4FA", "#A57BF6", "#007ED3", "#A57BF6", "#2F8CF0"];
 
 /** Her voice while live: five glowing curves that swell while she talks. */
 function VoiceCurves({ speaking }: { speaking: boolean }) {

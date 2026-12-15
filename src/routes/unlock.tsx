@@ -110,8 +110,10 @@ function Unlock() {
   }[stage];
 
   return (
-    <main className="flex min-h-dvh flex-col items-center bg-[#EEEDF6] px-6 text-[#111] pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))] font-sans"
-      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
+    <main
+      className="flex min-h-dvh flex-col items-center bg-[#EEEDF6] px-6 text-[#111] pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))] font-sans"
+      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+    >
       {/* Compact so the whole screen fits in Safari's visible area without scrolling. */}
       <div className="flex w-full max-w-md flex-col items-center gap-1.5 text-center">
         <div className="flex items-center gap-2.5">
@@ -147,11 +149,11 @@ function Unlock() {
             maxLength={40}
             onChange={(e) => setName(e.target.value)}
             placeholder="Your name"
-            className="h-14 rounded-2xl border border-[#E4E1F0] bg-white px-4 text-base outline-none placeholder:text-[#8A86A0] focus:border-[#7B2FF2]/60"
+            className="h-14 rounded-2xl border border-[#E4E1F0] bg-white px-4 text-base outline-none placeholder:text-[#8A86A0] focus:border-[#007ED3]/60"
           />
           <button
             type="submit"
-            className="mt-2 h-14 rounded-full bg-[#7B2FF2] text-base font-semibold text-white shadow-[0_6px_18px_rgba(123,47,242,.35)] transition active:scale-[0.98]"
+            className="mt-2 h-14 rounded-full bg-[#007ED3] text-base font-semibold text-white shadow-[0_6px_18px_rgba(0,126,211,.35)] transition active:scale-[0.98]"
           >
             {name.trim() ? "Continue" : "Skip"}
           </button>

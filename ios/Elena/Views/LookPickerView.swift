@@ -53,7 +53,7 @@ struct FiltersView: View {
         }
         // Always on screen, under the scrolling options.
         .safeAreaInset(edge: .bottom) {
-            Button("See 12 new matches") { onDeal(f) }.buttonStyle(PillButton(bg: Light.purple, fg: .white))
+            Button("See 12 new matches") { onDeal(f) }.buttonStyle(PillButton(bg: Light.brand, fg: .white))
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 6)
                 .background(Light.bg)
@@ -76,7 +76,7 @@ struct FiltersView: View {
                 withAnimation(.spring(duration: 0.4)) { f = [:] }
                 withAnimation(.easeInOut(duration: 0.5)) { spin += 360 }
             } label: {
-                Image(systemName: "shuffle").font(.system(size: 17, weight: .bold)).foregroundStyle(Light.purple)
+                Image(systemName: "shuffle").font(.system(size: 17, weight: .bold)).foregroundStyle(Light.brand)
                     .rotationEffect(.degrees(spin))
                     .frame(width: 44, height: 44).background(.white, in: Circle())
                     .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
@@ -127,15 +127,15 @@ struct FiltersView: View {
         } label: {
             content()
                 .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Light.purple : .clear, lineWidth: 2.5))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Light.brand : .clear, lineWidth: 2.5))
                 .overlay(alignment: .topTrailing) {
                     if on {
                         Image(systemName: "checkmark").font(.system(size: 10, weight: .black)).foregroundStyle(.white)
-                            .frame(width: 20, height: 20).background(Light.purple, in: Circle()).padding(6)
+                            .frame(width: 20, height: 20).background(Light.brand, in: Circle()).padding(6)
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
-                .shadow(color: on ? Light.purple.opacity(0.22) : Color(hex: 0x28145A).opacity(0.06), radius: on ? 8 : 4, y: on ? 6 : 2)
+                .shadow(color: on ? Light.brand.opacity(0.22) : Color(hex: 0x28145A).opacity(0.06), radius: on ? 8 : 4, y: on ? 6 : 2)
         }
         .buttonStyle(PressScale())
         .accessibilityLabel(o?.label ?? "Any")

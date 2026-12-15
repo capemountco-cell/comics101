@@ -107,7 +107,7 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
                 className="flex w-full items-center gap-3 py-3 text-left text-[#111] disabled:opacity-50"
               >
                 <span
-                  className={`relative grid size-11 shrink-0 place-items-center rounded-full ${locked || isPlaying ? "bg-[#7B2FF2] text-white" : "bg-[#F3EEFF] text-[#7B2FF2]"}`}
+                  className={`relative grid size-11 shrink-0 place-items-center rounded-full ${locked || isPlaying ? "bg-[#007ED3] text-white" : "bg-[#E6F2FB] text-[#007ED3]"}`}
                 >
                   {loading === v.id ? (
                     <span className="size-4 animate-spin rounded-full border-2 border-current/30 border-t-current" />
@@ -148,7 +148,7 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
                   {isPlaying && (
                     <span className="mt-1.5 h-1 overflow-hidden rounded-full bg-[#E6E3EF]">
                       <span
-                        className="block h-full rounded-full bg-[#7B2FF2] transition-[width] duration-200"
+                        className="block h-full rounded-full bg-[#007ED3] transition-[width] duration-200"
                         style={{ width: `${Math.round(progress * 100)}%` }}
                       />
                     </span>
@@ -176,7 +176,7 @@ export function VoicemailList({ name, items, price, onUnlock, onHeard, onBack, o
               Top up your coins and she&apos;ll leave you 2 more voicemails.
             </span>
           </span>
-          <span className="shrink-0 rounded-full bg-[#7B2FF2] px-3.5 py-2 text-[13px] font-extrabold text-white">
+          <span className="shrink-0 rounded-full bg-[#007ED3] px-3.5 py-2 text-[13px] font-extrabold text-white">
             Top up
           </span>
         </button>

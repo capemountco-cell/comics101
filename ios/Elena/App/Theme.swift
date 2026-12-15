@@ -17,13 +17,13 @@ enum Theme {
     static let greenTint = Color(hex: 0xE6F6EE)
     static let yellow = Color(hex: 0xB26A00)
     static let blue = Color(hex: 0x2F8CF0)
-    static let pink = Color(hex: 0xE556B4)
-    static let purple = Color(hex: 0x7B2FF2)
+    static let brandLight = Color(hex: 0x3AAEF6)
+    static let brand = Color(hex: 0x007ED3)
     static let red = Color(hex: 0xE0245E)
     static let sheet = Color(hex: 0xFFFFFF)
     static let chipBorder = Color(hex: 0xE4E1F0)
     static let gold = Color(hex: 0xB8860B)
-    static let unread = Color(hex: 0x7B2FF2)
+    static let unread = Color(hex: 0x007ED3)
     static let errorText = Color(hex: 0xC8264F)
     static let avatarFallback = Color(hex: 0x5A4034)
     static let ink = Color(hex: 0x0E0E0F)
@@ -165,7 +165,7 @@ struct SizedSheet<Content: View>: View {
     }
 }
 
-/// Primary (purple) and secondary (soft) buttons.
+/// Primary (blue) and secondary (soft) buttons.
 struct PrimaryButton: View {
     let title: String
     var icon: String?
@@ -181,7 +181,7 @@ struct PrimaryButton: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: height)
-            .background(Theme.purple, in: Capsule())
+            .background(Theme.brand, in: Capsule())
             .opacity(enabled ? 1 : 0.4)
         }
         .buttonStyle(PressStyle())

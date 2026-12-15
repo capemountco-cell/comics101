@@ -44,7 +44,7 @@ export function PhotoProgress({ state, label: custom }: { state: ProgressState; 
       </div>
       <div className="relative mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#E6E3EF]">
         <div
-          className="h-full rounded-full bg-[#7B2FF2] transition-[width] duration-150 ease-linear"
+          className="h-full rounded-full bg-[#007ED3] transition-[width] duration-150 ease-linear"
           style={{ width: `${pct}%` }}
         />
       </div>
