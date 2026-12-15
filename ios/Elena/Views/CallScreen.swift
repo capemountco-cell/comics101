@@ -74,14 +74,14 @@ struct CallScreen: View {
             if !vm.items.isEmpty || vm.firstCallAt != nil {
                 Button { showVoicemails = true } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: "recordingtape").font(.system(size: 16, weight: .bold)).foregroundStyle(Light.purple)
-                            .frame(width: 36, height: 36).background(Color(hex: 0xF3EEFF), in: Circle())
+                        Image(systemName: "recordingtape").font(.system(size: 16, weight: .bold)).foregroundStyle(Light.brand)
+                            .frame(width: 36, height: 36).background(Color(hex: 0xE6F2FB), in: Circle())
                         Text("Voicemails (\(vm.items.count))").font(.system(size: 15, weight: .heavy))
                         Spacer()
                         let unheard = vm.items.filter { $0.heard != true }.count
                         if unheard > 0 {
                             Text("\(unheard)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-                                .padding(.horizontal, 8).frame(minWidth: 24, minHeight: 24).background(Light.purple, in: Capsule())
+                                .padding(.horizontal, 8).frame(minWidth: 24, minHeight: 24).background(Light.brand, in: Capsule())
                         }
                         Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Light.faint)
                     }
@@ -138,7 +138,7 @@ struct CallScreen: View {
                 let size: CGFloat = showCaption ? 148 : 208
                 ZStack {
                     if call.stage == .connecting || call.speaking { PingRing(size: size) }
-                    Circle().stroke(Light.purple.opacity(0.15), lineWidth: 2).frame(width: size + 28, height: size + 28)
+                    Circle().stroke(Light.brand.opacity(0.15), lineWidth: 2).frame(width: size + 28, height: size + 28)
                     if let img = model.avatar {
                         Image(uiImage: img).resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle())
                             .overlay(Circle().stroke(.white, lineWidth: 5))
@@ -186,7 +186,7 @@ struct CallScreen: View {
         Button(action: action) {
             Image(systemName: icon).font(.system(size: 22, weight: .semibold)).foregroundStyle(on ? .white : Light.ink)
                 .frame(width: 64, height: 64)
-                .background(on ? Light.purple : .white, in: Circle())
+                .background(on ? Light.brand : .white, in: Circle())
                 .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
         }
         .accessibilityLabel(label)
@@ -238,7 +238,7 @@ private struct PingRing: View {
     let size: CGFloat
     @State private var animate = false
     var body: some View {
-        Circle().stroke(Light.purple.opacity(0.3), lineWidth: 2)
+        Circle().stroke(Light.brand.opacity(0.3), lineWidth: 2)
             .frame(width: size, height: size)
             .scaleEffect(animate ? 1.35 : 1)
             .opacity(animate ? 0 : 1)
@@ -249,7 +249,7 @@ private struct PingRing: View {
 /// Five glowing curves that move while she speaks.
 struct VoiceCurves: View {
     let speaking: Bool
-    private let colors: [UInt32] = [0xC9B4FA, 0xA57BF6, 0x7B2FF2, 0xA57BF6, 0x2F8CF0]
+    private let colors: [UInt32] = [0xC9B4FA, 0xA57BF6, 0x007ED3, 0xA57BF6, 0x2F8CF0]
 
     var body: some View {
         TimelineView(.animation) { ctx in
@@ -316,7 +316,7 @@ struct VoicemailList: View {
                         Text("Top up your coins and she'll leave you 2 more voicemails.").font(.system(size: 13, weight: .semibold)).foregroundStyle(Light.sub)
                         Button("Top up") { model.walletPrompt = WalletPrompt(reason: .voicemailMore) }
                             .font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
-                            .padding(.horizontal, 16).frame(height: 36).background(Light.purple, in: Capsule())
+                            .padding(.horizontal, 16).frame(height: 36).background(Light.brand, in: Capsule())
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
@@ -337,11 +337,11 @@ struct VoicemailList: View {
                 HStack(spacing: 12) {
                     ZStack(alignment: .topLeading) {
                         Group {
-                            if loading == v.id { ProgressView().tint(locked || isPlaying ? .white : Light.purple) }
+                            if loading == v.id { ProgressView().tint(locked || isPlaying ? .white : Light.brand) }
                             else { Image(systemName: isPlaying ? "pause.fill" : locked ? "lock.fill" : "play.fill").font(.system(size: 14)) }
                         }
-                        .foregroundStyle(locked || isPlaying ? .white : Light.purple)
-                        .frame(width: 44, height: 44).background(locked || isPlaying ? Light.purple : Color(hex: 0xF3EEFF), in: Circle())
+                        .foregroundStyle(locked || isPlaying ? .white : Light.brand)
+                        .frame(width: 44, height: 44).background(locked || isPlaying ? Light.brand : Color(hex: 0xE6F2FB), in: Circle())
                         if v.heard != true {
                             Circle().fill(Light.blue).frame(width: 12, height: 12)
                                 .overlay(Circle().stroke(.white, lineWidth: 2)).offset(x: -1, y: -1)
@@ -370,7 +370,7 @@ struct VoicemailList: View {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color(hex: 0xE6E3EF))
-                            Capsule().fill(Light.purple).frame(width: geo.size.width * clip.progress)
+                            Capsule().fill(Light.brand).frame(width: geo.size.width * clip.progress)
                         }
                     }
                     .frame(height: 4).padding(.leading, 56)

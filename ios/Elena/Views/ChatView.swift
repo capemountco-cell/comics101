@@ -131,7 +131,7 @@ struct ChatView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Customize \(model.herName)")
             Spacer()
-            LightCircleButton(systemName: "phone.fill", tint: Light.purple, label: "Call \(model.herName)") {
+            LightCircleButton(systemName: "phone.fill", tint: Light.brand, label: "Call \(model.herName)") {
                 callStartsOnVoicemails = false
                 callOpen = true
             }
@@ -155,7 +155,7 @@ struct ChatView: View {
 
     private var loginTip: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "checkmark.shield").font(.system(size: 20, weight: .semibold)).foregroundStyle(Light.purple)
+            Image(systemName: "checkmark.shield").font(.system(size: 20, weight: .semibold)).foregroundStyle(Light.brand)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Keep your chats private").font(.system(size: 15, weight: .heavy)).foregroundStyle(Light.ink)
                 Text("Log in with a pattern to save a private chat only you can open. No email or password.")
@@ -247,7 +247,7 @@ struct ChatView: View {
                 Button("Yes, a similar one") { Task { await model.send(Companion.askSimilar) } }
                     .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
                     .padding(.horizontal, 16).frame(height: 44)
-                    .background(Light.purple, in: Capsule())
+                    .background(Light.brand, in: Capsule())
                 Button("Something new") { Task { await model.send(Companion.askPhoto) } }
                     .font(.system(size: 14, weight: .bold)).foregroundStyle(Light.ink)
                     .padding(.horizontal, 16).frame(height: 44)
@@ -288,7 +288,7 @@ struct ChatView: View {
     private var composer: some View {
         HStack(spacing: 10) {
             Button { Task { await model.askPhoto() } } label: {
-                Image(systemName: "camera").font(.system(size: 20, weight: .semibold)).foregroundStyle(Light.purple)
+                Image(systemName: "camera").font(.system(size: 20, weight: .semibold)).foregroundStyle(Light.brand)
                     .frame(width: 52, height: 52)
                     .background(.white, in: Circle())
                     .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
@@ -299,7 +299,7 @@ struct ChatView: View {
             TextField("", text: $input, prompt: Text("Message \(model.herName)").foregroundStyle(Color(hex: 0x8A86A0)))
                 .font(.system(size: 16))
                 .foregroundStyle(Light.ink)
-                .tint(Light.purple)
+                .tint(Light.brand)
                 .autocorrectionDisabled(false)
                 .focused($inputFocused)
                 .submitLabel(.send)
@@ -313,8 +313,8 @@ struct ChatView: View {
             Button(action: sendInput) {
                 Image(systemName: "arrow.right").font(.system(size: 19, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 52, height: 52)
-                    .background(Light.purple, in: Circle())
-                    .shadow(color: Light.purple.opacity(canSend ? 0.35 : 0), radius: 8, y: 6)
+                    .background(Light.brand, in: Circle())
+                    .shadow(color: Light.brand.opacity(canSend ? 0.35 : 0), radius: 8, y: 6)
                     .opacity(canSend ? 1 : 0.4)
             }
             .buttonStyle(PressStyle(scale: 0.94))

@@ -62,14 +62,14 @@ function CallsPage() {
               <button
                 onClick={() => void go(r.id, "voicemails")}
                 aria-label={`${r.persona.name}'s voicemails`}
-                className="grid h-11 w-11 place-items-center rounded-full border-0 bg-[#F3EEFF]"
+                className="grid h-11 w-11 place-items-center rounded-full border-0 bg-[#E6F2FB]"
               >
                 <svg
                   width="22"
                   height="22"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#7B2FF2"
+                  stroke="#007ED3"
                   strokeWidth="2.2"
                   aria-hidden="true"
                 >

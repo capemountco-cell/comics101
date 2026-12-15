@@ -390,7 +390,7 @@ function Settings() {
   const chip = (on: boolean) =>
     `inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-[13.5px] font-bold transition ${
       on
-        ? "border-[#7B2FF2] bg-[#7B2FF2] text-white"
+        ? "border-[#007ED3] bg-[#007ED3] text-white"
         : "border-[#F4F3F9] bg-[#F4F3F9] text-[#111] hover:bg-[#ECEAF4]"
     }`;
 
@@ -415,7 +415,7 @@ function Settings() {
           href="/discover?filters=1"
           className="flex h-[64px] items-center gap-3 rounded-[20px] bg-white px-4 text-[15px] font-extrabold text-[#111] no-underline shadow-[0_2px_8px_rgba(40,20,90,.08)] transition active:scale-[0.99]"
         >
-          <span className="grid size-[34px] place-items-center rounded-full bg-[#F3EEFF] text-[#7B2FF2]">
+          <span className="grid size-[34px] place-items-center rounded-full bg-[#E6F2FB] text-[#007ED3]">
             <SlidersHorizontal className="size-[18px]" strokeWidth={2.4} />
           </span>
           <span className="flex flex-1 flex-col">
@@ -450,7 +450,7 @@ function Settings() {
               <button
                 type="button"
                 onClick={undoPhotos}
-                className="h-10 shrink-0 rounded-full bg-[#F3EEFF] px-4 text-[13.5px] font-extrabold text-[#7B2FF2]"
+                className="h-10 shrink-0 rounded-full bg-[#E6F2FB] px-4 text-[13.5px] font-extrabold text-[#007ED3]"
               >
                 Undo
               </button>
@@ -459,7 +459,7 @@ function Settings() {
                 type="button"
                 disabled={!ready || adding || !!creating}
                 onClick={() => pick(null)}
-                className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#7B2FF2] px-3.5 text-[13.5px] font-extrabold text-white disabled:opacity-50"
+                className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#007ED3] px-3.5 text-[13.5px] font-extrabold text-white disabled:opacity-50"
               >
                 <Upload className="size-4" strokeWidth={2.2} /> {adding ? "Adding…" : "Upload"}
               </button>
@@ -492,9 +492,9 @@ function Settings() {
                 type="button"
                 disabled={!ready || adding}
                 onClick={() => pick(null)}
-                className="flex h-[148px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#CFC8E6] bg-[#F8F6FD] text-[12.5px] font-extrabold text-[#7B2FF2] disabled:opacity-50"
+                className="flex h-[148px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#CFC8E6] bg-[#F8F6FD] text-[12.5px] font-extrabold text-[#007ED3] disabled:opacity-50"
               >
-                <span className="grid size-9 place-items-center rounded-full bg-[#7B2FF2] text-white">
+                <span className="grid size-9 place-items-center rounded-full bg-[#007ED3] text-white">
                   <Plus className="size-5" strokeWidth={2.4} />
                 </span>
                 {adding ? "Adding…" : "Add photo"}
@@ -534,7 +534,7 @@ function Settings() {
             <h2 id="closeness-title" className="text-[15px] font-extrabold">
               How close to her photos
             </h2>
-            <span className="text-sm font-extrabold text-[#7B2FF2]">
+            <span className="text-sm font-extrabold text-[#007ED3]">
               {CLOSENESS[closenessIndex]?.label}
             </span>
           </div>
@@ -547,7 +547,7 @@ function Settings() {
             aria-labelledby="closeness-title"
             aria-valuetext={CLOSENESS[closenessIndex]?.label}
             onChange={(e) => chooseCloseness(Number(e.target.value))}
-            className="h-11 w-full cursor-pointer accent-[#7B2FF2]"
+            className="h-11 w-full cursor-pointer accent-[#007ED3]"
           />
           <div className="-mt-2 flex justify-between text-[12.5px] font-bold text-[#5B5670]">
             {CLOSENESS.map((c, i) => (
@@ -555,7 +555,7 @@ function Settings() {
                 key={c.id}
                 type="button"
                 onClick={() => chooseCloseness(i)}
-                className={`min-h-8 ${i === closenessIndex ? "font-extrabold text-[#7B2FF2]" : ""}`}
+                className={`min-h-8 ${i === closenessIndex ? "font-extrabold text-[#007ED3]" : ""}`}
               >
                 {c.label}
               </button>
@@ -572,7 +572,7 @@ function Settings() {
             value={draft.name}
             maxLength={20}
             onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-            className="h-12 rounded-[14px] bg-[#F4F3F9] px-3.5 text-base font-bold normal-case tracking-normal text-[#111] outline-none focus:ring-2 focus:ring-[#7B2FF2]/40"
+            className="h-12 rounded-[14px] bg-[#F4F3F9] px-3.5 text-base font-bold normal-case tracking-normal text-[#111] outline-none focus:ring-2 focus:ring-[#007ED3]/40"
           />
         </label>
 
@@ -659,7 +659,7 @@ function Settings() {
               <button
                 type="button"
                 onClick={() => pick(sheetIndex)}
-                className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-[#7B2FF2] text-base font-semibold text-white"
+                className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-[#007ED3] text-base font-semibold text-white"
               >
                 <ImageIcon className="size-5" strokeWidth={2} /> Choose from photos
               </button>
@@ -723,7 +723,7 @@ function Settings() {
               <button
                 type="button"
                 onClick={() => void save(preview)}
-                className="h-14 rounded-full bg-[#7B2FF2] font-extrabold text-white"
+                className="h-14 rounded-full bg-[#007ED3] font-extrabold text-white"
               >
                 Use this look
               </button>
@@ -733,7 +733,7 @@ function Settings() {
               type="button"
               disabled={!ready || adding}
               onClick={() => void save(portraits)}
-              className="h-14 rounded-full bg-[#7B2FF2] text-base font-extrabold text-white disabled:opacity-40"
+              className="h-14 rounded-full bg-[#007ED3] text-base font-extrabold text-white disabled:opacity-40"
             >
               Save her photos
             </button>
@@ -742,7 +742,7 @@ function Settings() {
               type="button"
               disabled={!ready}
               onClick={() => void createLook()}
-              className="flex h-14 items-center justify-center gap-2 rounded-full bg-[#7B2FF2] text-base font-extrabold text-white disabled:opacity-50"
+              className="flex h-14 items-center justify-center gap-2 rounded-full bg-[#007ED3] text-base font-extrabold text-white disabled:opacity-50"
             >
               <Sparkles className="size-5" /> Create her new look
               {wallet.enabled && (
@@ -756,7 +756,7 @@ function Settings() {
               type="button"
               disabled={!ready || !changed}
               onClick={() => void save(saved.portraits)}
-              className="h-14 rounded-full bg-[#7B2FF2] text-base font-extrabold text-white disabled:bg-[#DCD8E8] disabled:text-[#5B5670]"
+              className="h-14 rounded-full bg-[#007ED3] text-base font-extrabold text-white disabled:bg-[#DCD8E8] disabled:text-[#5B5670]"
             >
               {changed ? "Save" : "No changes"}
             </button>
@@ -789,12 +789,12 @@ function PhotoCard({
       disabled={disabled}
       onClick={onOpen}
       className={`relative block h-[148px] overflow-hidden rounded-2xl text-left active:scale-[0.98] disabled:active:scale-100 ${
-        isNew ? "outline outline-2 outline-offset-2 outline-[#7B2FF2]" : ""
+        isNew ? "outline outline-2 outline-offset-2 outline-[#007ED3]" : ""
       }`}
     >
       <img src={src} alt="" className="size-full object-cover" />
       {isNew && (
-        <span className="absolute left-1.5 top-1.5 rounded-full bg-[#7B2FF2] px-2.5 py-1 text-[11px] font-extrabold tracking-wide text-white">
+        <span className="absolute left-1.5 top-1.5 rounded-full bg-[#007ED3] px-2.5 py-1 text-[11px] font-extrabold tracking-wide text-white">
           NEW
         </span>
       )}

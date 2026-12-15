@@ -107,7 +107,7 @@ struct TextBubble: View {
                 .foregroundStyle(user ? .white : Light.ink)
                 .padding(.horizontal, 15)
                 .padding(.vertical, 11)
-                .background(user ? Light.purple : .white, in: shape)
+                .background(user ? Light.brand : .white, in: shape)
                 .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.05), radius: 2, y: 1)
                 .frame(maxWidth: UIScreen.main.bounds.width * 0.78, alignment: user ? .trailing : .leading)
                 .onTapGesture {
@@ -229,14 +229,14 @@ struct VoiceNoteBubble: View {
                 Button { clip.load(model.media(audioId)); clip.toggle() } label: {
                     Image(systemName: clip.playing ? "pause.fill" : "play.fill")
                         .font(.system(size: 15)).foregroundStyle(.white)
-                        .frame(width: 40, height: 40).background(Light.purple, in: Circle())
+                        .frame(width: 40, height: 40).background(Light.brand, in: Circle())
                 }
                 .buttonStyle(PressStyle(scale: 0.94))
                 .accessibilityLabel(clip.playing ? "Pause voice note" : "Play voice note")
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color(hex: 0xE6E3EF))
-                        Capsule().fill(Light.purple).frame(width: geo.size.width * clip.progress)
+                        Capsule().fill(Light.brand).frame(width: geo.size.width * clip.progress)
                     }
                 }
                 .frame(height: 4)
@@ -274,7 +274,7 @@ struct PhotoProgressView: View {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color(hex: 0xE6E3EF))
-                        Capsule().fill(Light.purple).frame(width: geo.size.width * pct / 100)
+                        Capsule().fill(Light.brand).frame(width: geo.size.width * pct / 100)
                     }
                 }
                 .frame(height: 6)

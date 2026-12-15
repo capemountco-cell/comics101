@@ -73,7 +73,7 @@ struct PhotoViewer: View {
                 Label(saving ? "Saving…" : "Save", systemImage: "square.and.arrow.down")
                     .font(.system(size: 14, weight: .semibold)).foregroundStyle(Light.ink)
                     .padding(.horizontal, 14).frame(height: 48)
-                    .background(Light.purple, in: RoundedRectangle(cornerRadius: 14))
+                    .background(Light.brand, in: RoundedRectangle(cornerRadius: 14))
             }
             .disabled(saving || current == nil)
         }

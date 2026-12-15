@@ -277,7 +277,7 @@ export function PhotoViewer({
               void save();
             }}
             disabled={saving}
-            className="flex h-12 items-center gap-2 rounded-xl bg-[#7B2FF2] px-5 text-[15px] font-semibold text-white disabled:opacity-60"
+            className="flex h-12 items-center gap-2 rounded-xl bg-[#007ED3] px-5 text-[15px] font-semibold text-white disabled:opacity-60"
           >
             <Download className="size-4" strokeWidth={2.25} />
             {saving ? "Saving…" : "Save"}

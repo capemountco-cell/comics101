@@ -74,7 +74,7 @@ function LikesPage() {
         {rows && rows.length <= 1 && (
           <button
             onClick={() => navigate({ to: "/discover" })}
-            className="mt-5 h-12 w-full rounded-full border-0 bg-[#7B2FF2] text-[15px] font-extrabold text-white"
+            className="mt-5 h-12 w-full rounded-full border-0 bg-[#007ED3] text-[15px] font-extrabold text-white"
           >
             Swipe on Discover
           </button>

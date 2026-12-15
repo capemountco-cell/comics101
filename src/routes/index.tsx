@@ -1037,7 +1037,7 @@ function ChatPage() {
           className="flex min-w-0 flex-1 items-center gap-3 rounded-full py-1 pr-2 text-[#111] no-underline transition active:opacity-80"
         >
           <span aria-hidden className="relative size-[46px] shrink-0">
-            <span className="grid size-[46px] place-items-center overflow-hidden rounded-full bg-[#7B2FF2] text-base font-bold text-white">
+            <span className="grid size-[46px] place-items-center overflow-hidden rounded-full bg-[#007ED3] text-base font-bold text-white">
               {avatarUrl ? (
                 <img src={avatarUrl} alt="" className="size-full object-cover" />
               ) : (
@@ -1070,7 +1070,7 @@ function ChatPage() {
           aria-label={`Call ${name}`}
           disabled={!ready}
           onClick={() => setCallOpen(true)}
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-[#7B2FF2] shadow-[0_2px_8px_rgba(40,20,90,.08)] transition active:scale-[0.94] disabled:opacity-50"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-[#007ED3] shadow-[0_2px_8px_rgba(40,20,90,.08)] transition active:scale-[0.94] disabled:opacity-50"
         >
           <Phone className="size-[18px]" fill="currentColor" strokeWidth={0} />
         </button>
@@ -1086,7 +1086,7 @@ function ChatPage() {
 
       {loginTip && ready && (
         <div className="relative z-10 mx-3.5 mt-1 flex items-start gap-3 rounded-[20px] bg-white py-3.5 pl-4 pr-2 shadow-[0_2px_8px_rgba(40,20,90,.06)]">
-          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#7B2FF2]" strokeWidth={2} />
+          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#007ED3]" strokeWidth={2} />
           <button type="button" onClick={logIn} className="flex flex-1 flex-col gap-1 text-left">
             <span className="text-[15px] font-extrabold">Keep your chats private</span>
             <span className="text-[13px] font-semibold leading-snug text-[#5B5670]">
@@ -1124,11 +1124,11 @@ function ChatPage() {
               await openDeviceVault();
               await loadAll();
             }}
-            className="mt-4 h-11 rounded-full bg-[#7B2FF2] px-5 font-bold text-white"
+            className="mt-4 h-11 rounded-full bg-[#007ED3] px-5 font-bold text-white"
           >
             Start a new chat
           </button>
-          <label className="ml-2 inline-flex h-11 cursor-pointer items-center rounded-full bg-[#F1EAFE] px-5 font-bold text-[#7B2FF2]">
+          <label className="ml-2 inline-flex h-11 cursor-pointer items-center rounded-full bg-[#F1EAFE] px-5 font-bold text-[#007ED3]">
             Restore a backup
             <input
               type="file"
@@ -1187,7 +1187,7 @@ function ChatPage() {
                 <button
                   type="button"
                   onClick={() => choosePhoto(ASK_SIMILAR)}
-                  className="h-11 rounded-full bg-[#7B2FF2] px-4 text-sm font-bold text-white active:scale-[0.97]"
+                  className="h-11 rounded-full bg-[#007ED3] px-4 text-sm font-bold text-white active:scale-[0.97]"
                 >
                   Yes, a similar one
                 </button>
@@ -1265,7 +1265,7 @@ function ChatPage() {
               aria-label="Ask for a photo"
               disabled={sending || !ready}
               onClick={askForPhoto}
-              className="grid size-[52px] shrink-0 place-items-center rounded-full bg-white text-[#7B2FF2] shadow-[0_2px_8px_rgba(40,20,90,.08)] transition active:scale-[0.94] disabled:opacity-50"
+              className="grid size-[52px] shrink-0 place-items-center rounded-full bg-white text-[#007ED3] shadow-[0_2px_8px_rgba(40,20,90,.08)] transition active:scale-[0.94] disabled:opacity-50"
             >
               <Camera className="size-6" strokeWidth={2} />
             </button>
@@ -1285,7 +1285,7 @@ function ChatPage() {
               type="submit"
               disabled={sending || !input.trim() || !ready}
               aria-label="Send"
-              className="grid size-[52px] shrink-0 place-items-center rounded-full bg-[#7B2FF2] text-white shadow-[0_6px_16px_rgba(123,47,242,.35)] transition active:scale-[0.94] disabled:opacity-40 disabled:shadow-none"
+              className="grid size-[52px] shrink-0 place-items-center rounded-full bg-[#007ED3] text-white shadow-[0_6px_16px_rgba(0,126,211,.35)] transition active:scale-[0.94] disabled:opacity-40 disabled:shadow-none"
             >
               <ArrowRight className="size-[22px]" strokeWidth={2.4} />
             </button>
@@ -1632,7 +1632,7 @@ function Bubble({
   const mine = msg.role === "user";
   const className = `max-w-[78%] whitespace-pre-wrap px-3.5 py-2.5 text-left text-[15px] leading-snug ${
     mine
-      ? "self-end rounded-[20px] rounded-br-md bg-[#7B2FF2] text-white"
+      ? "self-end rounded-[20px] rounded-br-md bg-[#007ED3] text-white"
       : "rounded-[20px] rounded-bl-md bg-white text-[#111] shadow-[0_1px_4px_rgba(40,20,90,.05)]"
   }`;
   if (!onCopy) return <div className={className}>{msg.content}</div>;
@@ -1676,7 +1676,7 @@ function VoiceNote({ src, transcript }: { src: string; transcript: string }) {
           type="button"
           aria-label={playing ? "Pause voice note" : "Play voice note"}
           onClick={toggle}
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-[#7B2FF2] text-white active:scale-[0.94]"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-[#007ED3] text-white active:scale-[0.94]"
         >
           {playing ? (
             <Pause className="size-4" fill="currentColor" />
@@ -1686,7 +1686,7 @@ function VoiceNote({ src, transcript }: { src: string; transcript: string }) {
         </button>
         <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#E6E3EF]">
           <div
-            className="h-full rounded-full bg-[#7B2FF2]"
+            className="h-full rounded-full bg-[#007ED3]"
             style={{ width: `${progress * 100}%` }}
           />
         </div>

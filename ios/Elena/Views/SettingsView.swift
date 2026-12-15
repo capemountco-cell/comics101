@@ -42,8 +42,8 @@ struct SettingsView: View {
                     if let onDiscoverFilters {
                         Button(action: onDiscoverFilters) {
                             HStack(spacing: 12) {
-                                Image(systemName: "slider.horizontal.3").font(.system(size: 15, weight: .bold)).foregroundStyle(Light.purple)
-                                    .frame(width: 34, height: 34).background(Color(hex: 0xF3EEFF), in: Circle())
+                                Image(systemName: "slider.horizontal.3").font(.system(size: 15, weight: .bold)).foregroundStyle(Light.brand)
+                                    .frame(width: 34, height: 34).background(Color(hex: 0xE6F2FB), in: Circle())
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text("Choose your type").font(.system(size: 15, weight: .heavy))
                                     Text("Age, hair, body & personality").font(.system(size: 12, weight: .semibold)).foregroundStyle(Light.sub)
@@ -147,14 +147,14 @@ struct SettingsView: View {
                 Spacer()
                 if portraitsChanged && preview == nil {
                     Button("Undo") { portraits = saved.portraits; newOnes = [] }
-                        .font(.system(size: 13.5, weight: .heavy)).foregroundStyle(Light.purple)
+                        .font(.system(size: 13.5, weight: .heavy)).foregroundStyle(Light.brand)
                         .padding(.horizontal, 16).frame(height: 40)
-                        .background(Color(hex: 0xF3EEFF), in: Capsule())
+                        .background(Color(hex: 0xE6F2FB), in: Capsule())
                 } else {
                     Button { pickerForReplace = false; replaceIndex = nil; showPicker = true } label: {
                         Label(busy ? "Adding…" : "Upload", systemImage: "square.and.arrow.up")
                             .font(.system(size: 13.5, weight: .heavy)).foregroundStyle(.white)
-                            .padding(.horizontal, 14).frame(height: 40).background(Light.purple, in: Capsule())
+                            .padding(.horizontal, 14).frame(height: 40).background(Light.brand, in: Capsule())
                     }
                     .disabled(busy || creating)
                 }
@@ -167,11 +167,11 @@ struct SettingsView: View {
                     Button { pickerForReplace = false; replaceIndex = nil; showPicker = true } label: {
                         VStack(spacing: 8) {
                             Image(systemName: "plus").font(.system(size: 17, weight: .heavy)).foregroundStyle(.white)
-                                .frame(width: 36, height: 36).background(Light.purple, in: Circle())
-                            Text("Add photo").font(.system(size: 12.5, weight: .heavy)).foregroundStyle(Light.purple)
+                                .frame(width: 36, height: 36).background(Light.brand, in: Circle())
+                            Text("Add photo").font(.system(size: 12.5, weight: .heavy)).foregroundStyle(Light.brand)
                         }
                         .frame(maxWidth: .infinity, minHeight: 148)
-                        .background(Color(hex: 0xF8F6FD), in: RoundedRectangle(cornerRadius: 16))
+                        .background(Color(hex: 0xF4F8FC), in: RoundedRectangle(cornerRadius: 16))
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [6, 4])).foregroundStyle(Color(hex: 0xCFC8E6)))
                     }
                     .buttonStyle(PressStyle())
@@ -211,11 +211,11 @@ struct SettingsView: View {
                 .frame(height: 148)
                 .overlay { Image(uiImage: img).resizable().scaledToFill() }
                 .clipShape(RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(newOnes.contains(index) && preview == nil ? Light.purple : .clear, lineWidth: 2).padding(-2))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(newOnes.contains(index) && preview == nil ? Light.brand : .clear, lineWidth: 2).padding(-2))
                 .overlay(alignment: .topLeading) {
                     if newOnes.contains(index) && preview == nil {
                         Text("NEW").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
-                            .padding(.horizontal, 8).padding(.vertical, 3).background(Light.purple, in: Capsule()).padding(8)
+                            .padding(.horizontal, 8).padding(.vertical, 3).background(Light.brand, in: Capsule()).padding(8)
                     }
                 }
                 .overlay(alignment: .bottom) {
@@ -336,14 +336,14 @@ struct SettingsView: View {
             HStack {
                 Text("How close to her photos").font(.system(size: 15, weight: .heavy))
                 Spacer()
-                Text(model.closeness.label).font(.system(size: 14, weight: .heavy)).foregroundStyle(Light.purple)
+                Text(model.closeness.label).font(.system(size: 14, weight: .heavy)).foregroundStyle(Light.brand)
             }
-            Slider(value: idx, in: 0...2, step: 1).tint(Light.purple)
+            Slider(value: idx, in: 0...2, step: 1).tint(Light.brand)
             HStack {
                 ForEach(all, id: \.self) { c in
                     Button(c.label) { model.closeness = c }
                         .font(.system(size: 12.5, weight: model.closeness == c ? .heavy : .bold))
-                        .foregroundStyle(model.closeness == c ? Light.purple : Light.sub)
+                        .foregroundStyle(model.closeness == c ? Light.brand : Light.sub)
                     if c != all.last { Spacer() }
                 }
             }
@@ -358,7 +358,7 @@ struct SettingsView: View {
             Text("NAME").font(.system(size: 12, weight: .heavy)).tracking(1.4).foregroundStyle(Light.sub)
             TextField("Elena", text: $draft.name)
                 .onChange(of: draft.name) { _, v in if v.count > 20 { draft.name = String(v.prefix(20)) } }
-                .font(.system(size: 16, weight: .bold)).foregroundStyle(Light.ink).tint(Light.purple)
+                .font(.system(size: 16, weight: .bold)).foregroundStyle(Light.ink).tint(Light.brand)
                 .padding(.horizontal, 14).frame(height: 48)
                 .background(Color(hex: 0xF4F3F9), in: RoundedRectangle(cornerRadius: 14))
         }
@@ -391,7 +391,7 @@ struct SettingsView: View {
             }
             .foregroundStyle(on ? .white : Light.ink)
             .padding(.horizontal, 14).frame(minHeight: 40)
-            .background(on ? Light.purple : Color(hex: 0xF4F3F9), in: Capsule())
+            .background(on ? Light.brand : Color(hex: 0xF4F3F9), in: Capsule())
         }
         .buttonStyle(PressStyle())
     }
@@ -492,7 +492,7 @@ struct SettingsView: View {
     }
 }
 
-/// The light style's big round buttons: purple (primary) or white.
+/// The light style's big round buttons: blue (primary) or white.
 struct LightButton: View {
     let title: String
     var icon: String?
@@ -508,7 +508,7 @@ struct LightButton: View {
             }
             .foregroundStyle(!enabled ? Light.sub : primary ? .white : Light.ink)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(!enabled ? Color(hex: 0xDCD8E8) : primary ? Light.purple : .white, in: Capsule())
+            .background(!enabled ? Color(hex: 0xDCD8E8) : primary ? Light.brand : .white, in: Capsule())
             .shadow(color: Color(red: 40/255, green: 20/255, blue: 90/255).opacity(0.08), radius: 4, y: 2)
         }
         .buttonStyle(PressStyle())

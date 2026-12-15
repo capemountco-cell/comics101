@@ -8,7 +8,8 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { VuduLogo } from "@/components/VuduLogo";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -127,10 +128,36 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <Splash />
         {children}
         <Scripts />
       </body>
     </html>
+  );
+}
+
+/**
+ * The loading screen: the Vudu logo in brand blue, centred on the app's background. It is in
+ * the server HTML, so it shows before any script runs, and fades out once the app has started.
+ */
+function Splash() {
+  const [state, setState] = useState<"on" | "fading" | "gone">("on");
+  useEffect(() => {
+    const fade = window.setTimeout(() => setState("fading"), 500);
+    const gone = window.setTimeout(() => setState("gone"), 800);
+    return () => {
+      window.clearTimeout(fade);
+      window.clearTimeout(gone);
+    };
+  }, []);
+  if (state === "gone") return null;
+  return (
+    <div
+      aria-hidden="true"
+      className={`fixed inset-0 z-[100] grid place-items-center bg-[#EEEDF6] transition-opacity duration-300 ${state === "fading" ? "pointer-events-none opacity-0" : "opacity-100"}`}
+    >
+      <VuduLogo className="h-[89px] w-[168px]" />
+    </div>
   );
 }
 

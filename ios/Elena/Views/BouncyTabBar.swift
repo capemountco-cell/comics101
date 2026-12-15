@@ -80,7 +80,7 @@ struct TabBarItem<ID: Hashable>: Identifiable {
 struct BouncyTabBar<ID: Hashable>: View {
     let items: [TabBarItem<ID>]
     @Binding var selection: ID
-    var accent: Color = Light.purple
+    var accent: Color = Light.brand
     var idle: Color = Light.sub
 
     @State private var bounces: [ID: Int] = [:]

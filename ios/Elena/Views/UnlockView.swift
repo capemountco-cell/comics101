@@ -182,7 +182,7 @@ struct PatternLockView: View {
             let side = min(geo.size.width, geo.size.height)
             let scale = side / 500
             let center = { (d: Int) in CGPoint(x: (50 + CGFloat(Pattern.col(d)) * 100) * scale, y: (50 + CGFloat(Pattern.row(d)) * 100) * scale) }
-            let color: Color = error ? Color(hex: 0xE0245E) : Light.purple
+            let color: Color = error ? Color(hex: 0xE0245E) : Light.brand
             ZStack {
                 Path { p in
                     for (i, d) in pattern.enumerated() {

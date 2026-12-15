@@ -36,6 +36,7 @@ struct RootView: View {
     @AppStorage("elena.adult") private var adult = ""
     @State private var route: Route = .tabs
     @State private var tab: MainTab = .discover
+    @State private var splash = true
 
     var body: some View {
         ZStack {
@@ -61,6 +62,14 @@ struct RootView: View {
                 }
                 .transition(.opacity)
             }
+            if splash {
+                LogoSplash().transition(.opacity).zIndex(1)
+            }
+        }
+        // Picks up from the launch screen (same logo, same place) while the app opens, then fades.
+        .task {
+            try? await Task.sleep(for: .milliseconds(700))
+            withAnimation(.easeOut(duration: 0.3)) { splash = false }
         }
         .preferredColorScheme(adult.isEmpty ? .dark : .light)
         .animation(.easeOut(duration: 0.25), value: adult.isEmpty)
@@ -68,4 +77,17 @@ struct RootView: View {
     }
 
     /// Discover, its tabs (Customize included) and the chat use the light look; the rest is still dark.
+}
+
+/// The loading screen: the Vudu logo in brand blue, centred on the app's background.
+/// Matches the launch screen (LaunchLogo on LaunchBackground) so the handover is seamless.
+struct LogoSplash: View {
+    var body: some View {
+        ZStack {
+            Light.bg
+            Image("LaunchLogo").resizable().scaledToFit().frame(width: 168, height: 89)
+                .accessibilityLabel("Vudu")
+        }
+        .ignoresSafeArea()
+    }
 }

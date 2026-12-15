@@ -162,7 +162,7 @@
   /* The match screen: its pink runs into Safari's bottom bar. */
   html.page-match,
   html.page-match body {
-    background-color: #e556b4;
+    background-color: #3AAEF6;
     color-scheme: dark;
   }
   html.page-dark,
