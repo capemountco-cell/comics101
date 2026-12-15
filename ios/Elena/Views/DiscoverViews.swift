@@ -46,37 +46,20 @@ struct MainTabs: View {
     }
 }
 
+/// The main tabs, in order. Each picks its icon and bounce; a new tab bounces by default.
 struct TabBar: View {
     @Binding var tab: MainTab
 
-    var body: some View {
-        HStack {
-            item(.calls, "phone.fill", "Calls and voicemails")
-            item(.discover, "person.fill", "Discover")
-            item(.chats, "bubble.left.fill", "Chats")
-            item(.likes, "heart.fill", "Likes")
-            item(.me, "slider.horizontal.3", "Customize her")
-        }
-        .padding(.horizontal, 12)
-        .padding(.top, 4)
-        .background(Light.bg.ignoresSafeArea())
-    }
+    static let items: [TabBarItem<MainTab>] = [
+        TabBarItem(id: .calls, label: "Calls and voicemails", glyph: .symbol("phone", selected: "phone.fill"), bounce: .wiggle),
+        TabBarItem(id: .discover, label: "Discover", glyph: .profile),
+        TabBarItem(id: .chats, label: "Chats", glyph: .symbol("bubble.left", selected: "bubble.left.fill")),
+        TabBarItem(id: .likes, label: "Likes", glyph: .symbol("heart", selected: "heart.fill")),
+        TabBarItem(id: .me, label: "Customize her", glyph: .symbol("slider.horizontal.3", selected: "slider.horizontal.3"), bounce: .wiggle),
+    ]
 
-    private func item(_ t: MainTab, _ icon: String, _ label: String) -> some View {
-        Button { tab = t } label: {
-            VStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 24, weight: .bold))
-                    .foregroundStyle(tab == t ? Light.ink : Light.faint)
-                    .frame(height: 28)
-                // The current tab gets a small purple dot, as on the web.
-                Circle().fill(tab == t ? Light.purple : .clear).frame(width: 5, height: 5)
-            }
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(tab == t ? .isSelected : [])
+    var body: some View {
+        BouncyTabBar(items: Self.items, selection: $tab)
     }
 }
 
