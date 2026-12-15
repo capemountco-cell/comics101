@@ -19,7 +19,7 @@ targets:
     info:
       path: Elena/Info.plist
       properties:
-        CFBundleDisplayName: Elena
+        CFBundleDisplayName: Vudu
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:

@@ -1,6 +1,6 @@
 {
-  "name": "Omegle",
-  "short_name": "Omegle",
+  "name": "Vudu",
+  "short_name": "Vudu",
   "description": "Adult-themed AI companion chat. 18+.",
   "start_url": "/",
   "display": "standalone",

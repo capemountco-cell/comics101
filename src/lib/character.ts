@@ -2,7 +2,7 @@
 // Keep `age` 21 or older: the app refuses to run with an under-age character.
 
 /** The app's name (the companion herself is `character.name`). */
-export const APP_NAME = "Omegle";
+export const APP_NAME = "Vudu";
 
 export const character = {
   name: "Elena",
