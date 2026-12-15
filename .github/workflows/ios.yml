@@ -16,8 +16,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 45
+    # Intel Macs: the arm64 pool has been too busy to pick jobs up (cancelled after 15 min queued).
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: ios
