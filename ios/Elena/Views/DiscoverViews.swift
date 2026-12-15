@@ -57,17 +57,22 @@ struct TabBar: View {
             item(.likes, "heart.fill", "Likes")
             item(.me, "slider.horizontal.3", "Customize her")
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 10)
-        .padding(.bottom, 0)
-        .background(Light.bg)
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+        .background(Light.bg.ignoresSafeArea())
     }
 
     private func item(_ t: MainTab, _ icon: String, _ label: String) -> some View {
         Button { tab = t } label: {
-            Image(systemName: icon).font(.system(size: 26, weight: .bold))
-                .foregroundStyle(tab == t ? Light.ink : Light.faint)
-                .frame(maxWidth: .infinity, minHeight: 48)
+            VStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(tab == t ? Light.ink : Light.faint)
+                    .frame(height: 28)
+                // The current tab gets a small purple dot, as on the web.
+                Circle().fill(tab == t ? Light.purple : .clear).frame(width: 5, height: 5)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -179,8 +184,9 @@ struct DiscoverView: View {
                     done
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 14)
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 12)
         }
         .background(Light.bg)
         .task { load() }
@@ -224,10 +230,10 @@ struct DiscoverView: View {
             circle("arrow.uturn.backward", tint: Color(hex: 0xF2A93B), label: "Undo last swipe") { undo() }
                 .opacity(history.isEmpty ? 0.4 : 1).disabled(history.isEmpty)
             Text(top == nil ? "Dealing new faces…" : "Discover")
-                .font(.system(size: 13, weight: .bold)).foregroundStyle(Light.sub).frame(maxWidth: .infinity)
+                .font(.system(size: 15, weight: .bold)).foregroundStyle(Light.sub).frame(maxWidth: .infinity)
             circle("person.fill", tint: Light.ink, label: "Your profile and coins") { onMe() }
         }
-        .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 16)
+        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
     }
 
     private func circle(_ icon: String, tint: Color, label: String, action: @escaping () -> Void) -> some View {
@@ -242,10 +248,12 @@ struct DiscoverView: View {
     private func cardView(_ c: Card) -> some View {
         let (tag, vibe) = Discover.tags(c.persona)
         return ZStack {
+            // The photo fills the card without setting its size: a bare scaledToFill image in this
+            // ZStack made the card (and the whole screen) as wide as the photo.
             Light.placeholder
-            if let img = image(c) {
-                Image(uiImage: img).resizable().scaledToFill()
-            } else {
+                .overlay { if let img = image(c) { Image(uiImage: img).resizable().scaledToFill() } }
+                .clipped()
+            if image(c) == nil {
                 VStack(spacing: 10) {
                     Text(String(c.persona.name.prefix(1))).font(.system(size: 120, weight: .heavy)).foregroundStyle(.white.opacity(0.35))
                     if failed.contains(c.id) {
@@ -268,14 +276,13 @@ struct DiscoverView: View {
                 }
                 Button { profile = c.id } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        // Small and soft: the photo comes first.
-                        Text("\(c.persona.name), \(c.persona.age)").font(.system(size: 24, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+                                Text("\(c.persona.name), \(c.persona.age)").font(.system(size: 28, weight: .bold)).tracking(-0.4).foregroundStyle(.white)
                         TagLine(tag: tag, vibe: vibe)
                     }
                 }
                 .buttonStyle(.plain).padding(.top, 10)
                 Spacer()
-                HStack(spacing: 20) {
+                HStack(spacing: 24) {
                     round("xmark", Light.red, .white, "Not her look") { decide(c, .passed) }
                     VoiceButton(player: player, id: c.id, loading: helloLoading == c.id, unheard: !c.hasHello) {
                         Task { await playHello(c) }
@@ -284,14 +291,14 @@ struct DiscoverView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 34)
+            .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 24)
             if drag > 30 { stamp("LIKE", Light.green, -12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.top, 100).padding(.leading, 24) }
             if drag < -30 { stamp("NOPE", Light.red, 12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 100).padding(.trailing, 24) }
         }
         .contentShape(Rectangle())
         .onTapGesture { profile = c.id }
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .shadow(color: Color(hex: 0x28145A).opacity(0.18), radius: 15, y: 10)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .shadow(color: Color(hex: 0x28145A).opacity(0.20), radius: 16, y: 12)
     }
 
     private func stamp(_ t: String, _ c: Color, _ deg: Double) -> some View {
@@ -302,9 +309,8 @@ struct DiscoverView: View {
 
     private func round(_ icon: String, _ fg: Color, _ bg: Color, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            // The same size as the header's buttons.
-            Image(systemName: icon).font(.system(size: 20, weight: .heavy)).foregroundStyle(fg)
-                .frame(width: 48, height: 48).background(bg, in: Circle())
+            Image(systemName: icon).font(.system(size: 22, weight: .heavy)).foregroundStyle(fg)
+                .frame(width: 56, height: 56).background(bg, in: Circle())
                 .shadow(color: .black.opacity(0.16), radius: 6, y: 4)
         }
         .buttonStyle(.plain).accessibilityLabel(label)
@@ -319,7 +325,7 @@ struct DiscoverView: View {
             Button("Go to chats") { onChats() }.buttonStyle(PillButton(bg: Light.bg, fg: Light.ink))
         }
         .padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
     // MARK: Logic
@@ -495,8 +501,8 @@ struct VoiceButton: View {
 
     var body: some View {
         let playing = player.playing == id
-        let outer: CGFloat = small ? 60 : 68
-        let inner: CGFloat = small ? 50 : 58
+        let outer: CGFloat = small ? 60 : 86
+        let inner: CGFloat = small ? 50 : 72
         let ring: Color = small ? Light.purple : .white
         ZStack {
             if unheard && !playing && !loading {
@@ -522,7 +528,7 @@ struct VoiceButton: View {
                     if loading { ProgressView().tint(.white) }
                     else {
                         Image(systemName: playing ? "pause.fill" : "play.fill")
-                            .font(.system(size: small ? 20 : 22, weight: .bold)).foregroundStyle(.white)
+                            .font(.system(size: small ? 20 : 26, weight: .bold)).foregroundStyle(.white)
                             .offset(x: playing ? 0 : (small ? 2 : 3))
                     }
                 }
@@ -624,10 +630,11 @@ struct ProfileView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     ZStack(alignment: .bottomLeading) {
                         Color(hex: 0xC9C4DE)
-                        if let image { Image(uiImage: image).resizable().scaledToFill() }
+                            .overlay { if let image { Image(uiImage: image).resizable().scaledToFill() } }
+                            .clipped()
                         LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("\(card.persona.name), \(card.persona.age)").font(.system(size: 24, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+                            Text("\(card.persona.name), \(card.persona.age)").font(.system(size: 28, weight: .bold)).tracking(-0.4).foregroundStyle(.white)
                             TagLine(tag: tag, vibe: vibe)
                         }
                         .padding(20)
@@ -643,9 +650,9 @@ struct ProfileView: View {
                         ForEach(Discover.photoKinds, id: \.self) { kind in
                             ZStack(alignment: .topLeading) {
                                 Color(hex: 0xD9D5EA)
-                                if let img = photos[kind] {
-                                    Image(uiImage: img).resizable().scaledToFill()
-                                } else {
+                                    .overlay { if let img = photos[kind] { Image(uiImage: img).resizable().scaledToFill() } }
+                                    .clipped()
+                                if photos[kind] == nil {
                                     VStack(spacing: 8) {
                                         if loading.contains(kind) { ProgressView().tint(Light.purple) }
                                         Text(loading.contains(kind) ? "Taking her photo…" : "Photo coming up").font(.system(size: 14, weight: .bold)).foregroundStyle(Light.sub)
