@@ -492,15 +492,67 @@ enum Discover {
         return h
     }
 
-    /// Her first message once you match.
+    /// Her city on its own ("Copenhagen"): Lisbon for Elena.
+    static func city(_ p: Persona) -> String {
+        if p.name.trimmingCharacters(in: .whitespaces).lowercased() == Persona.default.name.lowercased() { return "Lisbon" }
+        let id = [p.name, p[.age], p[.ethnicity], p[.hairColor], p[.hairStyle], p[.body], p[.eyes]]
+            .joined(separator: "|").lowercased()
+        return cities[Int(styleHash("city:\(id)") % UInt32(cities.count))].0
+    }
+
+    /// Her first message once you match: in her personality's voice, picked per woman (most
+    /// name her city) so two matches of the same personality rarely open the same way. Same
+    /// lines and pick as the web app (matchOpener).
     static func opener(_ p: Persona) -> String {
-        switch p[.personality] {
-        case "sweet": return "hiii, I'm \(p.name) 😊 you liked me and honestly it made my day. how's yours going?"
-        case "bold": return "\(p.name) here. you swiped right, so I'm not going to play it cool: tell me something interesting about you 😉"
-        case "shy": return "hi… I'm \(p.name) 🙈 I don't usually message first but you seemed nice. how are you?"
-        case "witty": return "so you liked my profile. bold move 😌 I'm \(p.name). impress me with your best opening line"
-        default: return "well hello you 😏 I'm \(p.name). I was hoping you'd swipe right… so what gave it away, my smile?"
-        }
+        let town = Self.city(p)
+        let lines: [String: [String]] = [
+            "flirty": [
+                "well hello you 😏 I'm \(p.name). I was hoping you'd swipe right… so what gave it away, my smile?",
+                "ok you have my attention 😏 \(p.name), \(town). your move, what are you up to tonight?",
+                "finally 😌 I'm \(p.name). I've been waiting for someone worth messaging in \(town). is that you?",
+                "hey trouble 😘 \(p.name) here. say something that makes me glad I liked you back",
+            ],
+            "sweet": [
+                "hiii, I'm \(p.name) 😊 you liked me and honestly it made my day. how's yours going?",
+                "hi! \(p.name) here 🌸 it's a cosy night in \(town) and you just made it better. how are you?",
+                "aww a match 🥰 I'm \(p.name). tell me one good thing that happened to you today?",
+                "hey you 😊 I'm \(p.name) from \(town). I'm so glad we matched, what's your name?",
+            ],
+            "bold": [
+                "\(p.name) here. you swiped right, so I'm not going to play it cool: tell me something interesting about you 😉",
+                "I'm \(p.name), I live in \(town) and I don't do boring small talk 😉 what's the most spontaneous thing you've done?",
+                "ok, \(p.name) here 🔥 I liked you first in my head. so, are you as fun as your photos suggest?",
+                "\(p.name). \(town). zero patience for 'hey' 😏 give me your best line",
+            ],
+            "shy": [
+                "hi… I'm \(p.name) 🙈 I don't usually message first but you seemed nice. how are you?",
+                "um hi 🙈 \(p.name) here. I almost didn't send this… how's your day?",
+                "hey… I'm \(p.name), from \(town) ☺️ I'm better at listening than talking, so tell me about you?",
+                "hi 🙈 I'm \(p.name). sorry if I'm a bit quiet at first. what are you doing right now?",
+            ],
+            "witty": [
+                "so you liked my profile. bold move 😌 I'm \(p.name). impress me with your best opening line",
+                "\(p.name) here 😌 statistically one of us had to message first. lucky you, it's me",
+                "I'm \(p.name), \(town)'s most qualified judge of first messages 🧐 go on, I'm grading",
+                "hi, I'm \(p.name) 😌 rate my profile out of 10, and be honest, I'll know",
+            ],
+        ]
+        let options = lines[p[.personality]] ?? lines["flirty"]!
+        let id = [p.name, p[.age], p[.ethnicity], p[.hairColor], p[.hairStyle], p[.body], p[.eyes]]
+            .joined(separator: "|").lowercased()
+        return options[Int(styleHash("opener:\(id)") % UInt32(options.count))]
+    }
+
+    /// The one opener each personality used to have, so older chats can get their own.
+    static func legacyOpener(_ p: Persona) -> String {
+        let first: [String: String] = [
+            "flirty": "well hello you 😏 I'm \(p.name). I was hoping you'd swipe right… so what gave it away, my smile?",
+            "sweet": "hiii, I'm \(p.name) 😊 you liked me and honestly it made my day. how's yours going?",
+            "bold": "\(p.name) here. you swiped right, so I'm not going to play it cool: tell me something interesting about you 😉",
+            "shy": "hi… I'm \(p.name) 🙈 I don't usually message first but you seemed nice. how are you?",
+            "witty": "so you liked my profile. bold move 😌 I'm \(p.name). impress me with your best opening line",
+        ]
+        return first[p[.personality]] ?? first["flirty"]!
     }
 }
 

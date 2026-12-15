@@ -8,7 +8,7 @@ struct WelcomeView: View {
         GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 Color.black.ignoresSafeArea()
-                if let img = UIImage(named: "ref-3") {
+                if let img = Bundled.image("ref-3") {
                     Image(uiImage: img).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
                         .clipped()

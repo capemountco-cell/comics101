@@ -75,3 +75,20 @@ describe("Discover messages", () => {
     expect(friendlyError(new Error("Slow down a little.")).message).toBe("Slow down a little.");
   });
 });
+
+describe("match openers", () => {
+  it("vary between women of the same personality and stay the same for one woman", async () => {
+    const { matchOpener, legacyMatchOpener } = await import("@/lib/discover-client");
+    const { DEFAULT_PERSONA } = await import("@/lib/persona");
+    const deck = buildDeck(777, {}, "Elena").map((w) => ({ ...w.persona, personality: "bold" }));
+    const lines = deck.map(matchOpener);
+    expect(new Set(lines).size).toBeGreaterThan(1);
+    for (const p of deck) {
+      expect(matchOpener(p)).toBe(matchOpener(p));
+      expect(matchOpener(p)).toContain(p.name);
+    }
+    expect(legacyMatchOpener({ ...DEFAULT_PERSONA, name: "Amira", personality: "bold" })).toBe(
+      "Amira here. you swiped right, so I'm not going to play it cool: tell me something interesting about you 😉",
+    );
+  });
+});
