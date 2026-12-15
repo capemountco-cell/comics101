@@ -19,8 +19,10 @@ final class CallSession {
     var onEnd: ((Int, String?) -> Void)?
 
     private var socket: URLSessionWebSocketTask?
-    private let engine = AVAudioEngine()
-    private let player = AVAudioPlayerNode()
+    private var engine: AVAudioEngine?
+    private var player: AVAudioPlayerNode?
+    private var tapInstalled = false
+    private var observers: [NSObjectProtocol] = []
     private var outputRate: Double = 16000
     private var outputUlaw = false
     private var inputRate: Double = 16000
@@ -84,6 +86,7 @@ final class CallSession {
         guard let data = text.data(using: .utf8), let j = try? JSONDecoder().decode(JSONValue.self, from: data) else { return }
         switch j["type"]?.string {
         case "conversation_initiation_metadata":
+            guard !connected else { return }
             let meta = j["conversation_initiation_metadata_event"]
             let out = meta?["agent_output_audio_format"]?.string ?? "pcm_16000"
             outputUlaw = out.hasPrefix("ulaw")
@@ -106,10 +109,12 @@ final class CallSession {
             if let t = j["agent_response_event"]?["agent_response"]?.string { caption = t }
         case "interruption":
             lastInterrupt = j["interruption_event"]?["event_id"]?.int ?? lastInterrupt
-            player.stop()
             queued = 0
             speaking = false
-            player.play()
+            if let player, let engine, engine.isRunning {
+                player.stop()
+                player.play()
+            }
         case "ping":
             let ev = j["ping_event"]
             let id = ev?["event_id"]?.int ?? 0
@@ -129,26 +134,62 @@ final class CallSession {
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
         try session.setActive(true)
+        // A fresh engine for every call: reusing one left its tap and player attached after a
+        // dropped call, and the next call's installTap/attach then crashed.
+        let engine = AVAudioEngine()
+        let player = AVAudioPlayerNode()
+        self.engine = engine
+        self.player = player
         let input = engine.inputNode
         try? input.setVoiceProcessingEnabled(true)
-        let inFormat = input.outputFormat(forBus: 0)
-        let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: inputRate, channels: 1, interleaved: true)!
-        let conv = AVAudioConverter(from: inFormat, to: target)
-        input.installTap(onBus: 0, bufferSize: 1024, format: inFormat, block: Self.tap(converter: conv, target: target) { [weak self] chunk in
+        // The hardware's real input format; a tap in any other format raises an exception (it
+        // changes with the route, e.g. Bluetooth headsets), so check it rather than crash.
+        let hw = input.inputFormat(forBus: 0)
+        guard hw.sampleRate > 0, hw.channelCount > 0 else { throw CallError.noMic }
+        guard let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: inputRate, channels: 1, interleaved: true),
+            let outFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: outputRate, channels: 1, interleaved: false)
+        else { throw CallError.noMic }
+        // format nil: the tap takes whatever the node delivers; the converter follows it.
+        input.installTap(onBus: 0, bufferSize: 1024, format: nil, block: Self.tap(converter: ConverterBox(target: target)) { [weak self] chunk in
             Task { @MainActor in self?.collect(chunk) }
         })
+        tapInstalled = true
         engine.attach(player)
-        let outFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: outputRate, channels: 1, interleaved: false)!
         engine.connect(player, to: engine.mainMixerNode, format: outFormat)
         engine.prepare()
         try engine.start()
         player.play()
+        observers = [
+            NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.restartEngine() }
+            },
+            NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+                let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init) == .began
+                Task { @MainActor in if began { self?.finish(error: "The call was interrupted.") } }
+            },
+        ]
     }
 
+    /// The route changed (headphones, Bluetooth): the engine stops itself, so start it again.
+    private func restartEngine() {
+        guard connected, !ended, let engine, !engine.isRunning else { return }
+        do {
+            try engine.start()
+            player?.play()
+        } catch {
+            finish(error: "The call dropped. Try calling again.")
+        }
+    }
+
+    enum CallError: Error { case noMic }
+
     nonisolated private static func tap(
-        converter: AVAudioConverter?, target: AVAudioFormat, deliver: @escaping @Sendable (Data) -> Void
+        converter box: ConverterBox, deliver: @escaping @Sendable (Data) -> Void
     ) -> AVAudioNodeTapBlock {
-        { buffer, _ in deliver(convert(buffer, with: converter, to: target)) }
+        { buffer, _ in
+            let data = convert(buffer, with: box.converter(for: buffer.format), to: box.target)
+            if !data.isEmpty { deliver(data) }
+        }
     }
 
     nonisolated private static func done(_ deliver: @escaping @Sendable () -> Void) -> AVAudioNodeCompletionHandler {
@@ -156,7 +197,7 @@ final class CallSession {
     }
 
     nonisolated private static func convert(_ buffer: AVAudioPCMBuffer, with converter: AVAudioConverter?, to format: AVAudioFormat) -> Data {
-        guard let converter else { return Data() }
+        guard let converter, buffer.frameLength > 0, buffer.format.sampleRate > 0 else { return Data() }
         let ratio = format.sampleRate / buffer.format.sampleRate
         let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32
         guard let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return Data() }
@@ -188,7 +229,7 @@ final class CallSession {
         let samples: [Float] = outputUlaw ? bytes.map { Self.ulaw($0) } : stride(from: 0, to: bytes.count - 1, by: 2).map {
             Float(Int16(bitPattern: UInt16(bytes[$0]) | UInt16(bytes[$0 + 1]) << 8)) / 32768
         }
-        guard !samples.isEmpty,
+        guard let player, let engine, engine.isRunning, !samples.isEmpty,
             let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: outputRate, channels: 1, interleaved: false),
             let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))
         else { return }
@@ -224,11 +265,16 @@ final class CallSession {
         ended = true
         socket?.cancel(with: .normalClosure, reason: nil)
         socket = nil
-        if engine.isRunning {
-            engine.inputNode.removeTap(onBus: 0)
-            player.stop()
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        observers = []
+        if let engine {
+            if tapInstalled { engine.inputNode.removeTap(onBus: 0) }
+            player?.stop()
             engine.stop()
         }
+        tapInstalled = false
+        engine = nil
+        player = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         let seconds = startedAt.map { Int(Date().timeIntervalSince($0).rounded()) } ?? 0
         startedAt = nil
@@ -237,5 +283,20 @@ final class CallSession {
         connected = false
         pending = Data()
         onEnd?(seconds, error)
+    }
+}
+
+/// Converts mic buffers to what she expects, rebuilding the converter if the format changes.
+private final class ConverterBox: @unchecked Sendable {
+    let target: AVAudioFormat
+    private var converter: AVAudioConverter?
+    private var from: AVAudioFormat?
+    init(target: AVAudioFormat) { self.target = target }
+    func converter(for format: AVAudioFormat) -> AVAudioConverter? {
+        if converter == nil || from != format {
+            converter = AVAudioConverter(from: format, to: target)
+            from = format
+        }
+        return converter
     }
 }
